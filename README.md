@@ -23,4 +23,4 @@ The optional SDK effect shell is documented in the SDK adapter. Host builds do n
 
 ## License
 
-Copyright (C) 2026 Safian Szabolcs. No distribution license has been chosen. See the [upstream reuse audit](platform/MPC/UI/Compatibility/upstream-audit.md) before reusing upstream code.
+Copyright (C) 2026 Safian Szabolcs. Licensed under AGPL-3.0-or-later (see [LICENSE](LICENSE)). See the [upstream reuse audit](platform/MPC/UI/Compatibility/upstream-audit.md) before reusing upstream code.
