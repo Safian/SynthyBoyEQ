@@ -1,0 +1,28 @@
+{
+  "speed": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0.125,
+      "max": 1,
+      "default": 1,
+      "unit": "rate ratio"
+    },
+    "note": "One history row per round(1 / speed) analysis frames."
+  },
+  "range": {
+    "status": "delegated",
+    "owner": "../SpectrumAnalyzer/parameters.json",
+    "key": "range"
+  },
+  "color": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        "Heat",
+        "Ice",
+        "Mono"
+      ],
+      "default": "Heat"
+    }
+  }
+}

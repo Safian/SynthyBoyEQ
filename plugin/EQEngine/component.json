@@ -1,0 +1,41 @@
+{
+  "name": "EQEngine",
+  "version": "0.1.3",
+  "status": "extended prepared DSP automation and latency-epoch analysis",
+  "publicAPI": "include/EQEngine/EQEngine.h",
+  "dependencies": [
+    {
+      "name": "ParametricEQ",
+      "contract": "../../modules/ParametricEQ/README.md"
+    },
+    {
+      "name": "ParameterRegistry",
+      "contract": "../../plugin/ParameterRegistry/README.md"
+    },
+    {
+      "name": "DynamicEQ",
+      "contract": "../../modules/DynamicEQ/README.md"
+    },
+    {
+      "name": "OutputProcessing",
+      "contract": "../../modules/OutputProcessing/README.md"
+    },
+    {
+      "name": "SignalChain",
+      "contract": "../../plugin/SignalChain/README.md"
+    },
+    {
+      "name": "SpectrumAnalyzer",
+      "contract": "../../modules/SpectrumAnalyzer/README.md"
+    }
+  ],
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "CMakeLists.txt"
+  }
+}

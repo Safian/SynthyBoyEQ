@@ -1,0 +1,18 @@
+#pragma once
+namespace synthyboy::dsp::limiter_parameters {
+inline constexpr double thresholdMin=@THRESHOLD_MIN@;
+inline constexpr double thresholdMax=@THRESHOLD_MAX@;
+inline constexpr double thresholdDefault=@THRESHOLD_DEFAULT@;
+inline constexpr double ceilingMin=@CEILING_MIN@;
+inline constexpr double ceilingMax=@CEILING_MAX@;
+inline constexpr double ceilingDefault=@CEILING_DEFAULT@;
+inline constexpr double releaseMin=@RELEASE_MIN@;
+inline constexpr double releaseMax=@RELEASE_MAX@;
+inline constexpr double releaseDefault=@RELEASE_DEFAULT@;
+inline constexpr double lookaheadMin=@LOOKAHEAD_MIN@;
+inline constexpr double lookaheadMax=@LOOKAHEAD_MAX@;
+inline constexpr double lookaheadDefault=@LOOKAHEAD_DEFAULT@;
+inline constexpr double linkMin=@LINK_MIN@;
+inline constexpr double linkMax=@LINK_MAX@;
+inline constexpr double linkDefault=@LINK_DEFAULT@;
+}

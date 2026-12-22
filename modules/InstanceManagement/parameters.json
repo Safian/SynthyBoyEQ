@@ -1,0 +1,16 @@
+{
+  "selectedInstances": {
+    "status": "developer-api-baseline",
+    "api": "InstanceManagement::snapshot (selection remains a UI concern)",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "compareMode": {
+    "status": "developer-api-baseline",
+    "api": "spectrumDifference (same grid only)",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "alignment": {
+    "status": "deferred",
+    "note": "Cross-instance alignment requires a shared clock and transport. In-instance latency alignment is handled by EQEngine."
+  }
+}

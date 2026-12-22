@@ -1,0 +1,77 @@
+{
+  "displayRangeDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        6,
+        12,
+        18,
+        30
+      ],
+      "default": 12
+    },
+    "note": "Symmetric graph bounds in dB."
+  },
+  "addBand": {
+    "status": "developer-api-baseline",
+    "api": "BandEditor::add",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "deleteBand": {
+    "status": "developer-api-baseline",
+    "api": "BandEditor::eraseSelected",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "multiSelect": {
+    "status": "developer-api-baseline",
+    "api": "BandEditor::select / adjustSelected",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "duplicate": {
+    "status": "developer-api-baseline",
+    "api": "BandEditor::duplicate",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "sketch": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": "Single-stroke graph input. Cleared on reset."
+  },
+  "zoom": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        100,
+        150,
+        200,
+        300,
+        400,
+        600,
+        800
+      ],
+      "default": 100
+    },
+    "note": "Horizontal graph magnification in percent."
+  },
+  "pianoSnap": {
+    "status": "developer-api-baseline",
+    "api": "pianoSnap",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "numericEntry": {
+    "status": "developer-api-baseline",
+    "api": "parseNumeric",
+    "note": "Frequency, gain and Q support locale-independent numeric input. This parser does not imply a native text-entry control."
+  },
+  "fullscreen": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": "Expand the EQ graph while retaining the toolbar."
+  }
+}

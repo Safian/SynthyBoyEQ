@@ -1,0 +1,11 @@
+#pragma once
+namespace synthyboy::dsp::envelope_parameters {
+inline constexpr double attackMin=@ATTACK_MIN@;
+inline constexpr double attackMax=@ATTACK_MAX@;
+inline constexpr double attackDefault=@ATTACK_DEFAULT@;
+inline constexpr double releaseMin=@RELEASE_MIN@;
+inline constexpr double releaseMax=@RELEASE_MAX@;
+inline constexpr double releaseDefault=@RELEASE_DEFAULT@;
+inline constexpr bool autoTimingDefault=@AUTO_DEFAULT@;
+inline constexpr double autoAttackFactor=@AUTO_ATTACK@,autoReleaseFactor=@AUTO_RELEASE@,autoRiseRatio=@AUTO_RISE@,autoFallRatio=@AUTO_FALL@;
+}

@@ -1,0 +1,5544 @@
+{
+  "tui": {
+    "version": 1,
+    "tabName": "DYNAMIC",
+    "componentDefinition": {
+      "version": 2,
+      "actions": [],
+      "backgroundData": {
+        "version": 1,
+        "focussed": {
+          "version": 1,
+          "colour": "ff191510",
+          "image": ""
+        },
+        "unfocussed": {
+          "version": 1,
+          "colour": "ff191510",
+          "image": ""
+        }
+      },
+      "ignoreMousePresses": false,
+      "disableCoarseDataWheel": false,
+      "componentsData": [
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "BAND",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 24.3
+                },
+                "colour": "ffb6a891",
+                "justification": "left verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "BAND"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "20 16 62 32"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "selected band",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 39.5
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 161"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "86 16 52 32"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "selected frequency",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "fff2e3cb",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 162"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "150 16 200 32"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "selected filter",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 166"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "360 16 220 32"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Dynamic EQ 0",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_dynamic_eq_170x32_on.png",
+              "offImage": "btn_radio_dynamic_eq_170x32_off.png",
+              "buttonId": 0,
+              "numButtonsInGroup": 2,
+              "handleName": "Local/2/dynamicView",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "620 16 170 32"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Spectral Dynamics 1",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_spectral_dynamics_220x32_on.png",
+              "offImage": "btn_radio_spectral_dynamics_220x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 2,
+              "handleName": "Local/2/dynamicView",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "794 16 220 32"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "settings state",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 27.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 513"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1050 12 190 40"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "bands previous",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_header_toggle_move_left_40x40_on.png",
+              "offImage": "btn_header_toggle_move_left_40x40_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 1,
+              "handleName": "ResetOnGestureEnd/Parameter 647",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "20 364 40 40"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 1",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_1_42x32_on.png",
+              "offImage": "btn_radio_1_42x32_off.png",
+              "buttonId": 0,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "68 368 42 32"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 1 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_purple.png",
+              "numFrames": 2,
+              "handleName": "Parameter 4"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "68 401 42 4"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 24",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_24_42x32_on.png",
+              "offImage": "btn_radio_24_42x32_off.png",
+              "buttonId": 23,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "922 368 42 32"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 24 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_pink.png",
+              "numFrames": 2,
+              "handleName": "Parameter 142"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "922 401 42 4"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 2",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_2_42x32_on.png",
+              "offImage": "btn_radio_2_42x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "114 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 2 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_purple.png",
+              "numFrames": 2,
+              "handleName": "Parameter 10"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "114 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 3",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_3_42x32_on.png",
+              "offImage": "btn_radio_3_42x32_off.png",
+              "buttonId": 2,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "160 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 3 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_purple.png",
+              "numFrames": 2,
+              "handleName": "Parameter 16"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "160 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 4",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_4_42x32_on.png",
+              "offImage": "btn_radio_4_42x32_off.png",
+              "buttonId": 3,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "206 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 4 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_yellow.png",
+              "numFrames": 2,
+              "handleName": "Parameter 22"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "206 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 5",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_5_42x32_on.png",
+              "offImage": "btn_radio_5_42x32_off.png",
+              "buttonId": 4,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "252 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 5 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_yellow.png",
+              "numFrames": 2,
+              "handleName": "Parameter 28"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "252 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 6",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_6_42x32_on.png",
+              "offImage": "btn_radio_6_42x32_off.png",
+              "buttonId": 5,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "298 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 6 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_yellow.png",
+              "numFrames": 2,
+              "handleName": "Parameter 34"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "298 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 7",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_7_42x32_on.png",
+              "offImage": "btn_radio_7_42x32_off.png",
+              "buttonId": 6,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "344 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 7 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_yellow.png",
+              "numFrames": 2,
+              "handleName": "Parameter 40"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "344 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 8",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_8_42x32_on.png",
+              "offImage": "btn_radio_8_42x32_off.png",
+              "buttonId": 7,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "390 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 8 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_teal.png",
+              "numFrames": 2,
+              "handleName": "Parameter 46"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "390 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 9",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_9_42x32_on.png",
+              "offImage": "btn_radio_9_42x32_off.png",
+              "buttonId": 8,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "436 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 9 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_teal.png",
+              "numFrames": 2,
+              "handleName": "Parameter 52"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "436 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 10",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_10_42x32_on.png",
+              "offImage": "btn_radio_10_42x32_off.png",
+              "buttonId": 9,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "482 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 10 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_teal.png",
+              "numFrames": 2,
+              "handleName": "Parameter 58"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "482 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 11",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_11_42x32_on.png",
+              "offImage": "btn_radio_11_42x32_off.png",
+              "buttonId": 10,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "528 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 11 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_teal.png",
+              "numFrames": 2,
+              "handleName": "Parameter 64"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "528 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 12",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_12_42x32_on.png",
+              "offImage": "btn_radio_12_42x32_off.png",
+              "buttonId": 11,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "574 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 12 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 70"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "574 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 13",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_13_42x32_on.png",
+              "offImage": "btn_radio_13_42x32_off.png",
+              "buttonId": 12,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "620 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 13 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 76"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "620 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 14",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_14_42x32_on.png",
+              "offImage": "btn_radio_14_42x32_off.png",
+              "buttonId": 13,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "666 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 14 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 82"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "666 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 15",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_15_42x32_on.png",
+              "offImage": "btn_radio_15_42x32_off.png",
+              "buttonId": 14,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "712 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 15 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 88"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "712 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 16",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_16_42x32_on.png",
+              "offImage": "btn_radio_16_42x32_off.png",
+              "buttonId": 15,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "758 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 16 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 94"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "758 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 17",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_17_42x32_on.png",
+              "offImage": "btn_radio_17_42x32_off.png",
+              "buttonId": 16,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "804 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 17 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 100"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "804 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 18",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_18_42x32_on.png",
+              "offImage": "btn_radio_18_42x32_off.png",
+              "buttonId": 17,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "850 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 18 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_pink.png",
+              "numFrames": 2,
+              "handleName": "Parameter 106"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "850 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "more bands",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 24.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "..."
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "896 368 26 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "more bands",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 24.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "..."
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "114 368 26 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 7",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_7_42x32_on.png",
+              "offImage": "btn_radio_7_42x32_off.png",
+              "buttonId": 6,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "140 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 7 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_yellow.png",
+              "numFrames": 2,
+              "handleName": "Parameter 40"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "140 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 8",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_8_42x32_on.png",
+              "offImage": "btn_radio_8_42x32_off.png",
+              "buttonId": 7,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "186 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 8 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_teal.png",
+              "numFrames": 2,
+              "handleName": "Parameter 46"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "186 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 9",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_9_42x32_on.png",
+              "offImage": "btn_radio_9_42x32_off.png",
+              "buttonId": 8,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "232 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 9 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_teal.png",
+              "numFrames": 2,
+              "handleName": "Parameter 52"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "232 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 10",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_10_42x32_on.png",
+              "offImage": "btn_radio_10_42x32_off.png",
+              "buttonId": 9,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "278 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 10 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_teal.png",
+              "numFrames": 2,
+              "handleName": "Parameter 58"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "278 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 11",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_11_42x32_on.png",
+              "offImage": "btn_radio_11_42x32_off.png",
+              "buttonId": 10,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "324 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 11 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_teal.png",
+              "numFrames": 2,
+              "handleName": "Parameter 64"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "324 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 12",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_12_42x32_on.png",
+              "offImage": "btn_radio_12_42x32_off.png",
+              "buttonId": 11,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "370 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 12 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 70"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "370 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 13",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_13_42x32_on.png",
+              "offImage": "btn_radio_13_42x32_off.png",
+              "buttonId": 12,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "416 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 13 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 76"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "416 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 14",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_14_42x32_on.png",
+              "offImage": "btn_radio_14_42x32_off.png",
+              "buttonId": 13,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "462 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 14 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 82"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "462 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 15",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_15_42x32_on.png",
+              "offImage": "btn_radio_15_42x32_off.png",
+              "buttonId": 14,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "508 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 15 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 88"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "508 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 16",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_16_42x32_on.png",
+              "offImage": "btn_radio_16_42x32_off.png",
+              "buttonId": 15,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "554 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 16 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 94"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "554 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 17",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_17_42x32_on.png",
+              "offImage": "btn_radio_17_42x32_off.png",
+              "buttonId": 16,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "600 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 17 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_blue.png",
+              "numFrames": 2,
+              "handleName": "Parameter 100"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "600 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 18",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_18_42x32_on.png",
+              "offImage": "btn_radio_18_42x32_off.png",
+              "buttonId": 17,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "646 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 18 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_pink.png",
+              "numFrames": 2,
+              "handleName": "Parameter 106"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "646 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 19",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_19_42x32_on.png",
+              "offImage": "btn_radio_19_42x32_off.png",
+              "buttonId": 18,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "692 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 19 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_pink.png",
+              "numFrames": 2,
+              "handleName": "Parameter 112"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "692 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 20",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_20_42x32_on.png",
+              "offImage": "btn_radio_20_42x32_off.png",
+              "buttonId": 19,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "738 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 20 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_pink.png",
+              "numFrames": 2,
+              "handleName": "Parameter 118"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "738 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 21",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_21_42x32_on.png",
+              "offImage": "btn_radio_21_42x32_off.png",
+              "buttonId": 20,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "784 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 21 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_pink.png",
+              "numFrames": 2,
+              "handleName": "Parameter 124"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "784 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 22",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_22_42x32_on.png",
+              "offImage": "btn_radio_22_42x32_off.png",
+              "buttonId": 21,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "830 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 22 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_pink.png",
+              "numFrames": 2,
+              "handleName": "Parameter 130"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "830 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 23",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_23_42x32_on.png",
+              "offImage": "btn_radio_23_42x32_off.png",
+              "buttonId": 22,
+              "numButtonsInGroup": 24,
+              "handleName": "Parameter 161",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "876 368 42 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "band 23 enabled",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_band_bar_pink.png",
+              "numFrames": 2,
+              "handleName": "Parameter 136"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "876 401 42 4",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 646"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "bands next",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_header_toggle_move_right_40x40_on.png",
+              "offImage": "btn_header_toggle_move_right_40x40_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 1,
+              "handleName": "ResetOnGestureEnd/Parameter 648",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "974 364 40 40"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "add band",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_drawn_plus_add_100x40_on.png",
+              "offImage": "btn_drawn_plus_add_100x40_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 1,
+              "handleName": "ResetOnGestureEnd/Parameter 371",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1030 364 100 40"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "delete band",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_drawn_trash_delete_122x40_on.png",
+              "offImage": "btn_drawn_trash_delete_122x40_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 1,
+              "handleName": "ResetOnGestureEnd/Parameter 372",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1138 364 122 40"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "panel border",
+            "type": "nativePanelKeyline",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "20 414 1240 210"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "panel fill",
+            "type": "nativePanelFill",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "21 415 1238 208"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "DYNAMIC",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "left verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "DYNAMIC"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "38 444 140 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Bypass 0",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_bypass_74x32_on.png",
+              "offImage": "btn_radio_bypass_74x32_off.png",
+              "buttonId": 0,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 359",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "38 468 74 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "On 1",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_on_90x32_on.png",
+              "offImage": "btn_radio_on_90x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 359",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "116 468 90 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "THRESHOLD",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "THRESHOLD"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "226 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Threshold dial",
+            "type": "rotaryDial_uni",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 353"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "250 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Threshold value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 353"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "226 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "RANGE",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "RANGE"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "344 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Range dial",
+            "type": "rotaryDial_bi",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 354"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "368 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Range value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 354"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "344 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "RATIO",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "RATIO"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "462 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Ratio dial",
+            "type": "rotaryDial_uni",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 357"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "486 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Ratio value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 357"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "462 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "KNEE",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "KNEE"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "580 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Knee dial",
+            "type": "rotaryDial_uni",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 358"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "604 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Knee value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 358"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "580 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "ATTACK",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "ATTACK"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "698 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Attack dial",
+            "type": "rotaryDial_uni",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 355"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "722 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Attack value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 355"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "698 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "RELEASE",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "RELEASE"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "816 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Release dial",
+            "type": "rotaryDial_uni",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 356"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "840 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Release value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 356"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "816 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "MODE",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "left verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "MODE"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "38 516 140 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Compress 0",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_compress_100x32_on.png",
+              "offImage": "btn_radio_compress_100x32_off.png",
+              "buttonId": 0,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 378",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "38 546 100 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Expand 1",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_expand_90x32_on.png",
+              "offImage": "btn_radio_expand_90x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 378",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "142 546 90 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "DETECT",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "left verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "DETECT"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "270 560 140 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Peak 0",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_peak_70x32_on.png",
+              "offImage": "btn_radio_peak_70x32_off.png",
+              "buttonId": 0,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 379",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "270 584 70 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "RMS 1",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_rms_70x32_on.png",
+              "offImage": "btn_radio_rms_70x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 379",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "344 584 70 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "TRIGGER",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "left verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "TRIGGER"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "450 560 140 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Linked 0",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_linked_100x32_on.png",
+              "offImage": "btn_radio_linked_100x32_off.png",
+              "buttonId": 0,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 382",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "450 584 100 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Free 1",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_free_80x32_on.png",
+              "offImage": "btn_radio_free_80x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 382",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "554 584 80 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "auto timing",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_auto_timing_150x32_on.png",
+              "offImage": "btn_radio_auto_timing_150x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 1,
+              "handleName": "Parameter 380",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "690 584 150 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "auto threshold",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_auto_threshold_190x32_on.png",
+              "offImage": "btn_radio_auto_threshold_190x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 1,
+              "handleName": "Parameter 381",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "850 584 190 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "solo",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_solo_100x32_on.png",
+              "offImage": "btn_radio_solo_100x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 1,
+              "handleName": "Parameter 376",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1060 584 100 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "SC HPF",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "SC HPF"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "936 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "SC HPF dial",
+            "type": "rotaryDial_uni",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 537"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "960 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "SC HPF value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 537"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "936 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "SC LPF",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "SC LPF"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1051 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "SC LPF dial",
+            "type": "rotaryDial_uni",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 538"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1075 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "SC LPF value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 538"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1051 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "listen",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_header_toggle_listen_90x40_on.png",
+              "offImage": "btn_header_toggle_listen_90x40_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 1,
+              "handleName": "Parameter 532",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1168 500 90 40",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "SPECTRAL",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "left verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "SPECTRAL"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "38 444 140 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Bypass 0",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_bypass_74x32_on.png",
+              "offImage": "btn_radio_bypass_74x32_off.png",
+              "buttonId": 0,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 520",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "38 468 74 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "On 1",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_on_90x32_on.png",
+              "offImage": "btn_radio_on_90x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 520",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "116 468 90 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "PROCESSING",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "left verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "PROCESSING"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "38 516 140 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Manual 0",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_manual_100x32_on.png",
+              "offImage": "btn_radio_manual_100x32_off.png",
+              "buttonId": 0,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 528",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "38 546 100 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Auto 1",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_auto_90x32_on.png",
+              "offImage": "btn_radio_auto_90x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 2,
+              "handleName": "Parameter 528",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "142 546 90 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "SPECTRAL THR",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "SPECTRAL THR"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "226 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Spectral thr dial",
+            "type": "rotaryDial_bi",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 522"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "250 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Spectral thr value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 522"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "226 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "RANGE",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "RANGE"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "344 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Range dial",
+            "type": "rotaryDial_bi",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 523"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "368 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Range value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 523"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "344 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "DENSITY",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "DENSITY"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "462 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Density dial",
+            "type": "rotaryDial_uni",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 524"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "486 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Density value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 524"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "462 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "TILT",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "TILT"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "580 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Tilt dial",
+            "type": "rotaryDial_bi",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 525"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "604 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Tilt value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 525"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "580 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "ATTACK",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "ATTACK"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "698 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Attack dial",
+            "type": "rotaryDial_uni",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 526"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "722 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Attack value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 526"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "698 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "RELEASE",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "RELEASE"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "816 424 112 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Release dial",
+            "type": "rotaryDial_uni",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 527"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Children",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "840 448 64 64",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Release value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 527"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "816 514 112 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "FFT SIZE",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "left verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "FFT SIZE"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "270 560 140 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "spectral fft",
+            "type": "eqDropdown_130x32_list_10",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 521"
+              },
+              {
+                "key": "Open",
+                "value": "Parameter 654"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "270 584 130 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "adaptive",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_adaptive_130x32_on.png",
+              "offImage": "btn_radio_adaptive_130x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 1,
+              "handleName": "Parameter 529",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "430 584 130 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "auto range",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_auto_range_150x32_on.png",
+              "offImage": "btn_radio_auto_range_150x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 1,
+              "handleName": "Parameter 530",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "570 584 150 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "spectral stereo link",
+            "type": "Button",
+            "data": {
+              "version": 2,
+              "onImage": "btn_radio_stereo_link_150x32_on.png",
+              "offImage": "btn_radio_stereo_link_150x32_off.png",
+              "buttonId": 1,
+              "numButtonsInGroup": 1,
+              "handleName": "Parameter 531",
+              "gestureBehaviour": "Instant"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "730 584 150 32",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Local/2/dynamicView"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Analyzer marker left",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "Regular",
+              "colour": "0",
+              "image": "eq_dynamic_marker_0.png"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "24 58 6 6"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Analyzer marker right",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "Regular",
+              "colour": "0",
+              "image": "eq_dynamic_marker_1.png"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1246 58 6 6"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Overlay Instance",
+            "type": "Image",
+            "data": {
+              "version": 2,
+              "imageType": "FilmStrip",
+              "colour": "0",
+              "image": "eq_overlay_instance.png",
+              "numFrames": 33,
+              "handleName": "Parameter 168"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "36 58 6 6"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "list 10",
+            "type": "eq list panel 10",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 521"
+              },
+              {
+                "key": "Flag",
+                "value": "Parameter 654"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "0 -110 1280 800",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/10/25/Parameter 654"
+            ]
+          }
+        }
+      ]
+    },
+    "qlinkBoundsData": []
+  },
+  "qlinks": {
+    "Bank Direction": "Row",
+    "Q-Links": {
+      "Q-Link 1": 353,
+      "Q-Link 2": 354,
+      "Q-Link 3": 355,
+      "Q-Link 4": 356,
+      "Q-Link 5": -1,
+      "Q-Link 6": -1,
+      "Q-Link 7": -1,
+      "Q-Link 8": -1,
+      "Q-Link 9": -1,
+      "Q-Link 10": -1,
+      "Q-Link 11": -1,
+      "Q-Link 12": -1,
+      "Q-Link 13": -1,
+      "Q-Link 14": -1,
+      "Q-Link 15": -1,
+      "Q-Link 16": -1
+    }
+  }
+}

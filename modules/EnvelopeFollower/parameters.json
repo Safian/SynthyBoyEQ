@@ -1,0 +1,41 @@
+{
+  "attackMs": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 5000,
+      "default": 10,
+      "unit": "ms"
+    }
+  },
+  "releaseMs": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 5000,
+      "default": 100,
+      "unit": "ms"
+    }
+  },
+  "autoTiming": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false,
+      "fastAttackFactor": 0.25,
+      "slowReleaseFactor": 4,
+      "strongRiseRatio": 2,
+      "deepFallRatio": 0.25
+    }
+  },
+  "detector": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        "Peak",
+        "RMS"
+      ],
+      "default": "Peak"
+    }
+  }
+}

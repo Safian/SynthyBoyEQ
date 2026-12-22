@@ -1,0 +1,24 @@
+{
+  "balance": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -1,
+      "max": 1,
+      "default": 0,
+      "unit": "normalized balance"
+    }
+  },
+  "swap": {
+    "status": "baseline-delegated",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": "OutputConfig::swap, applied by OutputProcessing."
+  },
+  "monitor": {
+    "status": "delegated",
+    "owner": "../OutputProcessing/parameters.json",
+    "key": "monitor"
+  }
+}

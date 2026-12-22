@@ -1,0 +1,27 @@
+{
+  "bandsPerOctave": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "integer",
+      "min": 1,
+      "max": 24,
+      "default": 3
+    }
+  },
+  "weighting": {
+    "status": "baseline-flat-only",
+    "definition": {
+      "options": [
+        "Flat"
+      ],
+      "default": "Flat"
+    }
+  },
+  "averagingMs": {
+    "status": "baseline-provisional",
+    "definition": {
+      "unit": "ms",
+      "constraint": "finite nonnegative; 0 immediate"
+    }
+  }
+}

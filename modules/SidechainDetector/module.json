@@ -1,0 +1,40 @@
+{
+  "name": "SidechainDetector",
+  "version": "0.1.0",
+  "maturity": 3,
+  "status": "filtered peak/RMS detection with delegated adaptive timing",
+  "dependencies": [
+    {
+      "name": "LowCutFilter",
+      "contract": "../LowCutFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "HighCutFilter",
+      "contract": "../HighCutFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "EnvelopeFollower",
+      "contract": "../EnvelopeFollower/README.md",
+      "version": "0.1.2"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; additional planned dependencies separate",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see host validation"
+  },
+  "plannedDependencies": [
+    {
+      "name": "Biquad",
+      "contract": "../Biquad/README.md",
+      "version": "0.1.0"
+    }
+  ]
+}

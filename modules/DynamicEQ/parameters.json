@@ -1,0 +1,29 @@
+{
+  "rangeDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -30,
+      "max": 30,
+      "default": 0,
+      "unit": "dB"
+    }
+  },
+  "enabled": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "autoThreshold": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false,
+      "trackingMs": 1000,
+      "marginDb": 6,
+      "silenceDb": -100
+    },
+    "note": "Slow dB reference + margin for compression above, minus for expansion below; manual threshold remains stored."
+  }
+}

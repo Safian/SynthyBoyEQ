@@ -1,0 +1,4 @@
+#pragma once
+namespace synthyboy::dsp::cut_parameters {
+inline constexpr unsigned minSlope=@CUT_MIN@,maxSlope=@CUT_MAX@,step=@CUT_STEP@;
+}

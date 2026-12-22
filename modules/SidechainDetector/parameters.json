@@ -1,0 +1,46 @@
+{
+  "source": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        "Internal",
+        "External"
+      ],
+      "default": "Internal"
+    }
+  },
+  "triggerMode": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        "BandLinked",
+        "Free"
+      ],
+      "default": "BandLinked"
+    }
+  },
+  "highPassHz": {
+    "status": "baseline-provisional",
+    "definition": {
+      "unit": "Hz",
+      "default": 0,
+      "constraint": "0 disables; otherwise strictly below Nyquist"
+    }
+  },
+  "lowPassHz": {
+    "status": "baseline-provisional",
+    "definition": {
+      "unit": "Hz",
+      "default": 0,
+      "constraint": "0 disables; otherwise strictly below Nyquist"
+    }
+  },
+  "listen": {
+    "status": "baseline-data",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": "Signed detector tap routed by DynamicEQ and the engine monitor."
+  }
+}

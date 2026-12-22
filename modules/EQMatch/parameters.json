@@ -1,0 +1,43 @@
+{
+  "captureSource": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": "Capture pre-EQ left input while active."
+  },
+  "captureReference": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": "Capture the selected reference input while active. Available inputs are pre-EQ left, post-EQ left and pre-EQ right."
+  },
+  "generate": {
+    "status": "developer-api-baseline",
+    "api": "matchEQ",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "bandCount": {
+    "status": "developer-api-baseline",
+    "api": "matchEQ maxBands",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "smoothing": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 1,
+      "default": 0.25,
+      "unit": "octaves"
+    },
+    "note": "Applied when generating a match."
+  },
+  "amount": {
+    "status": "developer-api-baseline",
+    "api": "matchEQ amount",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  }
+}

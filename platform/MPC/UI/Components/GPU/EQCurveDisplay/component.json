@@ -1,0 +1,12 @@
+{
+  "name": "EQCurveDisplay",
+  "backend": "gpu",
+  "status": "host scene adapter; actual upstream/hardware unverified",
+  "agentContext": {
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../../../../../TODO.md"
+  }
+}

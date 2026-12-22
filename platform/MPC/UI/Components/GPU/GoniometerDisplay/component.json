@@ -1,0 +1,12 @@
+{
+  "name": "GoniometerDisplay",
+  "backend": "gpu",
+  "status": "candidate",
+  "agentContext": {
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../../../../../TODO.md"
+  }
+}

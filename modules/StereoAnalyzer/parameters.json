@@ -1,0 +1,17 @@
+{
+  "responseMs": {
+    "status": "developer-api-baseline",
+    "api": "StereoAnalyzer::analyze averagingMs",
+    "definition": {
+      "unit": "ms",
+      "min": 0,
+      "default": 0,
+      "constraint": "finite, zero selects immediate response"
+    },
+    "note": "The MPC analyzer uses a fixed 80 ms average for cross-power. No independent host control."
+  },
+  "scope": {
+    "status": "deferred",
+    "note": "Use the Goniometer analyzer mode. No separate scope selector is registered."
+  }
+}

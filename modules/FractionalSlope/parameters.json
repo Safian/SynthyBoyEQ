@@ -1,0 +1,24 @@
+{
+  "slopeDbPerOct": {
+    "status": "baseline-provisional",
+    "definition": {
+      "unit": "dB/oct",
+      "min": 6,
+      "max": 96,
+      "step": 6
+    },
+    "constraint": "step defines nominal integer order for the IIR backend; continuous values define linear-phase magnitude targets only."
+  },
+  "cutMode": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        "LegacyQ",
+        "Butterworth",
+        "Brickwall"
+      ],
+      "default": "LegacyQ"
+    },
+    "note": "Continuous order and Brickwall target use stopped linear-phase FIR design; finite FIR transition and ripple remain."
+  }
+}

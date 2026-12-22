@@ -1,0 +1,12 @@
+#pragma once
+namespace synthyboy::dsp::width_parameters {
+inline constexpr double widthMin=@WIDTH_MIN@;
+inline constexpr double widthMax=@WIDTH_MAX@;
+inline constexpr double widthDefault=@WIDTH_DEFAULT@;
+inline constexpr double midGainMin=@MIDGAIN_MIN@;
+inline constexpr double midGainMax=@MIDGAIN_MAX@;
+inline constexpr double midGainDefault=@MIDGAIN_DEFAULT@;
+inline constexpr double sideGainMin=@SIDEGAIN_MIN@;
+inline constexpr double sideGainMax=@SIDEGAIN_MAX@;
+inline constexpr double sideGainDefault=@SIDEGAIN_DEFAULT@;
+}

@@ -1,0 +1,5 @@
+# Baseline implementation
+
+[Public design API](../include/FractionalSlope/FractionalSlope.h) · [Generated slope contract](../parameters.json) · [Tests](../tests/test.cpp). Exact integer-order digital Butterworth cut, plus a separate fractional power-law approximation for [FlatTiltFilter](../../FlatTiltFilter/README.md). Integer cuts use cascaded second-order sections (and one first-order section for odd orders), low-Q sections first. The IIR design continues to reject intermediate orders rather than quantizing. The fractional power primitive approximates a power of prewarped frequency over a finite band; it is **not** a complete continuous-order cut design. The magnitude target API now supports a continuous nominal order and an ideal Brickwall target. Their finite FIR realization is delegated to [PhaseProcessing](../../PhaseProcessing/README.md) through [SignalChain](../../../plugin/SignalChain/README.md); the IIR backend still rejects these requests.
+
+Coefficient design runs off audio; section processing uses the owning filter bank. No MPC or comparative performance validation. See [mathematics](mathematics.md) and [research](research.md).

@@ -1,0 +1,20 @@
+{
+  "mode": {
+    "status": "developer-api-baseline",
+    "api": "LinearPhaseFIR; MinimumPhaseFIR causal analog-magnitude candidate; Zero Latency uses existing ParametricEQ",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "quality": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        255,
+        511,
+        1023,
+        2047
+      ],
+      "default": 1023
+    },
+    "note": "FIR tap count for the stopped phase design. No FIR in Zero Latency mode."
+  }
+}

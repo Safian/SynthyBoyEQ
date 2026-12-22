@@ -1,0 +1,14 @@
+{
+  "ratio": {
+    "status": "developer-api-baseline",
+    "definition": {
+      "options": [
+        1,
+        2,
+        4
+      ]
+    },
+    "api": "Oversampling::configure",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  }
+}

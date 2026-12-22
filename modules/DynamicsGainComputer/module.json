@@ -1,0 +1,18 @@
+{
+  "name": "DynamicsGainComputer",
+  "version": "0.1.0",
+  "maturity": 3,
+  "status": "two activation laws with signed range-limited EQ correction; auto threshold pending",
+  "dependencies": [],
+  "dependencyStatus": "baseline CMake targets; additional planned dependencies separate",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see host validation"
+  },
+  "plannedDependencies": []
+}

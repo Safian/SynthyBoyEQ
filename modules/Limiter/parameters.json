@@ -1,0 +1,64 @@
+{
+  "enabled": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "thresholdDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -60,
+      "max": 0,
+      "default": -1,
+      "unit": "dBFS"
+    }
+  },
+  "ceilingDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -30,
+      "max": 0,
+      "default": -0.1,
+      "unit": "dBFS"
+    }
+  },
+  "releaseMs": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 5000,
+      "default": 100,
+      "unit": "ms"
+    }
+  },
+  "lookaheadMs": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 20,
+      "default": 1,
+      "unit": "ms"
+    }
+  },
+  "mode": {
+    "status": "eight-phase-windowed-sinc",
+    "definition": {
+      "options": [
+        "SamplePeak",
+        "TruePeak"
+      ],
+      "default": "SamplePeak"
+    }
+  },
+  "channelLink": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "unit": "ratio"
+    }
+  }
+}

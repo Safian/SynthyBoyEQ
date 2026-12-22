@@ -1,0 +1,7 @@
+{
+  "mode": {
+    "status": "developer-api-baseline",
+    "api": "CharacterMode",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  }
+}

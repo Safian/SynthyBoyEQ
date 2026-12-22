@@ -1,0 +1,53 @@
+{
+  "inputGainDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -30,
+      "max": 30,
+      "default": 0,
+      "unit": "dB"
+    }
+  },
+  "outputGainDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -30,
+      "max": 30,
+      "default": 0,
+      "unit": "dB"
+    }
+  },
+  "gainScale": {
+    "status": "delegated",
+    "owner": "../ParametricEQ/parameters.json",
+    "key": "gainScale",
+    "note": "Output page controls static EQ correction; not output amplifier."
+  },
+  "pan": {
+    "status": "deferred",
+    "note": "No independent output pan. Output and Stereo both edit StereoBalance.balance."
+  },
+  "polarity": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "bypass": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "monitor": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "choice",
+      "choices": ["Off", "Left", "Right", "Mid", "Side"],
+      "default": "Off"
+    },
+    "note": "transient audition of one output component; not serialized"
+  }
+}

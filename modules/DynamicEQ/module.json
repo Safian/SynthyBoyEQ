@@ -1,0 +1,63 @@
+{
+  "name": "DynamicEQ",
+  "version": "0.1.3",
+  "maturity": 3,
+  "status": "host prepared live transitions and filtered detector monitoring",
+  "dependencies": [
+    {
+      "name": "ParametricEQ",
+      "contract": "../ParametricEQ/README.md",
+      "version": "0.1.3"
+    },
+    {
+      "name": "DynamicsGainComputer",
+      "contract": "../DynamicsGainComputer/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "SidechainDetector",
+      "contract": "../SidechainDetector/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "EnvelopeFollower",
+      "contract": "../EnvelopeFollower/README.md",
+      "version": "0.1.2"
+    },
+    {
+      "name": "StereoProcessing",
+      "contract": "../StereoProcessing/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "BandPassFilter",
+      "contract": "../BandPassFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "ParameterSmoother",
+      "contract": "../ParameterSmoother/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "LowCutFilter",
+      "contract": "../LowCutFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "HighCutFilter",
+      "contract": "../HighCutFilter/README.md",
+      "version": "0.1.0"
+    }
+  ],
+  "dependencyStatus": "baseline targets; production scope incomplete",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see current host validation"
+  }
+}

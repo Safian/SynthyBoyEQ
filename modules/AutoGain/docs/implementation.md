@@ -1,0 +1,3 @@
+# Host baseline
+
+[Public API](../include/AutoGain/AutoGain.h). Estimated mode integrates the stopped [ParametricEQ](../../ParametricEQ/README.md) stereo transfer power over equal log-frequency intervals, assuming equal uncorrelated channel energy. Measured mode captures simultaneous pre/post signal using [LoudnessMeter](../../LoudnessMeter/README.md) and computes a bounded loudness difference. Capture must be explicit, time-aligned and free of dropped/invalid samples; silence does not create a compensation. No permanent AGC or guarantee of perceived loudness. Apply the result through the output control contract; live UI capture orchestration and alignment with latency-changing stages remain pending. [Tests](../tests/test.cpp).

@@ -1,0 +1,29 @@
+{
+  "name": "TiltShelfFilter",
+  "version": "0.1.0",
+  "maturity": 3,
+  "status": "scalar host baseline implemented; production scope incomplete",
+  "dependencies": [
+    {
+      "name": "LowShelfFilter",
+      "contract": "../LowShelfFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "HighShelfFilter",
+      "contract": "../HighShelfFilter/README.md",
+      "version": "0.1.0"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; additional planned dependencies separate",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see host validation"
+  },
+  "plannedDependencies": []
+}

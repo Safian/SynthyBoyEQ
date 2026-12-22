@@ -1,0 +1,5 @@
+# Reference comparison
+
+SpectrumAnalyzer supplies one-sided bin power. A unit density integrates to each clipped band width, independently of bin spacing. Across 44.1, 48 and 96 kHz and 1 through 24 bands per octave the maximum width error was below 3.56e-15 Hz (limit 1e-9). Adjacent edges, center ratios, a single bin, and exponential half-life were checked. Flat integration keeps fractional overlaps rather than assigning whole bins, which would leave narrow bands empty.
+
+The [adapter](../../../platform/MPC/SDKAdapter/include/SDKAdapter/AnalyzerScene.h) applies display weighting after accumulation. Calling its weightingDb for kinds 0, 1 and 2 at 125 Hz through 8 kHz in octave steps gave flat zero, A values −16.190, −8.675, −3.248, 0.000, 1.202, 0.964, −1.147 dB and C values −0.174, −0.002, 0.031, −0.002, −0.171, −0.828, −3.049 dB. Deviation below 0.11 dB against [IEC 61672-1 Table 3 nominal weights](https://citationregulator.vofoxsolutions.com/iec/111) at these points. This is a display check only, with no filter-bank certification.

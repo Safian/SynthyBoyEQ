@@ -1,0 +1,3 @@
+# Mathematics
+
+Let P_L, P_R be calibrated bin energies and C=scale·Re(X_L conj(X_R)), with shared [SpectrumAnalyzer](../../SpectrumAnalyzer/docs/mathematics.md) normalization. Optional EMA acts on P_L, P_R and C before calculating derived metrics. With the canonical M/S convention, P_M=(P_L+P_R+2C)/4 and P_S=(P_L+P_R−2C)/4; tiny negative roundoff is clipped. Side fraction=P_S/(P_M+P_S) for nonzero energy, correlation=C/√(P_L P_R) where both channels have energy. Invalid/silent ratios are marked invalid. Frame statistics use unwindowed samples; per-bin statistics use the selected window. This is an energy/correlation estimate, not a complete psychoacoustic stereo model.

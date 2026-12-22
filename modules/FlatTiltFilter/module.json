@@ -1,0 +1,23 @@
+{
+  "name": "FlatTiltFilter",
+  "version": "0.1.0",
+  "maturity": 3,
+  "status": "finite-band flat tilt host baseline with dedicated dB/oct slope; end-band correction and target comparison pending",
+  "dependencies": [
+    {
+      "name": "FractionalSlope",
+      "contract": "../FractionalSlope/README.md",
+      "version": "0.1.1"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; production scope incomplete",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see current host validation"
+  }
+}

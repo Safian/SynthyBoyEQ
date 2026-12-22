@@ -1,0 +1,24 @@
+{
+  "name": "PresetsAutomation",
+  "version": "0.1.1",
+  "maturity": 3,
+  "status": "versioned band codec with v1 migration and bounded history baseline; full state and live subset delegated to plugin components",
+  "dependencies": [
+    {
+      "name": "ParametricEQ",
+      "contract": "../ParametricEQ/README.md",
+      "version": "0.1.3"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; additional planned dependencies separate",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see host validation"
+  },
+  "plannedDependencies": []
+}

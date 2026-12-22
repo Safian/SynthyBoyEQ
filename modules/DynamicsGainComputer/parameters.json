@@ -1,0 +1,39 @@
+{
+  "thresholdDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -120,
+      "max": 24,
+      "default": -24,
+      "unit": "dBFS"
+    }
+  },
+  "ratio": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 1,
+      "max": 100,
+      "default": 2,
+      "unit": "ratio"
+    }
+  },
+  "kneeDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 48,
+      "default": 6,
+      "unit": "dB"
+    }
+  },
+  "mode": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        "CompressAbove",
+        "ExpandBelow"
+      ],
+      "default": "CompressAbove"
+    }
+  }
+}

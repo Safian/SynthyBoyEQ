@@ -1,0 +1,3 @@
+# Mathematics
+
+Centers f_k=1000·2^(k/b), edges f_k·2^(±1/(2b)) for b bands/octave; adjacent bands share an edge. Assign each one-sided FFT power bin a frequency cell of width Δf=Fs/N (half at DC/Nyquist). Integrate fraction of cell length overlapping a band: E_j=Σ_k P_k·length(cell_k∩band_j)/length(cell_k). This conserves represented energy across contiguous fully covering bands; assumes uniform distribution within each bin. Power normalization is owned by [SpectrumAnalyzer](../../SpectrumAnalyzer/docs/mathematics.md). Smooth E with exp(−elapsedMs/averagingMs); display dB via 10 log10. This is base-2 FFT aggregation, not a standardized analog filter-bank response.

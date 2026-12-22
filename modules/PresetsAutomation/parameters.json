@@ -1,0 +1,22 @@
+{
+  "undo": {
+    "status": "developer-api-baseline",
+    "api": "BandHistory::undo",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "redo": {
+    "status": "developer-api-baseline",
+    "api": "BandHistory::redo",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "ab": {
+    "status": "developer-api-baseline",
+    "api": "BandHistory::saveAB / recallAB",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  },
+  "preset": {
+    "status": "developer-api-baseline",
+    "api": "encodeBandState / decodeBandState (static EQ only)",
+    "note": "Host parameter ABI and final UI semantics remain unapproved."
+  }
+}

@@ -1,0 +1,9 @@
+# Project documentation
+
+- [VISION](VISION.md)
+- [ARCHITECTURE](ARCHITECTURE.md)
+- [TODO](../TODO.md)
+- [MODULE_STANDARD](MODULE_STANDARD.md)
+- [CONTRIBUTING](CONTRIBUTING.md)
+- [GOVERNANCE](GOVERNANCE.md)
+- [Engineering](engineering/README.md)

@@ -1,0 +1,34 @@
+{
+  "name": "SpectralDynamics",
+  "version": "0.1.3",
+  "maturity": 3,
+  "status": "host external spectral detector, linking and adaptive modes; target quality pending",
+  "dependencies": [
+    {
+      "name": "FFT",
+      "contract": "../FFT/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "DynamicsGainComputer",
+      "contract": "../DynamicsGainComputer/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "EnvelopeFollower",
+      "contract": "../EnvelopeFollower/README.md",
+      "version": "0.1.2"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; additional planned dependencies separate",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see host validation"
+  },
+  "plannedDependencies": []
+}

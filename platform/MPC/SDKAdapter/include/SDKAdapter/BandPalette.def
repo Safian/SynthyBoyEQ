@@ -1,0 +1,7 @@
+// Shared by the overlay and native band chips. The slot groups use distinct Studio accent hues.
+// BAND_COLOUR(first slot (0-based), 0xRRGGBB, name); a colour applies up to the next row.
+BAND_COLOUR(0, 0xba9de8, "purple")
+BAND_COLOUR(3, 0xe4c477, "yellow")
+BAND_COLOUR(7, 0x8dd9a0, "teal")
+BAND_COLOUR(11, 0xa9c9d6, "blue")
+BAND_COLOUR(17, 0xe8a5b9, "pink")

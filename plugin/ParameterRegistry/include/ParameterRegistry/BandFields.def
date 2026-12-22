@@ -1,0 +1,8 @@
+// Canonical static-band host presentation order. Append only.
+// enum, stable internal offset, contract key, display label, primary Q-Link (0 = none)
+BAND_FIELD(Frequency, 0, frequencyHz, "Frequency", 1)
+BAND_FIELD(Gain, 1, gainDb, "Gain", 2)
+BAND_FIELD(Q, 2, q, "Q", 3)
+BAND_FIELD(Enabled, 3, enabled, "Enabled", 0)
+BAND_FIELD(Type, 4, filterType, "Filter", 0)
+BAND_FIELD(Placement, 5, placement, "Placement", 0)

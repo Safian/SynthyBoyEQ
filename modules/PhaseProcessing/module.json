@@ -1,0 +1,24 @@
+{
+  "name": "PhaseProcessing",
+  "version": "0.1.1",
+  "maturity": 3,
+  "status": "symmetric linear-phase FIR and causal cepstral Natural Phase candidate; full matrix/quality/target performance pending",
+  "dependencies": [
+    {
+      "name": "FFT",
+      "contract": "../FFT/README.md",
+      "version": "0.1.0"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; additional planned dependencies separate",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see host validation"
+  },
+  "plannedDependencies": []
+}

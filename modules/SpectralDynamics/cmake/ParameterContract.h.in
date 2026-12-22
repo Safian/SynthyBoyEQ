@@ -1,0 +1,37 @@
+#pragma once
+namespace synthyboy::dsp::spectral_parameters {
+inline constexpr double thresholdDb_min=@thresholdDb_min@;
+inline constexpr double thresholdDb_max=@thresholdDb_max@;
+inline constexpr double thresholdDb_default=@thresholdDb_default@;
+inline constexpr double rangeDb_min=@rangeDb_min@;
+inline constexpr double rangeDb_max=@rangeDb_max@;
+inline constexpr double rangeDb_default=@rangeDb_default@;
+inline constexpr double attackMs_min=@attackMs_min@;
+inline constexpr double attackMs_max=@attackMs_max@;
+inline constexpr double attackMs_default=@attackMs_default@;
+inline constexpr double releaseMs_min=@releaseMs_min@;
+inline constexpr double releaseMs_max=@releaseMs_max@;
+inline constexpr double releaseMs_default=@releaseMs_default@;
+inline constexpr double tilt_min=@tilt_min@;
+inline constexpr double tilt_max=@tilt_max@;
+inline constexpr double tilt_default=@tilt_default@;
+inline constexpr double lowHz_min=@lowHz_min@;
+inline constexpr double lowHz_max=@lowHz_max@;
+inline constexpr double lowHz_default=@lowHz_default@;
+inline constexpr double highHz_min=@highHz_min@;
+inline constexpr double highHz_max=@highHz_max@;
+inline constexpr double highHz_default=@highHz_default@;
+inline constexpr double density_min=@density_min@;
+inline constexpr double density_max=@density_max@;
+inline constexpr double density_default=@density_default@;
+inline constexpr double density_radius=@density_radius@;
+inline constexpr bool stereoLink_default=@stereoLink_default@;
+inline constexpr bool autoThreshold_default=@autoThreshold_default@;
+inline constexpr double autoThreshold_trackingMs=@autoThreshold_trackingMs@;
+inline constexpr double autoThreshold_marginDb=@autoThreshold_marginDb@;
+inline constexpr double autoThreshold_silenceDb=@autoThreshold_silenceDb@;
+inline constexpr bool autoRange_default=@autoRange_default@;
+inline constexpr bool externalSidechain_default=@externalSidechain_default@;
+inline constexpr double autoRange_trackingMs=@autoRange_trackingMs@;
+inline constexpr double autoRange_headroomDb=@autoRange_headroomDb@;
+}

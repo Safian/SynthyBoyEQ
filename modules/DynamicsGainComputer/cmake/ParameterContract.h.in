@@ -1,0 +1,12 @@
+#pragma once
+namespace synthyboy::dsp::dynamics_parameters {
+inline constexpr double thresholdMin=@THRESHOLD_MIN@;
+inline constexpr double thresholdMax=@THRESHOLD_MAX@;
+inline constexpr double thresholdDefault=@THRESHOLD_DEFAULT@;
+inline constexpr double ratioMin=@RATIO_MIN@;
+inline constexpr double ratioMax=@RATIO_MAX@;
+inline constexpr double ratioDefault=@RATIO_DEFAULT@;
+inline constexpr double kneeMin=@KNEE_MIN@;
+inline constexpr double kneeMax=@KNEE_MAX@;
+inline constexpr double kneeDefault=@KNEE_DEFAULT@;
+}
