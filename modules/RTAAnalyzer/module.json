@@ -1,0 +1,23 @@
+{
+  "name": "RTAAnalyzer",
+  "version": "0.1.0",
+  "maturity": 3,
+  "status": "fractional-octave FFT power aggregation and time averaging baseline; standardized weighting pending",
+  "dependencies": [
+    {
+      "name": "SpectrumAnalyzer",
+      "contract": "../SpectrumAnalyzer/README.md",
+      "version": "0.1.0"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; production scope incomplete",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see current host validation"
+  }
+}

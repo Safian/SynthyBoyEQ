@@ -1,0 +1,124 @@
+{
+  "thresholdDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -180,
+      "max": 60,
+      "default": -24,
+      "unit": "dBFS coherent bin amplitude"
+    }
+  },
+  "rangeDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -30,
+      "max": 30,
+      "default": -12,
+      "unit": "dB"
+    }
+  },
+  "density": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 1,
+      "default": 1,
+      "unit": "normalized",
+      "maxRadiusBins": 8
+    },
+    "note": "1 = individual bins; 0 = widest symmetric gain-neighborhood smoothing; limited to active band."
+  },
+  "tilt": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -24,
+      "max": 24,
+      "default": 0,
+      "unit": "dB/oct"
+    }
+  },
+  "attackMs": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 10000,
+      "default": 10,
+      "unit": "ms"
+    }
+  },
+  "releaseMs": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 10000,
+      "default": 80,
+      "unit": "ms"
+    }
+  },
+  "autoMode": {
+    "status": "delegated",
+    "owner": "../EnvelopeFollower/parameters.json",
+    "key": "autoTiming",
+    "note": "Delegated adaptive per-bin attack/release timing. Threshold and range are independent optional modes."
+  },
+  "lowHz": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 384000,
+      "default": 0,
+      "unit": "Hz"
+    }
+  },
+  "highHz": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 384000,
+      "default": 20000,
+      "unit": "Hz"
+    }
+  },
+  "ratio": {
+    "status": "delegated",
+    "owner": "../DynamicsGainComputer/parameters.json",
+    "key": "ratio"
+  },
+  "stereoLink": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": "Use maximum coherent bin magnitude across channels and identical gains."
+  },
+  "autoThreshold": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false,
+      "trackingMs": 1000,
+      "marginDb": 6,
+      "silenceDb": -100
+    },
+    "note": "Per-bin slow coherent dB reference; margin above the reference; manual threshold remains stored."
+  },
+  "autoRange": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false,
+      "trackingMs": 500,
+      "headroomDb": 3
+    },
+    "note": "Adaptive cap is slow mean of requested absolute correction plus headroom, bounded by the signed manual range. Never increases the manual cap."
+  },
+  "externalSidechain": {
+    "status": "baseline-provisional",
+    "definition": {
+      "default": false,
+      "unit": "boolean"
+    },
+    "note": "Explicit external detector bus. Missing or nonfinite samples invalidate detector window; unity spectral gain until a complete new window."
+  }
+}

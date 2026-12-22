@@ -1,0 +1,81 @@
+{
+  "fftSize": {
+    "status": "proposed",
+    "definition": {
+      "options": [
+        1024,
+        2048,
+        4096,
+        8192
+      ]
+    }
+  },
+  "source": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        "Pre + Post",
+        "Pre",
+        "Post"
+      ],
+      "default": "Pre + Post"
+    },
+    "note": "Spectrum display only."
+  },
+  "window": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        "Rectangular",
+        "Hann",
+        "Hamming",
+        "Blackman"
+      ],
+      "default": "Hann"
+    }
+  },
+  "smoothing": {
+    "status": "baseline-worker",
+    "definition": {
+      "unit": "ms",
+      "constraint": "finite nonnegative; 0 immediate"
+    }
+  },
+  "speed": {
+    "status": "delegated",
+    "owner": "../SpectrogramAnalyzer/parameters.json",
+    "key": "speed",
+    "note": "Controls history sampling only. The spectrum FFT hop does not change."
+  },
+  "tilt": {
+    "status": "baseline-worker",
+    "definition": {
+      "unit": "dB/oct",
+      "constraint": "finite display-only tilt at 1 kHz"
+    }
+  },
+  "range": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 36,
+      "max": 120,
+      "default": 96,
+      "unit": "dB"
+    },
+    "note": "Displayed span below the +6 dB ceiling."
+  },
+  "freeze": {
+    "status": "baseline-worker",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "peakHold": {
+    "status": "baseline-worker",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

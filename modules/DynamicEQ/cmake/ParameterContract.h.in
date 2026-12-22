@@ -1,0 +1,9 @@
+#pragma once
+namespace synthyboy::dsp::dynamic_parameters {
+inline constexpr double rangeMin=@RANGE_MIN@;
+inline constexpr double rangeMax=@RANGE_MAX@;
+inline constexpr double rangeDefault=@RANGE_DEFAULT@;
+inline constexpr double autoTrackingMs=@autoTrackingMs@;
+inline constexpr double autoMarginDb=@autoMarginDb@;
+inline constexpr double autoSilenceDb=@autoSilenceDb@;
+}

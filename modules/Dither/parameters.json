@@ -1,0 +1,13 @@
+{
+  "bits": {
+    "status": "proposed",
+    "definition": {
+      "options": [
+        "off",
+        16,
+        24
+      ],
+      "default": "off"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "PluginState",
+  "version": "0.1.2",
+  "status": "host codec v6, legacy migration and compatible live-state comparison",
+  "publicAPI": "include/PluginState/PluginState.h",
+  "dependencies": [
+    {
+      "name": "EQEngine",
+      "contract": "../../plugin/EQEngine/README.md"
+    },
+    {
+      "name": "PresetsAutomation",
+      "contract": "../../modules/PresetsAutomation/README.md"
+    }
+  ],
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "CMakeLists.txt"
+  }
+}

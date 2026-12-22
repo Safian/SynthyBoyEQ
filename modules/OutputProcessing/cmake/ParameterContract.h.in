@@ -1,0 +1,9 @@
+#pragma once
+namespace synthyboy::dsp::output_parameters {
+inline constexpr double inputGainMin=@INPUTGAIN_MIN@;
+inline constexpr double inputGainMax=@INPUTGAIN_MAX@;
+inline constexpr double inputGainDefault=@INPUTGAIN_DEFAULT@;
+inline constexpr double outputGainMin=@OUTPUTGAIN_MIN@;
+inline constexpr double outputGainMax=@OUTPUTGAIN_MAX@;
+inline constexpr double outputGainDefault=@OUTPUTGAIN_DEFAULT@;
+}

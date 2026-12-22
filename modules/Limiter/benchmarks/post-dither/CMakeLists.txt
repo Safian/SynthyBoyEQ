@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22)
+project(LimiterPostDither LANGUAGES CXX)
+set(BUILD_TESTING OFF CACHE BOOL "Only build the measurement fixture")
+add_subdirectory("../../../../plugin/EQEngine" "${CMAKE_CURRENT_BINARY_DIR}/deps/EQEngine")
+add_executable(render_limiter_probe render.cpp)
+target_link_libraries(render_limiter_probe PRIVATE EQEngine)

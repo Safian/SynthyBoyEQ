@@ -1,0 +1,36 @@
+{
+  "mode": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        "Estimated",
+        "Measured"
+      ],
+      "default": "Estimated"
+    }
+  },
+  "analyze": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": "Transient measurement gate. Start only with Auto Gain enabled in Measured mode. Closing the gate applies a valid integrated result. Reset clears the gate."
+  },
+  "enabled": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "compensationDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -18,
+      "max": 18,
+      "default": 0,
+      "unit": "dB"
+    }
+  }
+}

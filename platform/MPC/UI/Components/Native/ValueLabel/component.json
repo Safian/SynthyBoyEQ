@@ -1,0 +1,12 @@
+{
+  "name": "ValueLabel",
+  "backend": "native",
+  "status": "candidate",
+  "agentContext": {
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../../../../../TODO.md"
+  }
+}

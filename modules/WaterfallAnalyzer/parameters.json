@@ -1,0 +1,26 @@
+{
+  "decay": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0,
+      "max": 60,
+      "default": 12,
+      "unit": "dB/s"
+    }
+  },
+  "angle": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": 0.1,
+      "max": 0.5,
+      "default": 0.4,
+      "unit": "plot height ratio"
+    },
+    "note": "Depth projection of the history rows."
+  },
+  "speed": {
+    "status": "delegated",
+    "owner": "../SpectrogramAnalyzer/parameters.json",
+    "key": "speed"
+  }
+}

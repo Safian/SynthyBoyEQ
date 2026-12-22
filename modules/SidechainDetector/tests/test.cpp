@@ -1,0 +1,39 @@
+#include <cstdlib>
+#include <iostream>
+#include <cmath>
+#define CHECK(x) do { if(!(x)) {std::cerr << __LINE__ << ": " << #x << "\n"; return EXIT_FAILURE;} } while(false)
+#include <SidechainDetector/SidechainDetector.h>
+using namespace synthyboy::dsp;
+int main(){
+SidechainDetector d;CHECK(d.configure(48000,0,0,0,0));CHECK(d.process(-.5)==.5);CHECK(d.configure(48000,200,0,0,0));double a=0;for(int i=0;i<10000;++i)a=d.process(1);CHECK(a<1e-10);CHECK(!d.configure(48000,1000,100,0,0));CHECK(!d.configure(48000,0,25000,0,0));
+CHECK(d.configure(48000,0,0,0,0,DetectorMode::RMS));auto z=d.processDetailed(-.5);CHECK(z.filtered==-.5&&z.level==.5);CHECK(d.configure(48000,0,0,0,0,DetectorMode::Peak,BiquadCoefficients{.5,0,0,0,0}));z=d.processDetailed(-.8);CHECK(z.filtered==-.4&&z.level==.4);
+ // An independent prewarped Butterworth magnitude, no DSP coefficients reused.
+ for(double fs:{44100.,48000.,96000.})
+ for(double hp:{0.,400.})
+ for(double lp:{0.,4000.})
+ for(bool linked:{false,true})
+ for(double f:{50.,400.,1000.,4000.,12000.}){
+  const double scale=linked?.5:1.;
+  std::optional<BiquadCoefficients> band;
+  if(linked)band=BiquadCoefficients{scale,0,0,0,0};
+  CHECK(d.configure(fs,hp,lp,0,0,DetectorMode::Peak,band));
+  const auto warp=[fs](double hz){return std::tan(pi*hz/fs);};
+  double expected=scale;
+  if(hp)expected/=std::sqrt(1.+std::pow(warp(hp)/warp(f),4));
+  if(lp)expected/=std::sqrt(1.+std::pow(warp(f)/warp(lp),4));
+  double energy=0;
+  const int count=int(fs/10);
+  for(int n=0;n<2*count;++n){
+   const auto result=d.processDetailed(std::sin(2*pi*f*n/fs));
+   CHECK(result.level==std::abs(result.filtered));
+   if(n>=count)energy+=result.filtered*result.filtered;
+  }
+  CHECK(std::abs(std::sqrt(2*energy/count)-expected)<1e-10);
+  // Invalid configuration leaves the filter untouched.
+  auto copy=d;
+  CHECK(!d.configure(fs,4000,400,0,0));
+  CHECK(d.processDetailed(.25).filtered==copy.processDetailed(.25).filtered);
+  CHECK(d.process(NAN)==0&&d.process(0)==0);
+ }
+return EXIT_SUCCESS;
+}

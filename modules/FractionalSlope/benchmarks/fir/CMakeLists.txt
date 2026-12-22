@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22)
+project(FractionalCutFIR LANGUAGES CXX)
+set(BUILD_TESTING OFF CACHE BOOL "Only build the measurement fixture")
+add_subdirectory("../../../../plugin/EQEngine" "${CMAKE_CURRENT_BINARY_DIR}/deps/EQEngine")
+add_executable(render_cut_impulse render.cpp)
+target_link_libraries(render_cut_impulse PRIVATE EQEngine)

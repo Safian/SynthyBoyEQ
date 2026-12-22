@@ -1,0 +1,85 @@
+{
+  "name": "ParametricEQ",
+  "version": "0.1.3",
+  "maturity": 3,
+  "status": "host static bank, split and all ten audition shapes (three full-band)",
+  "dependencies": [
+    {
+      "name": "BellFilter",
+      "contract": "../BellFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "LowShelfFilter",
+      "contract": "../LowShelfFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "HighShelfFilter",
+      "contract": "../HighShelfFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "LowCutFilter",
+      "contract": "../LowCutFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "HighCutFilter",
+      "contract": "../HighCutFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "NotchFilter",
+      "contract": "../NotchFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "BandPassFilter",
+      "contract": "../BandPassFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "AllPassFilter",
+      "contract": "../AllPassFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "TiltShelfFilter",
+      "contract": "../TiltShelfFilter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "StereoProcessing",
+      "contract": "../StereoProcessing/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "FractionalSlope",
+      "contract": "../FractionalSlope/README.md",
+      "version": "0.1.1"
+    },
+    {
+      "name": "FlatTiltFilter",
+      "contract": "../FlatTiltFilter/README.md",
+      "version": "0.1.0"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; additional planned dependencies separate",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see host validation"
+  },
+  "plannedDependencies": [
+    {
+      "name": "ParameterSmoother",
+      "contract": "../ParameterSmoother/README.md",
+      "version": "0.1.0"
+    }
+  ]
+}

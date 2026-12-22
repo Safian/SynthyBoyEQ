@@ -1,0 +1,89 @@
+name: Host baseline
+on: [push, pull_request]
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/test-package-mpc.py
+      - run: python3 tools/test-filmstrip-preflight.py
+      - run: python3 -m unittest discover -s platform/MPC/SDKAdapter -p 'test_*.py'
+      - run: python3 -m unittest discover -s platform/MPC/UI/ComponentGallery -p 'test_*.py'
+      - run: python3 -m unittest discover -s platform/MPC/UI/Screens -p 'test_*.py'
+      - run: python3 -m unittest discover -s platform/MPC/UI/Screens/EQPage -p 'test_*.py'
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure
+  mpc-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned MPC SDK
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          pin=json.loads(Path("platform/MPC/SDKAdapter/sdk-pin.json").read_text())
+          subprocess.run(["git","init","build-sdk"],check=True)
+          subprocess.run(["git","-C","build-sdk","fetch","--depth=1",pin["repository"],pin["commit"]],check=True)
+          subprocess.run(["git","-C","build-sdk","checkout","--detach","FETCH_HEAD"],check=True)
+          PY
+      - run: cmake -S . -B build-mpc-host -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DSYNTHYBOYEQ_BUILD_MPC_PLUGIN=ON -DSYNTHYBOYEQ_MPC_SDK_DIR="${{ github.workspace }}/build-sdk"
+      - run: cmake --build build-mpc-host --target test_MPCChoiceListHost --parallel 2
+      - name: Exercise dropdown writes and state restore through the SDK
+        run: ctest --test-dir build-mpc-host --no-tests=error -R '^MPCChoiceListHost$' --output-on-failure
+      - name: Validate VST lifecycle, parameters and chunk round trip
+        run: |
+          c++ -std=c++17 -O2 -o build-mpc-host/host_sim build-sdk/tools/host-sim/host_sim.cpp -ldl
+          plugin=build-mpc-host/platform/MPC/SDKAdapter/synthyboyeq_mpc.so
+          python3 tools/test-mpc-host-sim-contract.py
+          python3 tools/test-mpc-host-sim.py build-mpc-host/host_sim "$plugin" --seconds 2 --sr 44100 --block 128
+          build-mpc-host/host_sim "$plugin" dump > build-mpc-host/params.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mpc-host-params
+          path: build-mpc-host/params.json
+          if-no-files-found: error
+  mpc-gpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install DRM headers
+        run: sudo apt-get update && sudo apt-get install -y libdrm-dev
+      - name: Fetch pinned dependencies
+        run: python3 tools/fetch-mpc-dependencies.py build-sdk build-mpckit
+      - name: Configure GPU-enabled plugin
+        run: cmake -S . -B build-mpc-gpu -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DSYNTHYBOYEQ_BUILD_MPC_PLUGIN=ON -DSYNTHYBOYEQ_ENABLE_MPCKIT_OVERLAY=ON -DSYNTHYBOYEQ_DEV_LOG=OFF -DSYNTHYBOYEQ_MPC_SDK_DIR="$PWD/build-sdk" -DSYNTHYBOYEQ_MPCKIT_DIR="$PWD/build-mpckit"
+      - name: Check EQ skin generation
+        run: |
+          python3 tools/test-generate-eq-skin.py --mpckit build-mpckit
+          python3 tools/generate-eq-skin.py --mpckit build-mpckit --check
+      - name: Build plugin and helper
+        run: cmake --build build-mpc-gpu --target synthyboyeq_mpc synthyboy_overlay_gpu --parallel 2
+      - name: Exercise actual upstream scene and CPU fallback
+        run: cmake --build build-mpc-gpu --target test_MpcKitAnalyzer --parallel 2 && ./build-mpc-gpu/platform/MPC/SDKAdapter/test_MpcKitAnalyzer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mpc-gpu-host-validation
+          path: |
+            build-mpc-gpu/**/synthyboyeq_mpc.so
+            build-mpc-gpu/**/synthyboy-overlay-gpu
+          if-no-files-found: error
+  mpc-hardware-package:
+    needs: [host, mpc-sdk, mpc-gpu]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned dependencies
+        run: python3 tools/fetch-mpc-dependencies.py build-sdk build-mpckit
+      - uses: actions/download-artifact@v4
+        with:
+          name: mpc-host-params
+          path: build-mpc-host
+      - name: Cross-build for XL and Key 61 and validate the combined test package
+        run: bash tools/build-mpc-docker.sh both build-sdk build-mpckit build-mpc-targets dist build-mpc-host/params.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SynthyBoyEQ-MPC-XL-Key61-test
+          path: dist/*-mpc-xl-key61-ARM64-ARM32-test.zip
+          if-no-files-found: error

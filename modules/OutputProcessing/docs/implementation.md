@@ -1,0 +1,9 @@
+# Host baseline
+
+[Public API](../include/OutputProcessing/OutputProcessing.h) owns the formerly temporary output controls. Control producer prepares linear targets from [canonical parameter domains](../parameters.json) and delegated [StereoWidth](../../StereoWidth/README.md), [StereoBalance](../../StereoBalance/README.md), [AutoGain](../../AutoGain/README.md) contracts. Audio owner ramps input/output gain, stereo width, balance, M/S gain, swap, polarity and wet/dry mix with [ParameterSmoother](../../ParameterSmoother/README.md). Input gain is applied before EQ; output stage applies stereo, compensation/output gain, optional [Limiter](../../Limiter/README.md), optional [Dither](../../Dither/README.md), then global bypass mix against latency-aligned dry. Limiter/dither configuration and latency changes are stopped-only; dry alignment uses [LookaheadBuffer](../../LookaheadBuffer/README.md). Limiter bound is before dither; during bypass crossfade the dry path may exceed ceiling and output is not necessarily quantized. Dither is off by default and is meaningful only if deliberately making a final quantized signal. No separate output-pan contract, actual auto-gain capture UI or MPC delay compensation yet. EQ Gain Scale is owned by [ParametricEQ](../../ParametricEQ/README.md), not by the audio output amplifier. [Tests](../tests/test.cpp).
+
+Additional upstream alignment is owned by [SignalChain](../../../plugin/SignalChain/README.md); `finish` receives dry samples already delayed by upstream stages. The output stage aligns its own limiter latency. See [Limiter](../../Limiter/README.md) for sample peak and modeled intersample peak selection.
+
+## 0.2.1 integration contract
+
+Prepared compatible limiter numeric controls and the canonical dither bit-depth validator are exposed to the engine. See [engine contract](../../../plugin/EQEngine/docs/implementation.md).

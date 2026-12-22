@@ -1,0 +1,28 @@
+{
+  "name": "AutoGain",
+  "version": "0.1.0",
+  "maturity": 3,
+  "status": "measured K-weighted capture and log-frequency estimated compensation baseline; live capture integration pending",
+  "dependencies": [
+    {
+      "name": "LoudnessMeter",
+      "contract": "../LoudnessMeter/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "ParametricEQ",
+      "contract": "../ParametricEQ/README.md",
+      "version": "0.1.3"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; production scope incomplete",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see current host validation"
+  }
+}

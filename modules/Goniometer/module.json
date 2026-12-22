@@ -1,0 +1,23 @@
+{
+  "name": "Goniometer",
+  "version": "0.1.0",
+  "maturity": 3,
+  "status": "bounded M/S vectorscope point sampling baseline; GPU drawing and persistence pending",
+  "dependencies": [
+    {
+      "name": "StereoProcessing",
+      "contract": "../StereoProcessing/README.md",
+      "version": "0.1.0"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; production scope incomplete",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see current host validation"
+  }
+}

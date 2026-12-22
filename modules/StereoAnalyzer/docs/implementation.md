@@ -1,0 +1,3 @@
+# Host baseline
+
+[Public API](../include/StereoAnalyzer/StereoAnalyzer.h) analyzes two calibrated FFTs from [SpectrumAnalyzer](../../SpectrumAnalyzer/README.md) with the same window and optional averaged cross/auto powers. Reports per-bin M/S power, side-energy fraction and signed correlation with separate validity flags, plus frame RMS and [PhaseCorrelation](../../PhaseCorrelation/README.md). Silence or absent channel does not fabricate a valid correlation. Side-energy fraction is not the stereo width control value. Goniometer coordinates are supplied independently by [Goniometer](../../Goniometer/README.md). No allocation in analysis after construction; intended for analysis worker. No guarantee of mono compatibility from one metric. [Tests](../tests/test.cpp).

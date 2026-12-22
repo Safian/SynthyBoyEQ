@@ -1,0 +1,21 @@
+{
+  "name": "ParameterRegistry",
+  "version": "0.1.1",
+  "status": "host-baseline",
+  "publicAPI": "include/ParameterRegistry/ParameterRegistry.h",
+  "dependencies": [
+    {
+      "name": "ParametricEQ",
+      "contract": "../../modules/ParametricEQ/README.md"
+    }
+  ],
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "CMakeLists.txt"
+  }
+}

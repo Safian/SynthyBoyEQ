@@ -1,0 +1,33 @@
+{
+  "name": "StereoAnalyzer",
+  "version": "0.1.0",
+  "maturity": 3,
+  "status": "frequency-dependent M/S energy and cross-power, global stereo statistics baseline; UI pending",
+  "dependencies": [
+    {
+      "name": "SpectrumAnalyzer",
+      "contract": "../SpectrumAnalyzer/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "PhaseCorrelation",
+      "contract": "../PhaseCorrelation/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "StereoProcessing",
+      "contract": "../StereoProcessing/README.md",
+      "version": "0.1.0"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; production scope incomplete",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see current host validation"
+  }
+}

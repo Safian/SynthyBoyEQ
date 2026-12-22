@@ -1,0 +1,6 @@
+#pragma once
+namespace synthyboy::dsp::autogain_parameters {
+inline constexpr double compensationMin=@COMPENSATION_MIN@;
+inline constexpr double compensationMax=@COMPENSATION_MAX@;
+inline constexpr double compensationDefault=@COMPENSATION_DEFAULT@;
+}

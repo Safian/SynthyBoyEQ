@@ -1,0 +1,33 @@
+{
+  "width": {
+    "status": "proposed",
+    "definition": {
+      "unit": "percent",
+      "default": 100,
+      "min": 0,
+      "max": 200
+    }
+  },
+  "midGainDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -30,
+      "max": 30,
+      "default": 0,
+      "unit": "dB"
+    }
+  },
+  "sideGainDb": {
+    "status": "baseline-provisional",
+    "definition": {
+      "min": -30,
+      "max": 30,
+      "default": 0,
+      "unit": "dB"
+    }
+  },
+  "mono": {
+    "status": "baseline-delegated",
+    "note": "width=0; not a separate numeric state"
+  }
+}

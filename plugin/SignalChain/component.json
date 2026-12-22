@@ -1,0 +1,37 @@
+{
+  "name": "SignalChain",
+  "version": "0.1.2",
+  "status": "host composed signal chain with spectral external detector",
+  "publicAPI": "include/SignalChain/SignalChain.h",
+  "dependencies": [
+    {
+      "name": "ParametricEQ",
+      "contract": "../../modules/ParametricEQ/README.md"
+    },
+    {
+      "name": "PhaseProcessing",
+      "contract": "../../modules/PhaseProcessing/README.md"
+    },
+    {
+      "name": "SpectralDynamics",
+      "contract": "../../modules/SpectralDynamics/README.md"
+    },
+    {
+      "name": "CharacterProcessing",
+      "contract": "../../modules/CharacterProcessing/README.md"
+    },
+    {
+      "name": "LookaheadBuffer",
+      "contract": "../../modules/LookaheadBuffer/README.md"
+    }
+  ],
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "CMakeLists.txt"
+  }
+}

@@ -1,0 +1,7 @@
+case,static_bands,dynamic_bands,spectral_fft,auto_timing,oversampling,latency_samples,frames,blocks,median_us,p99_us,max_us
+static24,24,0,0,0,1,0,256,2048,41.672,119.186,2857.24
+dynamic24_manual,24,24,0,0,1,0,256,2048,157.562,271.73,456.873
+dynamic24_auto,24,24,0,1,1,0,256,2048,168.058,381.662,753.44
+spectral2048,24,0,2048,1,1,2048,256,2048,43.024,269.207,574.656
+spectral8192,24,0,8192,1,1,8192,256,2048,42.703,820.918,1041.26
+combined,24,24,2048,1,4,2080,256,2048,639.723,1145.74,3776.6

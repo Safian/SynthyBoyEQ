@@ -1,0 +1,23 @@
+{
+  "name": "SpectrogramAnalyzer",
+  "version": "0.1.0",
+  "maturity": 3,
+  "status": "bounded timestamped spectral history, freeze and calibrated dB data; GPU mapping pending",
+  "dependencies": [
+    {
+      "name": "SpectrumAnalyzer",
+      "contract": "../SpectrumAnalyzer/README.md",
+      "version": "0.1.0"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; production scope incomplete",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see current host validation"
+  }
+}

@@ -1,0 +1,3 @@
+# Host baseline
+
+[Public API](../include/SpectrogramAnalyzer/SpectrogramAnalyzer.h) owns one bounded timestamped ring of calibrated spectral dB frames from [SpectrumAnalyzer](../../SpectrumAnalyzer/README.md). New frames overwrite oldest frames; timestamps must increase. Age zero is newest. Freeze leaves history unchanged; clear resets indexes, not allocated storage. Update/copy allocate no memory. Single owner only; concurrent GPU access requires a snapshot. Windowing and FFT are not repeated. [WaterfallAnalyzer](../../WaterfallAnalyzer/README.md) reuses the same history; color, speed and range remain display parameters. [Tests](../tests/test.cpp).

@@ -1,0 +1,11 @@
+#pragma once
+#include <cstddef>
+namespace synthyboy::dsp::eq_parameters {
+inline constexpr std::size_t capacity=@EQ_CAPACITY@;
+inline constexpr double frequencyMin=@EQ_F_MIN@, frequencyMax=@EQ_F_MAX@, frequencyDefault=@EQ_F_DEFAULT@;
+inline constexpr double gainMin=@EQ_G_MIN@, gainMax=@EQ_G_MAX@, gainDefault=@EQ_G_DEFAULT@;
+inline constexpr double qMin=@EQ_Q_MIN@, qMax=@EQ_Q_MAX@, qDefault=@EQ_Q_DEFAULT@;
+inline constexpr double scaleMin=@scaleMin@;
+inline constexpr double scaleMax=@scaleMax@;
+inline constexpr double scaleDefault=@scaleDefault@;
+}

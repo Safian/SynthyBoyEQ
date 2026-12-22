@@ -1,0 +1,25 @@
+{
+  "name": "PresetManager",
+  "version": "0.1.3",
+  "status": "host-negotiated and scheduled complete-state recall",
+  "publicAPI": "include/PresetManager/PresetManager.h",
+  "dependencies": [
+    {
+      "name": "PluginState",
+      "contract": "../../plugin/PluginState/README.md"
+    },
+    {
+      "name": "PresetsAutomation",
+      "contract": "../../modules/PresetsAutomation/README.md"
+    }
+  ],
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "CMakeLists.txt"
+  }
+}

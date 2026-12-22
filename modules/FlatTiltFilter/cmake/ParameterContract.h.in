@@ -1,0 +1,5 @@
+#pragma once
+namespace synthyboy::dsp::tilt_parameters {
+inline constexpr double min=@TILT_MIN@,max=@TILT_MAX@,defaultSlope=@TILT_DEFAULT@;
+inline constexpr double lowHz=@TILT_LOW@,highHz=@TILT_HIGH@,highFraction=@TILT_FRACTION@;
+}

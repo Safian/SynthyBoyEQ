@@ -1,0 +1,53 @@
+{
+  "name": "OutputProcessing",
+  "version": "0.1.1",
+  "maturity": 3,
+  "status": "input/output/stereo ramps, sample limiter, optional dither and latency-aligned bypass baseline",
+  "dependencies": [
+    {
+      "name": "StereoWidth",
+      "contract": "../StereoWidth/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "StereoBalance",
+      "contract": "../StereoBalance/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "ParameterSmoother",
+      "contract": "../ParameterSmoother/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "AutoGain",
+      "contract": "../AutoGain/README.md",
+      "version": "0.1.0"
+    },
+    {
+      "name": "Limiter",
+      "contract": "../Limiter/README.md",
+      "version": "0.1.1"
+    },
+    {
+      "name": "Dither",
+      "contract": "../Dither/README.md",
+      "version": "0.1.1"
+    },
+    {
+      "name": "LookaheadBuffer",
+      "contract": "../LookaheadBuffer/README.md",
+      "version": "0.1.0"
+    }
+  ],
+  "dependencyStatus": "baseline CMake targets; production scope incomplete",
+  "agentContext": {
+    "entryPoint": "AGENTS.md",
+    "writeScope": [
+      "./"
+    ],
+    "dependencyAccess": "public-contracts",
+    "tasks": "../../TODO.md",
+    "independentBuild": "implemented; see current host validation"
+  }
+}

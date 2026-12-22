@@ -1,0 +1,34 @@
+{
+  "placement": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        "Stereo",
+        "Left",
+        "Right",
+        "Mid",
+        "Side"
+      ],
+      "default": "Stereo"
+    }
+  },
+  "split": {
+    "status": "baseline-provisional",
+    "definition": {
+      "options": [
+        "L / R",
+        "M / S"
+      ],
+      "default": "L / R"
+    },
+    "note": "Select the pair layout for the separate split action. The action requires an available destination slot."
+  },
+  "link": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": "The control worker mirrors static field edits within split pairs. Placement remains distinct."
+  }
+}
