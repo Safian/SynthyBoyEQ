@@ -8,7 +8,7 @@ Unity target produces a delayed impulse within 1e-12; coefficients are exactly s
 
 ## Production acceptance
 
-See [remaining tasks](../../../TODO.md), [benchmark plan](benchmarks.md) and [global verification policy](../../../docs/engineering/verification.md). The targeted tests do not establish production accuracy, target performance or real-time deadlines.
+See remaining tasks, [benchmark plan](benchmarks.md) and [global verification policy](../../../docs/engineering/verification.md). The targeted tests do not establish production accuracy, target performance or real-time deadlines.
 
 The known minimum-phase polynomial 1 + 0.5 z^-1 is reconstructed by the causal cepstrum within 1e-10 sample error in the exercised impulse test, without fixed delay. Invalid magnitude input retains the prior filter. The integrated analog-magnitude test is owned by [EQEngine](../../../plugin/EQEngine/README.md). Dense sweeps and exact zero-location guarantees after truncation remain open.
 

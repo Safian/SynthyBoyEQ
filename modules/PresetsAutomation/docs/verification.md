@@ -8,7 +8,7 @@ Static band text roundtrip preserves slot and floating values; reject malformed 
 
 ## Production acceptance
 
-See [remaining tasks](../../../TODO.md), [benchmark plan](benchmarks.md) and [global verification policy](../../../docs/engineering/verification.md). The targeted tests do not establish production accuracy, target performance or real-time deadlines.
+See remaining tasks, [benchmark plan](benchmarks.md) and [global verification policy](../../../docs/engineering/verification.md). The targeted tests do not establish production accuracy, target performance or real-time deadlines.
 
 Version 2 roundtrip covers fractional slope and Brickwall, and the legacy decoder rejects noninteger version-1 cut slopes.
 
@@ -33,7 +33,7 @@ The order and block positions relative to the first observed playing callback ma
 
 For the loaded playback follow-up, pair the existing setter and applied-state trace with two internal stereo resamples after independent MMC Locate Zero commands. Use a repeatable, continuously audible input through the two EQ bands, then replay in Read with a third band selected and active drawing. Align each take on the first expected transient, compare automation change timing, and count unexpected silent or repeated 128-frame regions. Record native playback XRUN evidence separately. SynthyBoy's m-1164 and m-1165 used this capture method and found a local 32-sample offset between takes on both models. Verify timing against the EQ trace before interpreting sample differences as a regression.
 
-Run the [replay analyzer](../../../tools/inspect-mpc-replay.py) with Python and NumPy on the 44.1 kHz, stereo, 24-bit PCM exports. It reports the frame of the first audible onset, the longest quiet and repeated runs, and the beat-by-beat lag after onset alignment. Use the actual sequence tempo and a continuous nonrepeating fixture. The existing SynthyBoy takes for both models reproduce the recorded repeat and lag results.
+Run the replay analyzer with Python and NumPy on the 44.1 kHz, stereo, 24-bit PCM exports. It reports the frame of the first audible onset, the longest quiet and repeated runs, and the beat-by-beat lag after onset alignment. Use the actual sequence tempo and a continuous nonrepeating fixture. The existing SynthyBoy takes for both models reproduce the recorded repeat and lag results.
 
 ```sh
 python3 tools/inspect-mpc-replay.py pass-a.wav pass-b.wav --bpm 120

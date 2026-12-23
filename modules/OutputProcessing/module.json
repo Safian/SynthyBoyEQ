@@ -40,14 +40,5 @@
       "version": "0.1.0"
     }
   ],
-  "dependencyStatus": "baseline CMake targets; production scope incomplete",
-  "agentContext": {
-    "entryPoint": "AGENTS.md",
-    "writeScope": [
-      "./"
-    ],
-    "dependencyAccess": "public-contracts",
-    "tasks": "../../TODO.md",
-    "independentBuild": "implemented; see current host validation"
-  }
+  "dependencyStatus": "baseline CMake targets; production scope incomplete"
 }

@@ -11,7 +11,6 @@ Concept references (not final UI):
 - [Interaction](interaction.md)
 - [Verification](../../../../../docs/engineering/shared/screen-verification.md)
 - [Designer handoff](../../../../../docs/engineering/shared/designer-handoff.md)
-- [Tasks](../../../../../TODO.md)
 
 ## UI components
 - [GoniometerDisplay](../../Components/GPU/GoniometerDisplay/README.md)

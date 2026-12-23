@@ -1,6 +1,6 @@
 # SDK capability audit
 
-The adapter uses the [SDK pin](../../SDKAdapter/sdk-pin.json) and [MpcKit pin](../../SDKAdapter/mpckit-pin.json). [Host validation](../../../../docs/engineering/host-validation.md) describes the evidence boundary. Physical behavior is tracked in the [release plan](../../../../TODO.md#hardware-preview).
+The adapter uses the [SDK pin](../../SDKAdapter/sdk-pin.json) and [MpcKit pin](../../SDKAdapter/mpckit-pin.json). [Host validation](../../../../docs/engineering/host-validation.md) describes the evidence boundary. Physical behavior is tracked in the release plan.
 
 | Capability | Verified locally | Device evidence |
 |---|---|---|
@@ -23,7 +23,7 @@ Test package built from `e2c3e7c` with Debian GNU C++ 12.2.0 and the SDK and Mpc
 
 The previous installation files matched the archived 0.2.6 checksums before activation. Both copies were kept for rollback. The device smoke test used the disposable `Sbtest` project. Application-level automation timing, broader simultaneous-instance behavior and long-run target performance remain in the release plan.
 
-The pinned SDK specifies one stereo effect input pair and one stereo output pair. It reads the parameter count at load. Both devices initialized the candidate, and the SDK host simulator exercised its 655 parameters. The 4- and 16-knob saved map checks, simultaneous instance markers, native widget behavior and physical latency compensation remain tracked in the [release plan](../../../../TODO.md#hardware-preview).
+The pinned SDK specifies one stereo effect input pair and one stereo output pair. It reads the parameter count at load. Both devices initialized the candidate, and the SDK host simulator exercised its 655 parameters. The 4- and 16-knob saved map checks, simultaneous instance markers, native widget behavior and physical latency compensation remain tracked in the release plan.
 
 ### Key 61 True Peak limiter build
 
@@ -115,7 +115,7 @@ Reloading the disk copy after the gesture probes restored the 59.7 Hz Low Cut wi
 
 The Key 61 test used insert 1 of the saved `Eqt.xpj` fixture. In three baseline 1→6 trials, the first composited capture showed chip 6 and its graph marker selected with the controls still displaying band 1. The updated native panel selects the numbered slot handles directly. The filter list and Q-Links keep their selected aliases, and the control worker reports alias edits to the corresponding numbered controls.
 
-The tested ARM32 effect and TUI passed three 1→6 and three 6→1 trials. The selected chip, filter name, frequency, gain and Q agreed with the settled panel in every first capture. Forward acquisitions started 40–50 ms after injected touch release and completed by 100 ms. Their filter and knob regions matched settled captures pixel for pixel. On band 6, choosing Low Shelf updated the name and response graph without selecting the band again. A native Frequency edit changed only band 6. Band 1 retained Low Cut, 59.7 Hz, −15.0 dB and Q 1.82. Broader automation and Q-Link coverage remains under [MPC-BIND-001](../../../../TODO.md#hardware-preview).
+The tested ARM32 effect and TUI passed three 1→6 and three 6→1 trials. The selected chip, filter name, frequency, gain and Q agreed with the settled panel in every first capture. Forward acquisitions started 40–50 ms after injected touch release and completed by 100 ms. Their filter and knob regions matched settled captures pixel for pixel. On band 6, choosing Low Shelf updated the name and response graph without selecting the band again. A native Frequency edit changed only band 6. Band 1 retained Low Cut, 59.7 Hz, −15.0 dB and Q 1.82. Broader automation and Q-Link coverage remains under MPC-BIND-001.
 
 ### Dual-architecture native-control candidate
 

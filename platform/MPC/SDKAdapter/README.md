@@ -5,7 +5,6 @@ Own host lifecycle, parameter mapping, Q-Link binding, supported audio buses and
 - [Band binding bridge](include/SDKAdapter/BandBinding.h)
 - [Standalone build](CMakeLists.txt) and [tests](tests/test.cpp)
 - [Compatibility audit](../UI/Compatibility/README.md)
-- [Tasks](../../../TODO.md)
 
 The bridge delegates continuous normalization and ID validation to [ParameterRegistry](../../../plugin/ParameterRegistry/README.md). Discrete choice ordering is provisional; it is not a published MPC ABI. The caller owns the control snapshot and must synchronize it with preset transactions; queue admission is not confirmation of audio application. No host indices, actual SDK callbacks, skin or hardware results are claimed.
 
@@ -37,7 +36,7 @@ The fixed-slot shell now owns one PresetManager instead of an independent EQEngi
 
 [HostControlChanges](include/SDKAdapter/HostControlChanges.h) records persistent DSP input writes in a fixed atomic bitmap after the SDK stores their normalized values. The control worker initializes its snapshot once and reads only marked SDK inputs on its regular polling path. Selected controls still write to their numbered backing parameters, and a live commit that could not be queued is retried using the cached request. Prepare and the consistency checks before state-sensitive transactions retain direct SDK snapshots. The write callback adds no allocation or wait.
 
-The macOS Release comparison against the same source with full SDK input reads passed all 71 CTests for each build. The pinned SDK simulator qualified the sparse build at 44.1 kHz/128 and 48 kHz/512. In the 44.1 kHz/128 ABI comparison, the active spectral output was bit-identical over 131,072 stereo frames and both builds declared and measured 9106 samples of delay. The normal mode declared and measured 914 samples. Four host replay steps on the numbered gain inputs of two Bell bands (bands 1 and 6) left the selected band 3 alias unchanged. Separate edits to each band changed the rendered audio, and SDK chunk restore recovered the saved state and its exact settled PCM. The two builds produced bit-identical replay captures over 49,152 stereo frames. Native MPC timing and control-worker cost remain tracked by [PERF-01](../../../TODO.md#integration).
+The macOS Release comparison against the same source with full SDK input reads passed all 71 CTests for each build. The pinned SDK simulator qualified the sparse build at 44.1 kHz/128 and 48 kHz/512. In the 44.1 kHz/128 ABI comparison, the active spectral output was bit-identical over 131,072 stereo frames and both builds declared and measured 9106 samples of delay. The normal mode declared and measured 914 samples. Four host replay steps on the numbered gain inputs of two Bell bands (bands 1 and 6) left the selected band 3 alias unchanged. Separate edits to each band changed the rendered audio, and SDK chunk restore recovered the saved state and its exact settled PCM. The two builds produced bit-identical replay captures over 49,152 stereo frames. Native MPC timing and control-worker cost remain tracked by PERF-01.
 
 ## Versioned factory source
 
@@ -150,7 +149,7 @@ python3 /path/to/mpckit/util/skine_editor/skin_layout.py compile skin OUT/"Plugi
 - Host indices come from `params.lock` (first line = index 0); choice strings from `HostParams.h`; band-field and page-field Q-Link numbers from `BandFields.def` / `PageHostFields.def`; marker, instance and graph rectangles from `AnalyzerPages` in `MpcKitAnalyzer.h`. The EQ and Dynamic strips bind the selected-band proxy parameters (`selected_*`, `selected_dynamic_*`). `test-generate-eq-skin.py` checks that every bound index exists, that the Overlay Instance handle is the index of `overlay_instance`, that markers and the instance strip equal `AnalyzerPages`, that no native widget overlaps a GPU overlay rectangle and that `skin/` equals the generator output.
 - The overlay hook pictures (`eq_*_marker_*.png`, `eq_analyzer_left/right.png`, `eq_overlay_instance.png`) are kept as they are and never rewritten.
 - Dropdowns open in-page lists. The rows bind to the choice parameter with its `replacementStrings`. The separate `view_list` visibility flag has no replacement strings so the host can use the full range of list IDs. Regenerate the skin and its target table together.
-- Agent recommendation: until the host exposes more parameters, a control without a host parameter is not drawn; see the [screen checks](../../../TODO.md#screen-acceptance).
+- Agent recommendation: until the host exposes more parameters, a control without a host parameter is not drawn; see the screen checks.
 
 ## Action and per-slot extras block (indices 367 to 502)
 

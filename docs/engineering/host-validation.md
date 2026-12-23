@@ -4,13 +4,13 @@
 
 An offline build from the commit archive passed 71 Release CTests, 52 independent target configurations and 24 Studio skin tests. The generated skin matched the committed files. The pinned SDK simulator qualified at 44.1 kHz/128 and 48 kHz/512 using the project wrapper for the expected momentary-action resets.
 
-The ARM64 and ARM32 effect binaries and both GPU helpers built successfully. The combined archive passed ZIP integrity and the SDK package validator reported zero errors and its existing MPC Sample knob warning. SHA-256 `6ed3482406d3c22ef17f14982058d71843f8700c98a4331348f11b15808238b1`. Comparing all 297 entries with the [manual capture archive](../../platform/MPC/UI/Compatibility/README.md#studio-skin-manual-captures) found changes only in the two effect binaries. The GPU helpers, TUI and Q-Link maps matched byte for byte. Device qualification of the new binaries remains in the [release plan](../../TODO.md#release-candidate).
+The ARM64 and ARM32 effect binaries and both GPU helpers built successfully. The combined archive passed ZIP integrity and the SDK package validator reported zero errors and its existing MPC Sample knob warning. SHA-256 `6ed3482406d3c22ef17f14982058d71843f8700c98a4331348f11b15808238b1`. Comparing all 297 entries with the [manual capture archive](../../platform/MPC/UI/Compatibility/README.md#studio-skin-manual-captures) found changes only in the two effect binaries. The GPU helpers, TUI and Q-Link maps matched byte for byte. Device qualification of the new binaries remains in the release plan.
 
 ## True Peak ceiling correction
 
 The [independent limiter measurements](../../modules/Limiter/docs/verification.md#independent-post-dither-true-peak-check) passed all 243 cases per meter with dither off, 16-bit and 24-bit. The native Release and AddressSanitizer/UndefinedBehaviorSanitizer suites each passed all 71 CTests. The pinned SDK simulator qualified at 44.1 kHz/128 and 48 kHz/512 with the existing check for momentary controls reset on chunk load.
 
-The ARM64 and ARM32 effect and GPU helpers built successfully. The SDK package validator reported zero errors and its existing MPC Sample knob warning. The combined test archive passed ZIP and SHA-256 verification. SHA-256 `ec802404db6689279c9296fb67f5d7aefd1c276d2509aad6530593b3e0e56856`. Target callback cost remains under PERF-01 in the [release plan](../../TODO.md#integration).
+The ARM64 and ARM32 effect and GPU helpers built successfully. The SDK package validator reported zero errors and its existing MPC Sample knob warning. The combined test archive passed ZIP and SHA-256 verification. SHA-256 `ec802404db6689279c9296fb67f5d7aefd1c276d2509aad6530593b3e0e56856`. Target callback cost remains under PERF-01 in the release plan.
 
 ## Unreleased offline qualification
 
@@ -25,9 +25,9 @@ The host now exposes 680 parameters. Indices 0–654 retain their identifiers. T
 | Pinned SDK simulator | Qualified at 44.1 kHz/128 and 48 kHz/512, including a 60-second playing render. The stock report flags intentionally reset UI commands in its exact parameter comparison. The [qualification wrapper](../../tools/test-mpc-host-sim.py) accepts only reported zero resets for those action fields and the corresponding aggregate mismatch. The SDK ABI CTest checks the underlying state behavior |
 | Combined test package | Separate ARM64 and ARM32 effect/helper builds in two build directories produced byte-identical combined archives. The SDK validator reported zero errors and its existing MPC Sample knob warning. ZIP integrity and the SHA-256 manifest passed |
 
-The combined test archive is `SynthyBoyEQ-0.2.7-mpc-xl-key61-ARM64-ARM32-test.zip`. SHA-256 `ad519432748531a4dfdb7bbf85c25b75985c9b667b21a2f3b3e21f1637399af6`. Device sign-off remains in the [release plan](../../TODO.md).
+The combined test archive is `SynthyBoyEQ-0.2.7-mpc-xl-key61-ARM64-ARM32-test.zip`. SHA-256 `ad519432748531a4dfdb7bbf85c25b75985c9b667b21a2f3b3e21f1637399af6`. Device sign-off remains in the release plan.
 
-The [develop Actions run for `52ac602`](https://github.com/Safian/SynthyBoyEQ/actions/runs/50719191025) was blocked before any job step. GitHub's check annotation reported failed account payments or a spending limit.
+The develop Actions run for `52ac602` was blocked before any job step. GitHub's check annotation reported failed account payments or a spending limit.
 
 ## 0.2.7 development candidate
 
@@ -44,11 +44,11 @@ The clean CMake Release build on Apple M5 Pro (arm64 macOS, Apple Clang 21.0.0) 
 | Pinned SDK host simulator | 20 checks passed at each of 44.1 kHz/128 and 48 kHz/512. Both initial renders produced audio with finite output and peaks of −5.21 and −5.22 dBFS, respectively |
 | SDK parameter table and chunk | UID SBEQ, version 207, two inputs and outputs, 655 parameters, all values restored, and resaved chunk byte-identical |
 
-The unmodified simulator renders some short reprepare and in-place passes in silence. Its block-size checks accept finite samples, including silence. A diagnostic copy allowing 100 ms for asynchronous reprepare and measuring 8,192 in-place frames produced audio at both 32 and 512 frames and matched in-place and out-of-place output. The MPC transport and reprepare timing remain open in the [release plan](../../TODO.md#integration).
+The unmodified simulator renders some short reprepare and in-place passes in silence. Its block-size checks accept finite samples, including silence. A diagnostic copy allowing 100 ms for asynchronous reprepare and measuring 8,192 in-place frames produced audio at both 32 and 512 frames and matched in-place and out-of-place output. The MPC transport and reprepare timing remain open in the release plan.
 
 Continuous validation is defined in the [host CI workflow](../../.github/workflows/host-ci.yml). See the [compatibility audit](../../platform/MPC/UI/Compatibility/README.md) for target evidence.
 
-The [GitHub Actions run for e2c3e7c](https://github.com/Safian/SynthyBoyEQ/actions/runs/50568496818) was rejected before the first step of each job. GitHub reported a billing or spending-limit issue. The table records the local run.
+The GitHub Actions run for e2c3e7c was rejected before the first step of each job. GitHub reported a billing or spending-limit issue. The table records the local run.
 
 ## Release checklist cross-check
 
