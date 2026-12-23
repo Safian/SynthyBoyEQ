@@ -29,4 +29,4 @@ python3 modules/Limiter/benchmarks/post-dither/measure.py /tmp/LimiterPostDither
 python3 modules/Limiter/benchmarks/post-dither/measure.py /tmp/LimiterPostDither/render_limiter_probe --stress --meter polyphase
 ```
 
-The runner exits nonzero when an independent result exceeds the fixture ceiling. It is an opt-in measurement, separate from the module's CTest. Device callback cost is tracked in the [release plan](../../../TODO.md#integration).
+The runner exits nonzero when an independent result exceeds the fixture ceiling. It is an opt-in measurement, separate from the module's CTest. Device callback cost is tracked in the release plan.

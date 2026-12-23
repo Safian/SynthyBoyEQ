@@ -12,4 +12,4 @@ Replay a 48 kHz mono block of 128 doubles with `x[i]=(i-64.)/64.` for zero-based
 
 Exact durations in ns × observations were 333 × 1, 375 × 45, 416 × 19, 417 × 35, 458 × 1.
 
-The clock is coarse relative to small blocks. CPU frequency and cycle counters were unavailable. This measures a native processing loop, with no MPC firmware, host callbacks or GPU. The maximum is observational. Whole-device limits belong to [PERF-01](../../../TODO.md#integration).
+The clock is coarse relative to small blocks. CPU frequency and cycle counters were unavailable. This measures a native processing loop, with no MPC firmware, host callbacks or GPU. The maximum is observational. Whole-device limits belong to PERF-01.

@@ -1,7 +1,6 @@
 # RTADisplay
 
 - [Manifest](component.json)
-- [Tasks](../../../../../../TODO.md)
 - [appearance](docs/appearance.md)
 - [behavior](../../../../../../docs/engineering/shared/gpu-behavior.md)
 - [sdk-binding](docs/sdk-binding.md)

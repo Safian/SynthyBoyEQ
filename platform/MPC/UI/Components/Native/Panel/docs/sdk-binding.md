@@ -4,4 +4,4 @@ Candidate native type: `Native Image / Separator / layout`. Exact JSON property 
 
 ## Reuse candidate
 
-[Existing native factory `panel`](https://github.com/Safian/SynthyBoy/blob/d6cc235743a2d9980eecff881a4e68c6cf7cc338/components/native/panel/panel.py). Review the factory contract, associated assets and host parameter binding before reuse; no EQ widget implementation is claimed. [Source audit](../../../../Compatibility/upstream-audit.md).
+[Existing native factory `panel`](https://github.com/Safian/SynthyBoy/blob/main/components/native/panel/panel.py). Review the factory contract, associated assets and host parameter binding before reuse; no EQ widget implementation is claimed. [Source audit](../../../../Compatibility/upstream-audit.md).

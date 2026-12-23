@@ -12,4 +12,4 @@ Replay a 48 kHz block of 128 doubles with `x[i]=(i-64.)/64.` for zero-based i. U
 
 Exact durations in ns × observations were 2083 × 1, 2084 × 2, 2125 × 2, 2166 × 2, 2167 × 2, 2208 × 3, 2209 × 2, 2250 × 29, 2291 × 1, 2292 × 5, 2333 × 6, 2334 × 2, 2375 × 3, 2458 × 2, 2542 × 1, 2583 × 1, 2584 × 1, 2625 × 1, 2666 × 1, 2667 × 3, 2709 × 1, 2750 × 6, 2791 × 3, 2792 × 3, 2833 × 5, 2834 × 3, 2875 × 7, 2916 × 1, 2917 × 2.
 
-CPU frequency and cycle counters were unavailable. This measures a native processing loop, with no MPC firmware, host callbacks or GPU. The maximum is observational. Whole-device limits belong to [PERF-01](../../../TODO.md#integration).
+CPU frequency and cycle counters were unavailable. This measures a native processing loop, with no MPC firmware, host callbacks or GPU. The maximum is observational. Whole-device limits belong to PERF-01.

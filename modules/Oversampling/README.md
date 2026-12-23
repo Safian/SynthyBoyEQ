@@ -1,7 +1,6 @@
 # Oversampling
 
 - [Manifest](module.json)
-- [Tasks](../../TODO.md)
 - [ Feature ](docs/feature.md)
 - [ Parameters ](docs/parameters.md)
 - [ Mathematics ](docs/mathematics.md)

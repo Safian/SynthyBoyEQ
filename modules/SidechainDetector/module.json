@@ -21,15 +21,6 @@
     }
   ],
   "dependencyStatus": "baseline CMake targets; additional planned dependencies separate",
-  "agentContext": {
-    "entryPoint": "AGENTS.md",
-    "writeScope": [
-      "./"
-    ],
-    "dependencyAccess": "public-contracts",
-    "tasks": "../../TODO.md",
-    "independentBuild": "implemented; see host validation"
-  },
   "plannedDependencies": [
     {
       "name": "Biquad",

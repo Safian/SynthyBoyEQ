@@ -8,7 +8,7 @@ Zero range reconstructs a deterministic multitone stream delayed by N with error
 
 ## Production acceptance
 
-See [remaining tasks](../../../TODO.md), [benchmark plan](benchmarks.md) and [global verification policy](../../../docs/engineering/verification.md). The targeted tests do not establish production accuracy, target performance or real-time deadlines.
+See remaining tasks, [benchmark plan](benchmarks.md) and [global verification policy](../../../docs/engineering/verification.md). The targeted tests do not establish production accuracy, target performance or real-time deadlines.
 
 Density tests compare narrow and wide suppression on a coherent tone, verify signed bounds and zero correction outside the mask, reject invalid values, and verify exact zero-range reconstruction at several density settings.
 

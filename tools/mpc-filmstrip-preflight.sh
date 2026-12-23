@@ -1,5 +1,6 @@
 #!/bin/sh
 # Check MPC filmstrip cache headroom and optionally clean stale temp_*.img files.
+# Ported from SynthyBoy/private/scripts/install-mpc-package.sh.
 # Stop acvs before passing --clean-temp.
 set -eu
 

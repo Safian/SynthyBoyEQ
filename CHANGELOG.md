@@ -13,4 +13,4 @@
 
 Active spectral processing under redraw can exceed the 2.90 ms callback interval at 44.1 kHz/128 on both models. See the [measured workloads](plugin/EQEngine/benchmarks/mpc-host.md#deferred-spectral-synthesis) and the remaining native XRUN and timing checks in the release plan.
 
-See the [host validation](docs/engineering/host-validation.md) and [release plan](TODO.md).
+See the [host validation](docs/engineering/host-validation.md) and release plan.

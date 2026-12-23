@@ -4,4 +4,4 @@ Candidate native type: `Button + Label`. Exact JSON property names and asset for
 
 ## Reuse candidate
 
-[Existing native factory `button`](https://github.com/Safian/SynthyBoy/blob/d6cc235743a2d9980eecff881a4e68c6cf7cc338/components/native/button/button.py). Review the factory contract, associated assets and host parameter binding before reuse; no EQ widget implementation is claimed. [Source audit](../../../../Compatibility/upstream-audit.md).
+[Existing native factory `button`](https://github.com/Safian/SynthyBoy/blob/main/components/native/button/button.py). Review the factory contract, associated assets and host parameter binding before reuse; no EQ widget implementation is claimed. [Source audit](../../../../Compatibility/upstream-audit.md).

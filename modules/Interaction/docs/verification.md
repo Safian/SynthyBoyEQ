@@ -8,7 +8,7 @@ Add and duplicate into stable free slots, multi-select and atomic multi-edit; in
 
 ## Production acceptance
 
-See [remaining tasks](../../../TODO.md), [benchmark plan](benchmarks.md) and [global verification policy](../../../docs/engineering/verification.md). The targeted tests do not establish production accuracy, target performance or real-time deadlines.
+See remaining tasks, [benchmark plan](benchmarks.md) and [global verification policy](../../../docs/engineering/verification.md). The targeted tests do not establish production accuracy, target performance or real-time deadlines.
 
 ## Selection and numeric entry (host)
 
