@@ -4,6 +4,7 @@
 #include <FlatTiltFilter/FlatTiltFilter.h>
 #elif defined(GAIN_SECTIONS)
 #include <BellFilter/BellFilter.h>
+#include <LowShelfFilter/LowShelfFilter.h>
 #include <TiltShelfFilter/TiltShelfFilter.h>
 #else
 #include <AllPassFilter/AllPassFilter.h>
@@ -59,12 +60,6 @@ static void measure(const char* name, const char* method, Filter section) {
     std::cerr<<name<<' '<<method<<" ns median/p99/max "<<times[499]<<' '<<times[989]<<' '<<times.back()
              <<" state bytes "<<sizeof(section)<<" checksum "<<sum<<'\n';
 }
-template<class T>
-struct Pair {
-    T low,high;
-    double process(double x) { return high.process(low.process(x)); }
-};
-
 template<class Production,class Reference>
 static void compare(const char* name, Production original, Reference reference) {
     auto section=original;
@@ -91,9 +86,9 @@ static Biquad configured(BiquadCoefficients c) {
 static void compare(const char* name, BiquadCoefficients c) {
     compare(name,configured(c),DirectFormI{c});
 }
-template<class T>
+template<class T,std::size_t N>
 struct Cascade {
-    std::array<T,4> sections;
+    std::array<T,N> sections;
     double process(double x) {
         for(auto& stage:sections) x=stage.process(x);
         return x;
@@ -104,8 +99,8 @@ int main() {
 #if defined(CORE_SECTIONS)
     compare("Biquad",{.1,.2,.1,-.7,.2});
     const auto t=flatTilt(48000,1000,3).value();
-    Cascade<Biquad> production{};
-    Cascade<DirectFormI> reference{};
+    Cascade<Biquad,powerLawSections> production{};
+    Cascade<DirectFormI,powerLawSections> reference{};
     if (t.count!=production.sections.size()) std::abort();
     for(size_t i=0;i<t.count;++i){
         production.sections[i]=configured(t.coefficients[i]);
@@ -116,9 +111,7 @@ int main() {
     compare("BellFilter",bell(48000,1000,.707,12).value());
     compare("HighShelfFilter",highShelf(48000,18000,.707,12).value());
     compare("LowShelfFilter",lowShelf(48000,80,.707,12).value());
-    const auto t=tiltShelf(48000,1000,.707,12).value();
-    compare("TiltShelfFilter",Pair<Biquad>{configured(t[0]),configured(t[1])},
-            Pair<DirectFormI>{{t[0]},{t[1]}});
+    compare("TiltShelfFilter",tiltShelf(48000,1000,.707,12).value());
 #else
     compare("AllPassFilter",allPass(48000,1000,.707).value());
     compare("BandPassFilter",bandPass(48000,1000,.707).value());

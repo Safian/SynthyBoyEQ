@@ -1,13 +1,14 @@
 #pragma once
 // Host parameters after the dynamic options: the advanced engine settings of PluginConfig (phase processing, spectral
 // dynamics, character, oversampling, dither, gain scale, auto gain, stereo monitor / link, sidechain filters, fine slopes and brickwall).
-// Append only; the rows live in AdvancedHostFields.def, the indices in params.lock. Pure functions: no SDK, no threads.
+// The rows live in AdvancedHostFields.def, the indices in params.lock. Pure functions: no SDK, no threads.
 //
 // Two classes of setting (role column of the .def):
 //  - live (L): committed through PresetManager::commitLivePadded like every other edit (a warmed rebuild and crossfade at the same latency);
 //  - structural (S): change the processing latency (FIR taps, spectral FFT, character with oversampling). The host parameter holds the
 //    REQUESTED value; the plugin applies it at prepare or while the transport is stopped (StoppedSwap.h) and reports the new latency to
-//    the host with Plugin::setLatency (audioMasterIOChanged). `adv_state` shows Applied / Pending / Rejected.
+//    the host with Plugin::setLatency (audioMasterIOChanged). `adv_state` shows Applied / Pending / Rejected. A limiter setting that
+//    changes the latency waits the same way.
 #include <SDKAdapter/HostActions.h>
 #include <AutoGain/AutoGain.h>
 #include <Oversampling/Oversampling.h>
@@ -52,17 +53,11 @@ inline constexpr SlotField slotFields[]={
 static_assert(std::size(advFields)==std::size_t(AdvCount)&&std::size(slotFields)==std::size_t(SlotCount));
 inline constexpr int advBase=hostParamCount;   // first index after the per-slot extras
 inline constexpr int advProxyBase=advBase+int(AdvCount);
-// Keep the first four fields in their existing interleaved index block.
-inline constexpr int legacySlotCount=FlatTiltSlope;
-inline constexpr int slotBase=advProxyBase+legacySlotCount;
-inline constexpr int hostParamTotal=slotBase+int(dsp::eq_parameters::capacity)*legacySlotCount;
-inline constexpr int appendedSlotBase=655;   // immediately after ViewList in the original host table
-inline constexpr int completeHostParamTotal=appendedSlotBase+int(dsp::eq_parameters::capacity)+1;
+inline constexpr int slotBase=advProxyBase+int(SlotCount);
+inline constexpr int hostParamTotal=slotBase+int(dsp::eq_parameters::capacity)*int(SlotCount);   // the view block of HostView.h follows
 inline constexpr int advIndex(AdvIndex i) noexcept {return advBase+int(i);}
-inline constexpr int slotProxyIndex(SlotIndex f) noexcept {return f==FlatTiltSlope?appendedSlotBase:advProxyBase+int(f);}
-inline constexpr int slotHostIndex(std::size_t slot,SlotIndex f) noexcept {
- return f==FlatTiltSlope?appendedSlotBase+1+int(slot):slotBase+int(slot)*legacySlotCount+int(f);
-}
+inline constexpr int slotProxyIndex(SlotIndex f) noexcept {return advProxyBase+int(f);}
+inline constexpr int slotHostIndex(std::size_t slot,SlotIndex f) noexcept {return slotBase+int(slot)*int(SlotCount)+int(f);}
 
 inline int choiceCount(std::string_view s) noexcept {return s.empty()?0:1+int(std::count(s.begin(),s.end(),'|'));}
 // The same mapping as mpc::Param::toPlain / toNormalised (framework/mpc_plugin.h), so the skin value text and the engine agree.
@@ -75,7 +70,7 @@ inline float plainOf(AdvKind k,float lo,float hi,int choices,char curve,float n)
   case AdvKind::Float:break;
  }
  if(curve=='g'&&lo>0&&hi>0)return lo*std::pow(hi/lo,n);
- if(curve=='s')return lo+(hi-lo)*std::pow(n,1.f/.4f);
+
  return lo+(hi-lo)*n;
 }
 inline float normOf(AdvKind k,float lo,float hi,int choices,char curve,float plain) noexcept {
@@ -88,7 +83,7 @@ inline float normOf(AdvKind k,float lo,float hi,int choices,char curve,float pla
  plain=std::clamp(plain,std::min(lo,hi),std::max(lo,hi));
  if(k==AdvKind::Float&&curve=='g'&&lo>0&&hi>0)return std::clamp(std::log(plain/lo)/std::log(hi/lo),0.f,1.f);
  const float lin=(plain-lo)/(hi-lo);
- if(k==AdvKind::Float&&curve=='s')return std::clamp(std::pow(lin,.4f),0.f,1.f);
+
  return std::clamp(lin,0.f,1.f);
 }
 inline float advPlain(AdvIndex i,float n) noexcept {const auto& f=advFields[i];return plainOf(f.kind,f.lo,f.hi,choiceCount(f.choices),f.curve,n);}
@@ -108,38 +103,44 @@ inline int advChoice(const AdvValues& v,AdvIndex i) noexcept {return int(advPlai
 inline bool advFlag(const AdvValues& v,AdvIndex i) noexcept {return v[i]>=.5f;}
 
 // ---- structural settings (change latency)
-struct Structural {
- std::size_t linearTaps=0,naturalTaps=0,spectralFft=0;dsp::CharacterMode character=dsp::CharacterMode::Clean;unsigned oversampling=1;
- bool operator==(const Structural& o) const noexcept {return linearTaps==o.linearTaps&&naturalTaps==o.naturalTaps&&spectralFft==o.spectralFft&&character==o.character&&oversampling==o.oversampling;}
- bool operator!=(const Structural& o) const noexcept {return !(*this==o);}
-};
-inline constexpr std::size_t phaseTapChoices[]={255,511,1023,2047};
+using plugin::Structural;using plugin::structuralOf;using plugin::applyStructural;using plugin::fitStructural;using plugin::coarseSlope;
+inline constexpr std::size_t phaseTapChoices[]={1023,4095,8191,16383};
+inline constexpr std::size_t naturalTaps=129;   // the matched sections do the work; more taps gain nothing that can be heard
 inline Structural structuralFrom(const AdvValues& v) noexcept {
  Structural s;
  const auto taps=phaseTapChoices[std::size_t(std::clamp(advChoice(v,PhaseQuality),0,3))];
  const int mode=advChoice(v,PhaseMode);
- if(mode==2)s.linearTaps=taps;else if(mode==1)s.naturalTaps=taps;
+ if(mode==2)s.linearTaps=taps;else if(mode==1)s.naturalTaps=naturalTaps;
  if(advFlag(v,SpectralEnabled))s.spectralFft=std::size_t(512)<<std::clamp(advChoice(v,SpectralFft),0,4);
  s.character=dsp::CharacterMode(std::clamp(advChoice(v,OutCharacter),0,2));
- s.oversampling=1u<<std::clamp(advChoice(v,OutOversampling),0,2);
+ if(s.character!=dsp::CharacterMode::Clean)s.oversampling=1u<<std::clamp(advChoice(v,OutOversampling),0,2);   // nothing to oversample without a character
  return s;
 }
-inline Structural structuralOf(const plugin::AdvancedConfig& a) noexcept {return {a.linearPhaseTaps,a.naturalPhaseTaps,a.spectralFFT,a.character,a.oversampling};}
-inline void applyStructural(plugin::AdvancedConfig& a,const Structural& s) noexcept {
- a.linearPhaseTaps=s.linearTaps;a.naturalPhaseTaps=s.naturalTaps;a.spectralFFT=s.spectralFft;a.character=s.character;a.oversampling=s.oversampling;
+// The host values of a state's structural settings. A choice without effect, such as the taps of Zero Latency or the oversampling of a
+// clean output, stays as it is.
+inline void encodeStructural(const plugin::AdvancedConfig& a,AdvValues& v) noexcept {
+ v[PhaseMode]=advNorm(PhaseMode,a.linearPhaseTaps?2.f:a.naturalPhaseTaps?1.f:0.f);
+ for(std::size_t i=0;i<std::size(phaseTapChoices);++i)if(phaseTapChoices[i]==a.linearPhaseTaps)v[PhaseQuality]=advNorm(PhaseQuality,float(i));
+ v[SpectralEnabled]=a.spectralFFT?1.f:0.f;
+ for(int i=0;i<5;++i)if(std::size_t(512)<<i==a.spectralFFT)v[SpectralFft]=advNorm(SpectralFft,float(i));
+ v[OutCharacter]=advNorm(OutCharacter,float(int(a.character)));
+ if(a.character!=dsp::CharacterMode::Clean)v[OutOversampling]=advNorm(OutOversampling,a.oversampling==4?2.f:a.oversampling==2?1.f:0.f);
 }
-// Latency of the advanced chain alone (SignalChain::latency()): FIR centre delay + STFT size + oversampler of a non-clean character.
+// True when two sets of settings differ in something an edit changes: a live value, or a structural choice that has an effect.
+inline bool advEditDiffers(const AdvValues& a,const AdvValues& b) noexcept {return advLiveDiffers(a,b)||structuralFrom(a)!=structuralFrom(b);}
+// Latency of the advanced chain alone (SignalChain::latency()): delay of the phase mode + STFT size + oversampler of a non-clean character.
 struct LatencyInfo {std::size_t total=0,phase=0,spectral=0,character=0,other=0;};
+inline std::size_t phaseDelay(const plugin::AdvancedConfig& a){return a.linearPhaseTaps?a.linearPhaseTaps/2:a.naturalPhaseTaps?plugin::SignalChain::naturalDelay(a.naturalPhaseTaps):0;}
 inline std::size_t advancedLatency(const plugin::AdvancedConfig& a){
- std::size_t n=a.linearPhaseTaps?a.linearPhaseTaps/2:0;
+ std::size_t n=phaseDelay(a);
  n+=a.spectralFFT;
  if(a.character!=dsp::CharacterMode::Clean)n+=dsp::Oversampling(a.oversampling).latency();
  return n;
 }
-// Fixed budget of the padded engine: the reserved limiter latency plus the advanced chain. Equal to EQEngine::latency() with the maximum limiter.
-inline std::size_t latencyBudget(double fs,const plugin::AdvancedConfig& a){return limiterLatencyBudget(fs)+advancedLatency(a);}
+// Fixed budget of the padded engine: only the stages that are on add delay. Equal to EQEngine::latency() of the same config.
+inline std::size_t latencyBudget(double fs,const plugin::PluginConfig& c){return dsp::LookaheadLimiter::latencyFor(fs,c.limiter).value_or(0)+advancedLatency(c.advanced);}
 inline LatencyInfo latencyBreakdown(const plugin::AdvancedConfig& a,std::size_t total){
- LatencyInfo i;i.total=total;i.phase=a.linearPhaseTaps?a.linearPhaseTaps/2:0;i.spectral=a.spectralFFT;
+ LatencyInfo i;i.total=total;i.phase=phaseDelay(a);i.spectral=a.spectralFFT;
  i.character=a.character!=dsp::CharacterMode::Clean?dsp::Oversampling(a.oversampling).latency():0;
  const auto sum=i.phase+i.spectral+i.character;i.other=total>sum?total-sum:0;
  return i;
@@ -155,11 +156,15 @@ inline bool applyAdvLive(plugin::PluginConfig& c,const AdvValues& v){
  q.density=advPlain(SpectralDensity,v[SpectralDensity])/100.;q.tiltDbPerOct=advPlain(SpectralTilt,v[SpectralTilt]);
  q.attackMs=advPlain(SpectralAttack,v[SpectralAttack]);q.releaseMs=advPlain(SpectralRelease,v[SpectralRelease]);
  q.autoTiming=advFlag(v,SpectralAutoTiming);q.autoThreshold=advFlag(v,SpectralAutoThreshold);q.autoRange=advFlag(v,SpectralAutoRange);q.stereoLink=advFlag(v,SpectralStereoLink);
+ q.lowHz=advPlain(SpectralLow,v[SpectralLow]);q.highHz=std::max(q.lowHz,double(advPlain(SpectralHigh,v[SpectralHigh])));
+ // Off works at once: the stage passes the sound unchanged until STOP takes it and its delay out.
+ q.bypass=!advFlag(v,SpectralEnabled);q.delta=advFlag(v,SpectralDelta)&&!q.bypass;
  c.output.monitor=dsp::OutputMonitor(std::clamp(advChoice(v,StereoMonitor),0,4));
  return dsp::SpectralDynamics::validConfig(q);
 }
-// Reads the live settings back from a canonical state (undo / redo / recall). Structural entries stay the requested values.
-inline void encodeAdvLive(const plugin::PluginConfig& c,AdvValues& v) noexcept {
+// Reads the settings back from a canonical state (undo / redo / recall).
+inline void encodeAdv(const plugin::PluginConfig& c,AdvValues& v) noexcept {
+ encodeStructural(c.advanced,v);
  v[OutGainScale]=advNorm(OutGainScale,float(c.staticGainScale));
  v[OutDither]=advNorm(OutDither,c.ditherBits==16?1.f:c.ditherBits==24?2.f:0.f);
  const auto& q=c.advanced.spectral;
@@ -167,6 +172,7 @@ inline void encodeAdvLive(const plugin::PluginConfig& c,AdvValues& v) noexcept {
  v[SpectralDensity]=advNorm(SpectralDensity,float(q.density*100.));v[SpectralTilt]=advNorm(SpectralTilt,float(q.tiltDbPerOct));
  v[SpectralAttack]=advNorm(SpectralAttack,float(q.attackMs));v[SpectralRelease]=advNorm(SpectralRelease,float(q.releaseMs));
  v[SpectralAutoTiming]=q.autoTiming?1.f:0.f;v[SpectralAutoThreshold]=q.autoThreshold?1.f:0.f;v[SpectralAutoRange]=q.autoRange?1.f:0.f;v[SpectralStereoLink]=q.stereoLink?1.f:0.f;
+ v[SpectralLow]=advNorm(SpectralLow,float(q.lowHz));v[SpectralHigh]=advNorm(SpectralHigh,float(q.highHz));v[SpectralDelta]=q.delta?1.f:0.f;
  v[StereoMonitor]=advNorm(StereoMonitor,float(int(c.output.monitor)));
  v[OutAutoGainDb]=advNorm(OutAutoGainDb,float(c.output.autoGainDb));
 }
@@ -189,9 +195,10 @@ inline bool applyAutoGain(plugin::PluginConfig& c,const AdvValues& v,double fs,d
 
 // ---- per-slot extras: fine slope, brickwall, detector filters
 inline double fineSlope(int index) noexcept {return 6.+3.*double(index-1);}
-// Applies slope (Q, 3 dB/oct grid, brickwall) and the sidechain filters to the canonical config. Call after applyDynamicHost.
-// A fine / brickwall request needs the stopped linear-phase design (c.advanced.linearPhaseTaps): without it the slope falls back to the nearest
-// 6 dB/oct step and brickwall to the plain slope, and the request stays in the host parameters (pending until the phase mode is applied).
+
+// Applies slope (Q, 3 dB/oct grid, brickwall) and the sidechain filters to the canonical config. Call after applyDynamicHost and applyStructural.
+// A fine / brickwall request needs the linear-phase design: in another phase mode the slope falls back to the nearest
+// 6 dB/oct step and brickwall to the plain slope, and the request stays in the host parameters (pending until the phase mode is Linear).
 inline bool applyExtraHost2(plugin::PluginConfig& c,const ExtraHostValues& extras,const Extra2Values& extras2){
  const bool linear=c.advanced.linearPhaseTaps!=0;
  if(!applyExtraHost(c,extras))return false;
@@ -201,12 +208,12 @@ inline bool applyExtraHost2(plugin::PluginConfig& c,const ExtraHostValues& extra
   b.tiltSlope=slotPlain(FlatTiltSlope,e[FlatTiltSlope]);
   if(isCut(b)){
    const int fine=int(slotPlain(CutSlopeFine,e[CutSlopeFine]));
-   b.brickwall=e[CutMode]>=.5f&&linear&&b.placement==dsp::Placement::Stereo;
+   b.brickwall=e[CutMode]>=.5f&&linear;
    // Keep the requested slope under Brickwall so undo and recall restore it.
    if(fine==0)b.cutSlope=0.;
    else{
     double s=fineSlope(fine);
-    if(!linear)s=std::clamp(std::floor(s/6.+.5)*6.,6.,96.);
+    if(!linear)s=coarseSlope(s);
     b.cutSlope=s;
    }
   }
@@ -215,7 +222,6 @@ inline bool applyExtraHost2(plugin::PluginConfig& c,const ExtraHostValues& extra
    const double hp=slotPlain(ScHpf,e[ScHpf]),lp=slotPlain(ScLpf,e[ScLpf]);
    d.highPassHz=hp<=slotFields[ScHpf].lo*1.001?0.:hp;
    d.lowPassHz=lp>=slotFields[ScLpf].hi*.999?0.:lp;
-   if(d.highPassHz>0&&d.lowPassHz>0&&d.highPassHz>=d.lowPassHz)d.lowPassHz=0;   // an inverted pair switches the LPF off
   }
  }
  return true;

@@ -1,20 +1,20 @@
 {
   "mode": {
     "status": "developer-api-baseline",
-    "api": "LinearPhaseFIR; MinimumPhaseFIR causal analog-magnitude candidate; Zero Latency uses existing ParametricEQ",
+    "api": "LinearPhaseFIR, windowedImpulse, FIRKernel, PartitionedConvolver; Zero Latency uses existing ParametricEQ",
     "note": "Host parameter ABI and final UI semantics remain unapproved."
   },
   "quality": {
     "status": "baseline-provisional",
     "definition": {
       "options": [
-        255,
-        511,
         1023,
-        2047
+        4095,
+        8191,
+        16383
       ],
-      "default": 1023
+      "default": 4095
     },
-    "note": "FIR tap count for the stopped phase design. No FIR in Zero Latency mode."
+    "note": "Tap count of the linear-phase design, taps/2 samples of delay. No FIR in Zero Latency mode. Natural Phase takes a correction length of 33 to 255 taps, 129 recommended, with min(64, taps/2) samples of delay."
   }
 }

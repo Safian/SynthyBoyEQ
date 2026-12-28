@@ -3,7 +3,7 @@
 Static section design implemented. UI location: EQ.
 
 ## Purpose and behavior
-Apply approximately constant dB/octave tilt. The verified response-accuracy claim is limited to 100 Hz–4 kHz at a 1 kHz pivot on the documented sample-rate and slope grid. See [the measured tolerance](verification.md). The response and pivot controls support a wider range. Near the design-band edges, response error can be substantially larger.
+Apply a constant tilt in dB per octave. From 20 Hz to 20 kHz the response keeps to the line within the [tested tolerance](verification.md).
 
 ## Contract
 

@@ -183,4 +183,91 @@ CHECK(dyn.commitLive(plugin::PluginConfig{}));CHECK(dyn.recallLiveAB(1)&&dyn.dec
  // +6 dB at 1 kHz means ~0.5 peak from 0.25 input
  CHECK(peakAfter>0.42f);
 }
+// Phase modes accept every routing, and an invalid edit is told apart from a busy queue.
+for(bool linear:{true,false}){
+ plugin::PluginConfig start;start.bands[0]=dsp::BandConfig{};(linear?start.advanced.linearPhaseTaps:start.advanced.naturalPhaseTaps)=linear?511:255;
+ plugin::PresetManager phase(48000,start,std::size_t{4096});
+ std::array<float,128> x{},y{};
+ const auto commit=[&](const plugin::PluginConfig& c){for(int i=0;i<200;++i){if(phase.commitLivePadded(c))return true;phase.process(x.data(),y.data(),x.size());}return false;};
+ for(auto placement:{dsp::Placement::Left,dsp::Placement::Right,dsp::Placement::Mid,dsp::Placement::Side}){auto c=phase.state();c.bands[0]->placement=placement;c.bands[0]->gain+=1;CHECK(commit(c));}
+ auto c=phase.state();c.bands[1]=dsp::BandConfig{};c.bands[1]->type=dsp::FilterType::AllPass;CHECK(commit(c));
+ CHECK(!phase.acceptsPaddedEdit());
+ for(int i=0;i<200&&!phase.acceptsPaddedEdit();++i)phase.process(x.data(),y.data(),x.size());
+ CHECK(phase.acceptsPaddedEdit());
+ auto invalid=phase.state();invalid.bands[0]->q=-1;CHECK(!phase.commitLivePadded(invalid)&&phase.acceptsPaddedEdit());
+ c=phase.state();c.output.outputGainDb=-6;CHECK(phase.commitLivePadded(c));
+}
+// Limiter controls join the running engine: the next edit is accepted at once and no replacement engine is faded in (the swap counts those as applied transactions). A topology change still warms a new engine.
+{
+ plugin::PluginConfig start;start.limiter.enabled=true;start.limiter.lookaheadMs=5;start.limiter.thresholdDb=-6;start.limiter.ceilingDb=-3;start.limiter.releaseMs=500;
+ plugin::PresetManager limited(48000,start,std::size_t{960});
+ std::array<float,128> x{},y{};double phase=0,last=0,step=0;plugin::EQTelemetry t;
+ const auto run=[&](int blocks,double level){for(int b=0;b<blocks;++b){for(std::size_t i=0;i<x.size();++i){x[i]=y[i]=static_cast<float>(level*std::sin(phase));phase+=2*3.14159265358979323846*200/48000;}if(!limited.process(x.data(),y.data(),x.size()))return false;while(limited.pollTelemetry(t)){}for(float v:x){step=std::max(step,std::abs(v-last));last=v;}}return true;};
+ CHECK(run(100,1.)&&limited.acceptsPaddedEdit());step=0;CHECK(run(20,1.));const double steady=step;step=0;
+ for(double threshold:{-7.,-8.,-9.}){auto c=limited.state();c.limiter.thresholdDb=threshold;c.limiter.releaseMs=400;CHECK(limited.commitLivePadded(c)&&limited.acceptsPaddedEdit());CHECK(run(4,1.));}
+ CHECK(run(100,1.)&&step<1.1*steady);
+ CHECK(t.appliedTransactions==0&&t.rejectedTransactions==0&&std::abs(t.limiter.leftReductionDb+9)<.1);
+ auto c=limited.state();c.limiter.lookaheadMs=2;CHECK(limited.commitLivePadded(c)&&!limited.acceptsPaddedEdit());
+}
+// A limiter that needs more delay than the budget stays off in the running engine: the rest of the edit goes live, the request is kept,
+// and the undo history and A/B store move to the rebuilt manager.
+{
+ plugin::PresetManager held(48000,{},std::size_t{0});
+ std::array<float,128> x{},y{};
+ const auto level=[&](plugin::PresetManager& m){for(int i=0;i<400&&(i<20||!m.acceptsPaddedEdit());++i){x.fill(.1f);y.fill(.1f);if(!m.process(x.data(),y.data(),x.size()))return -1.f;}return x.back();};
+ auto c=held.state();c.limiter.enabled=true;c.limiter.mode=dsp::LimiterMode::TruePeak;c.output.outputGainDb=6;
+ CHECK(held.commitLivePadded(c)&&held.latency()==0&&held.latencyPending()&&held.state().limiter.enabled);
+ CHECK(std::abs(level(held)-.1*std::pow(10.,.3))<1e-4&&held.saveAB(0));
+ CHECK(held.undoLivePadded()&&!held.latencyPending()&&!held.state().limiter.enabled&&std::abs(level(held)-.1)<1e-4);
+ CHECK(held.redoLivePadded()&&held.latencyPending()&&held.latency()==0&&level(held)>0);
+ c=held.state();c.limiter.enabled=false;c.output.outputGainDb=0;CHECK(held.commitLivePadded(c)&&!held.latencyPending()&&level(held)>0);
+ CHECK(held.recallLivePaddedAB(0)&&held.latencyPending()&&held.latency()==0&&level(held)>0);
+ CHECK(held.resetPaddedAudioQuiescent()&&held.replayPaddedState()&&held.latency()==0&&level(held)>0);
+ const auto budget=*dsp::LookaheadLimiter::latencyFor(48000,held.state().limiter);
+ plugin::PresetManager rebuilt(48000,held.snapshot(),budget);
+ held.handOver(rebuilt);
+ CHECK(rebuilt.latency()==budget&&!rebuilt.latencyPending()&&rebuilt.hasAB(0)&&rebuilt.snapshot().nextBandId==held.snapshot().nextBandId);
+ CHECK(rebuilt.undoLivePadded()&&!rebuilt.state().limiter.enabled&&rebuilt.latencyPending()&&rebuilt.latency()==budget&&level(rebuilt)>0);
+ CHECK(rebuilt.redoLivePadded()&&rebuilt.state().limiter.enabled&&!rebuilt.latencyPending());
+}
+// An entry the replacement cannot realise is dropped, so Undo reaches the ones behind it.
+{
+ plugin::PresetManager old(48000,{},std::size_t{0});std::array<float,128> x{},y{};
+ const auto settle=[&](plugin::PresetManager& m){for(int i=0;i<400&&(i<20||!m.acceptsPaddedEdit());++i)if(!m.process(x.data(),y.data(),x.size()))return false;return m.acceptsPaddedEdit();};
+ for(int gain=1;gain<=3;++gain){auto c=old.state();c.output.outputGainDb=gain;CHECK(old.commitLivePadded(c)&&settle(old));}
+ auto wrong=old.state();wrong.output.outputGainDb=2;wrong.ditherBits=12;old.insertStep(wrong,0);
+ plugin::PresetManager rebuilt(48000,old.snapshot(),std::size_t{0});
+ old.handOver(rebuilt);
+ CHECK(rebuilt.undoLivePadded()&&rebuilt.state().output.outputGainDb==2&&rebuilt.state().ditherBits==0);
+}
+// Automation moves the state without a step: Undo and Redo keep the edits of the user, and the first value of a drag can join its step.
+{
+ plugin::PresetManager m(48000,{},std::size_t{0});std::array<float,128> x{},y{};
+ const auto set=[&](double gain,std::uint64_t group,bool step){auto c=m.state();c.output.outputGainDb=gain;const bool ok=m.commitLivePadded(c,group,step);for(int i=0;i<20;++i)m.process(x.data(),y.data(),x.size());return ok;};
+ const auto gain=[&]{return m.state().output.outputGainDb;};
+ const auto settle=[&]{for(int i=0;i<20;++i)m.process(x.data(),y.data(),x.size());return true;};
+ CHECK(set(1,0,true)&&set(2,0,true));
+ for(int i=0;i<100;++i)CHECK(set(3+.01*i,0,false));
+ CHECK(m.undoLivePadded()&&gain()==1&&settle());
+ for(int i=0;i<100;++i)CHECK(set(5+.01*i,0,false));
+ CHECK(m.redoLivePadded()&&std::abs(gain()-3.99)<1e-9&&settle()&&m.undoLivePadded()&&settle()&&m.undoLivePadded()&&gain()==0&&settle());
+ const auto before=m.state();
+ CHECK(set(4,0,false)&&!m.undoLivePadded());
+ m.insertStep(before,7);CHECK(set(5,7,true)&&m.undoLivePadded()&&gain()==0);
+}
+// Another phase mode is a request until a rebuild: the engine keeps its filters and its delay, and A/B and Undo bring each mode back.
+{
+ plugin::PluginConfig c;dsp::BandConfig cut;cut.type=dsp::FilterType::LowCut;cut.frequency=400;cut.cutSlope=12;c.bands[0]=cut;
+ plugin::PresetManager m(48000,c,std::size_t{0});std::array<float,128> x{},y{};
+ const auto settle=[&](plugin::PresetManager& p){for(int i=0;i<400&&(i<20||!p.acceptsPaddedEdit());++i)if(!p.process(x.data(),y.data(),x.size()))return false;return p.acceptsPaddedEdit();};
+ CHECK(m.saveAB(0));
+ auto next=m.state();next.advanced.linearPhaseTaps=255;next.bands[0]->cutSlope=9;next.bands[0]->brickwall=true;
+ CHECK(m.commitLivePadded(next)&&settle(m)&&m.latency()==0&&m.state().bands[0]->brickwall&&m.state().advanced.linearPhaseTaps==255);
+ CHECK(m.running().advanced.linearPhaseTaps==0&&!m.running().bands[0]->brickwall&&m.running().bands[0]->cutSlope==12&&m.saveAB(1));
+ plugin::PresetManager linear(48000,m.snapshot(),std::size_t{127});m.handOver(linear);
+ CHECK(plugin::structuralOf(linear.running().advanced)==plugin::structuralOf(linear.state().advanced));
+ CHECK(linear.recallLivePaddedAB(0)&&settle(linear)&&linear.state().advanced.linearPhaseTaps==0&&linear.running().advanced.linearPhaseTaps==255&&linear.latency()==127);
+ CHECK(linear.recallLivePaddedAB(1)&&settle(linear)&&linear.state().bands[0]->brickwall&&linear.state().bands[0]->cutSlope==9&&linear.running().bands[0]->brickwall);
+ CHECK(linear.undoLivePadded()&&settle(linear)&&linear.undoLivePadded()&&settle(linear)&&linear.undoLivePadded()&&settle(linear)&&linear.state().advanced.linearPhaseTaps==0);
+}
 return EXIT_SUCCESS;}

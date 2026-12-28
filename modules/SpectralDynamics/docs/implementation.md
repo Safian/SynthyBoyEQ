@@ -1,39 +1,45 @@
-# SpectralDynamics — baseline implementation
+# SpectralDynamics — implementation
 
-Mono streaming STFT baseline. Fixed 50% overlap, square-root Hann on analysis and synthesis, per-bin envelope and signed dynamic gain from [EnvelopeFollower](../../EnvelopeFollower/README.md) and [DynamicsGainComputer](../../DynamicsGainComputer/README.md). Low/high frequency mask and threshold tilt. Allocation only on construction; configure/reset on owner while stopped. Gain snapshot is owner-thread-only.
+Mono streaming STFT resonance control with a paired stereo call. Square-root Hann on analysis and synthesis, four frames per FFT length (hop N/4), N samples of latency. Allocation only on construction; configure and reset on the owner while stopped; the gain snapshot is owner-thread-only.
 
-[Public API](../include/SpectralDynamics/SpectralDynamics.h) · [Targeted test](../tests/test.cpp) · [Mathematics](mathematics.md) · [Research](research.md)
+[Public API](../include/SpectralDynamics/SpectralDynamics.h) · [Targeted test](../tests/test.cpp) · [Mathematics](mathematics.md) · [Research](research.md) · [Parameters](../parameters.json)
 
-## Remaining limitations
+## Detector and gain
 
-Automatic tilt and full per-band composition are absent. The display snapshot aggregates the latest completed STFT stage into 96 logarithmic intervals. Each interval shows the signed correction with the largest absolute gain across both channels after smoothing. Raw bins remain on the processing thread. This is stage gain, not the wet/dry output level. Automatic threshold/range candidates are described below. Stereo channels are composed by [SignalChain](../../../plugin/SignalChain/README.md); its delay/routing policy is the integration authority. Target hop timing is tracked under PERF-01, and threshold calibration is for isolated coherent tones, not broadband loudness.
+The gain law runs on [points](mathematics.md#gain): every bin at low frequencies, steps of about 1/89 octave above bin 255, with a straight line between them. At 8192 samples that is 646 points for 4097 bins. Every point reads the power of a 1/6-octave band around it, at least three bins wide, from one prefix sum over the current frame. The reading is calibrated so that a full-scale sine is 0 dB at every FFT length. The manual threshold compares this level, plus tilt. A band of constant relative width reads pink noise flat, so tilt 0 triggers evenly on such material.
 
-No optimality or hardware claim.
+The adaptive threshold compares the band with the mean power of the rest of its one-octave neighbourhood in the same frame. It has no memory: a steady resonance stays reduced, and there is no start-up adaptation.
 
-## 0.1.6 density candidate
+The gain law is the soft-knee curve of [DynamicsGainComputer](../../DynamicsGainComputer/README.md) (6 dB). Attack and release of [EnvelopeFollower](../../EnvelopeFollower/README.md) act on the reduction in dB, at the frame rate. Auto Range limits the requested reduction to the excess over the neighbourhood plus 3 dB, before attack and release. Density widens each cut to both sides without changing its depth. Low and High limit the process range with a one-third-octave edge; an end at its default is open.
 
-Density is a normalized frequency-selectivity control ([parameter contract](parameters.md)). It selects an interpolated radius of a symmetric bin-neighborhood dB-gain average within the active band. High density preserves individual-bin gains. Use one preallocated prefix sum for constant-time box averages per bin and then apply the final bounded gain to conjugate pairs. No processing allocation; zero-range reconstruction is preserved. The bandwidth in Hz changes with FFT size/sample rate; a perceptual/log-frequency neighborhood remains a candidate for comparison. No frequency-domain sidechain or automated density claim.
+## Live controls
 
-## Linked stereo mode
+Prepared controls are installed at the next frame; the last pending event wins. `delta` outputs the aligned dry signal minus the processed one. `bypass` removes the correction while the detector keeps running. Both change from frame to frame, so the overlapping windows fade between the two states. A change of the detector source or of stereo linking clears the envelopes.
 
-`processStereo` optionally uses the maximum coherent bin magnitude of both channels before the shared envelope and gain computation. Both channels receive identical per-bin gain. The pair must be constructed, configured and reset together on the stopped owner; the left instance owns linked detector history. Independent mode remains the default specified in the [parameter schema](../parameters.json). The [SignalChain](../../../plugin/SignalChain/README.md) calls the paired API. No new allocations in the paired processing path; no live linking transition or host deadline guarantee.
+## Stereo linking and external detector
 
-Optional auto timing delegates to [EnvelopeFollower](../../EnvelopeFollower/README.md) at the existing frame rate (Fs/hop). The timing mode is independent of the threshold/range modes below; tilt remains manual. Both linked and independent paths use the same envelope law.
+`processStereo` with linking takes the larger bin power of both channels, computes one gain and applies it to both. The pair must be constructed, configured and reset together; the left instance owns the linked envelope. The optional external source has its own time ring and bins. It needs a complete valid frame, otherwise the gain is unity and the envelopes are cleared. External samples are buffered even while the internal detector is selected.
 
-## 0.1.9 automatic threshold and range
+## Invalid input
 
-The per-bin reference and exponential mean reuse [EnvelopeFollower](../../EnvelopeFollower/README.md). See [mathematics](mathematics.md) for the threshold and cap law and [parameters](../parameters.json) for provisional constants. Each bin's reference and requested-gain mean are preallocated; coefficients are prepared at the frame rate, not in the audio callback. Configuration/reset clears these estimators. In linked mode the shared detector and gains also share the left instance's estimators. Manual threshold and signed range remain stored. Auto range limits the raw correction before neighborhood smoothing; the global signed manual range remains the hard final bound. Both flags default off and are persisted by [PluginState](../../../plugin/PluginState/README.md). These are initial algorithms, not reverse-engineered commercial behavior; performance, musical behavior, startup adaptation and alternative robust estimators remain research tasks. No live spectral reconfiguration.
+A non-finite program sample counts as zero and finite samples are bounded to ±1e9, so no frame can overflow. No state is lost.
 
-## 0.2.0 external spectral detector
+## Real-time work
 
-The optional external source has its own preallocated time ring and FFT bins. The external bin amplitudes drive the existing threshold/range/timing law; gains multiply the program bins only. A complete valid detector frame is required, otherwise use unity gain and reset adaptation after source loss. Linked mode uses the maximum external magnitude per bin; independent mode uses its corresponding external channel. Previously generated overlap-add contributions can persist until their window expires; reconnect requires a valid frame. The [SignalChain](../../../plugin/SignalChain/README.md) supplies phase-delay-aligned external samples. Host external-bus discovery, latency and production-quality verification remain open.
+Analysis uses the shared [packed real FFT](../../FFT/docs/implementation.md). While the last quarter of a frame arrives, which is the whole hop at N/4, the input pairs are windowed and the first two radix-four stages run in the spectrum storage. The remaining stages, the gain and the inverse start at the frame boundary. Frames keep their inverse result or a unity mark and are windowed in sections of at most 64 samples as they become due. At 8192 points the last two inverse stages run by column with the first output sections.
 
-## 0.2.1 integration contract
+A 128-sample callback holds at most one frame boundary for N of 512 and above, with both overlap settings.
 
-Prepared spectral controls are scheduled without audio-thread allocation and installed at the next STFT frame; last pending event wins. Detector mode/automatic mode changes reset incompatible histories; stereo-linked processing applies both channels coherently. External samples are buffered even when the internal detector is selected. Structural FFT configuration stays prepared off audio. See [engine contract](../../../plugin/EQEngine/docs/implementation.md).
+## Overlap setting
 
-## Packed FFT execution
+`SYNTHYBOY_SPECTRAL_OVERLAP` (compile definition and CMake cache entry) is 4 by default; 2 is selectable. The constructor takes the same value as an optional third argument. Latency is N with both.
 
-Analysis uses the shared [packed real FFT](../../FFT/docs/implementation.md). As the final samples for each group arrive, it windows the input pairs and runs the first two available radix-four stages in the spectrum storage. The remaining stages and the in-place real split run at the original hop. Sidechain groups follow the same schedule, including when a detector change has been queued. The inverse real split writes directly in bit-reversed order. Detector storage covers only the nonnegative bins. Each bin stores its own envelope state and uses the channel's prepared peak coefficients. Detector level and signed gain conversions use precomputed anchors and short polynomial residuals in double precision. The automatic reference applies the standard log at its silence boundary to preserve the threshold decision.
+Estimated floating-point operations for a linked stereo pair: two forward and two inverse real transforms of about 5(N/2)log2(N/2)+3.5N each, about 6N of windowing and bin scaling, about 60 per point for the gain and about 10 per bin for the prefix sum and the line between the points. These are estimates from the algorithm, not instruction counts.
 
-Two alternating frames retain the inverse FFT result or record unity gain. The stream applies the synthesis windows in sections of at most 64 samples as the two overlapping contributions become due. Unity sections use the existing delayed input history. The scratch for an expired frame is reused at the next hop, and the reported latency stays N samples. For 8192-sample frames the last two inverse radix-four stages are independent by column. The first output row finishes and normalizes its columns in the same sections, which also makes those columns ready for all later rows. This shifts work out of the hop while keeping the gain decisions, sample order and frame boundaries.
+| N | per frame | per second at 44.1 kHz, overlap 2 | overlap 4 |
+| ---: | ---: | ---: | ---: |
+| 512 | 69 k | 12 M | 24 M |
+| 2048 | 280 k | 12 M | 24 M |
+| 8192 | 1.2 M | 13 M | 26 M |
+
+See [benchmarks](benchmarks.md) for host and target timings.

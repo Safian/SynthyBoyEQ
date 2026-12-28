@@ -6,11 +6,11 @@ Dependencies: [ParametricEQ](../../../modules/ParametricEQ/README.md), [PhasePro
 
 ## Serial composition
 
-Input gain → the selected static phase path → manual dynamic EQ bank → optional stereo spectral stage → character/oversampling → output/stereo/limiter/quantization/bypass. Internal detectors use post-input-gain, pre-static-EQ samples; detector inputs are delayed by the FIR's reported group delay when enabled. External stereo samples are delayed equally; a missing bus remains missing for the detector, not a synthetic valid signal. Delay buffers contain zero when the input is missing. This is a fixed serial baseline, not a unified per-band phase/dynamics engine.
+Input gain → the selected static phase path → manual dynamic EQ bank → optional stereo spectral stage → character/oversampling → output/stereo/limiter/quantization/bypass. Internal detectors use post-input-gain, pre-static-EQ samples; detector inputs are delayed by the reported delay of the phase stage when enabled. External stereo samples are delayed equally; a missing bus remains missing for the detector, not a synthetic valid signal. Delay buffers contain zero when the input is missing. This is a fixed serial baseline, not a unified per-band phase/dynamics engine.
 
 ## Stopped configuration
 
-`AdvancedConfig` references the public module configurations. `linearPhaseTaps=0` selects IIR; an odd nonzero FIR length selects a design sampled from the stopped EQ target's common stereo magnitude. Only enabled stereo-common bands are supported in this phase path; reject active L/R/M/S routing and all-pass, which cannot be represented by this scalar magnitude design. The existing FIR designer owns the response approximation. `spectralFFT=0` disables the spectral stage, otherwise use the validated FFT size; the paired API delegates stereo linking and automatic modes to [SpectralDynamics](../../../modules/SpectralDynamics/README.md). The character mode owns its oversampling behavior. Validate before replacing the prepared chain; bad settings do not partially change it. Allocations occur outside processing. Changing the phase mode or its static target requires stopped reconfiguration. No dynamic linear-phase claim or host phase-quality mapping.
+`AdvancedConfig` references the public module configurations. `linearPhaseTaps=0` selects IIR; an odd nonzero FIR length up to 16383 selects a design sampled from the stopped EQ target on a 65536-point grid. Every stereo placement is supported, see [stereo routing](#stereo-routing-of-the-phase-modes). The [FIR designer](../../../modules/PhaseProcessing/docs/implementation.md) owns the response approximation. `spectralFFT=0` disables the spectral stage, otherwise use the validated FFT size; the paired API delegates stereo linking and automatic modes to [SpectralDynamics](../../../modules/SpectralDynamics/README.md). The character mode owns its oversampling behavior. Validate before replacing the prepared chain; bad settings do not partially change it. Allocations occur outside processing. Changing the phase mode or its length requires stopped reconfiguration; the static target can change while playing, see [edits](#edits-while-playing). No dynamic linear-phase claim or host phase-quality mapping.
 
 ## Latency and bypass
 
@@ -18,11 +18,19 @@ Add static FIR delay (when selected), spectral frame delay (when selected), and 
 
 ## Decisions and limitations
 
-Direct FIR convolution and spectral processing use existing modules, without a second algorithm or GPU implementation. These are development baselines, not confirmed MPC performance targets. Character and spectral mode choices are provisional developer controls; do not expose as released UI. Analyze callback hop bursts and FIR complexity on target hardware before final quality selection. See [verification](verification.md).
+The FIR stage is the [partitioned convolver](../../../modules/PhaseProcessing/docs/implementation.md#convolution) and spectral processing uses its own module, without a second algorithm or GPU implementation. These are development baselines, not confirmed MPC performance targets. Character and spectral mode choices are provisional developer controls; do not expose as released UI. Analyze callback hop bursts and FIR complexity on target hardware before final quality selection. See [verification](verification.md).
 
-## 0.1.6 static phase selection
+## Natural Phase
 
-`naturalPhaseTaps` selects the causal analog-magnitude design provided by [PhaseProcessing](../../../modules/PhaseProcessing/README.md), mutually exclusive with `linearPhaseTaps`. The stopped [ParametricEQ](../../../modules/ParametricEQ/README.md) supplies the magnitude targets. Common-stereo non-all-pass configurations are supported; mode-specific invalid combinations are rejected before replacing the chain. For fractional cut and Brickwall the linear-phase path consumes the magnitude-only target bank, using the finite symmetric FIR. Never enter the IIR path while the bank is in design-only mode. The actual FIR response may differ from the displayed target; full realized-response presentation remains open. The natural-phase candidate contributes no fixed sample delay; detector/phase relation is frequency-dependent. Changes to static target or phase configuration still require stopped design. No latency-changing live recall.
+`naturalPhaseTaps` (33 to 255, mutually exclusive with `linearPhaseTaps`) runs every band as its matched [ParametricEQ](../../../modules/ParametricEQ/README.md) sections, exact in the bass, followed by a short FIR towards the analog prototype. The FIR is the ratio of `analogResponse` to `preparedResponse`, magnitude and phase, designed on a 4096-point grid with a delay of `naturalDelay(taps)` = min(64, taps/2) samples, which `phaseLatency` reports. With one stereo basis the two filters are the products of the band ratios per component; with both bases they are analog matrix times the inverse digital matrix. Where that inverse does not exist (a notch or a cut zero on one basis), the product of the band ratios stands in. Below -40 dB the correction fades to 1, and above 0.45 fs its phase turns to 0, so accuracy is stated up to 0.45 fs only. Fraction and Brickwall cuts need linear phase.
+
+On the Mac host at 44.1 kHz, single bands of every type and two mixed routings, 129 taps: at most 0.09 dB and 0.6 degrees up to 18 kHz at levels above -20 dB; 65 taps: 0.27 dB.
+
+## Edits while playing
+
+`preparePhase` designs a complete `PhaseBank` on the control owner, `submitPhase` hands it over, and no other bank is accepted until the old one is retired. The sections are applied to one running [ParametricEQ](../../../modules/ParametricEQ/README.md), so compatible ones keep their state and glide, and the FIR is exchanged on the [shared input history](../../../modules/PhaseProcessing/docs/implementation.md#convolution). Both change over the same 5 ms. With more than 1024 taps the ramp starts 512 to 1024 samples after the submission. Linear phase runs its all-pass sections behind the FIR, so the FIR history does not depend on them.
+
+`phaseBank()->response` returns the 2x2 response of the finished stage, without its delay, at the frequencies the caller supplies. It is the curve for the graph, control owner only.
 
 The advanced spectral stage uses the paired API from [SpectralDynamics](../../../modules/SpectralDynamics/README.md), which owns the linking behavior. Configuration remains stopped-only.
 
@@ -31,3 +39,17 @@ The advanced spectral stage uses the paired API from [SpectralDynamics](../../..
 ## 0.2.1 integration contract
 
 The configured character latency is invariant on the direct event path. Prepared spectral updates and compatible character changes are forwarded to their owning modules; topology changes use the [PresetManager](../../PresetManager/README.md) transition contract.
+
+## Stereo routing of the phase modes
+
+Each band is a 2x2 matrix per frequency, and the ordered product of these matrices is the target of one FIR stage, so the added latency does not depend on the routing:
+
+| Placements in use | FIR filters |
+|---|---:|
+| Stereo with Left and Right | 2, on Left and Right |
+| Stereo with Mid and Side | 2, on Mid and Side |
+| Left or Right together with Mid or Side | 4, the full matrix |
+
+Linear phase uses the analog magnitude of each band. An all-pass band has no magnitude effect, so it runs as its IIR filter behind the FIR stage and keeps its phase shift. This is exact while it commutes with the other bands. A Left, Right, Mid or Side all-pass among bands of the other basis does not: it moves signal between Mid and Side or Left and Right. There its response is part of the matrix at its slot position, and in linear phase the four filters are then centred but not symmetric. An all-pass impulse longer than the filter is truncated. The cost of the phase modes on the devices is not measured, see PERF-01.
+
+[Pro-Q 4](https://www.fabfilter.com/help/pro-q/using/stereo) also offers per-band placement in linear phase. [ZL Equalizer](https://github.com/ZL-Audio/ZLEqualizer/blob/main/source/zlp/stereo_fir_processor.hpp) mixes per-placement responses in one FIR stage. Both consulted 2026-12-26; no code was copied.

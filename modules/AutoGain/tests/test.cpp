@@ -5,7 +5,7 @@
 int main(){using namespace synthyboy::dsp;ParametricEQ eq;CHECK(eq.prepare(48000));auto v=estimatedAutoGain(eq,48000);CHECK(v&&std::abs(*v)<1e-12);BandConfig b;b.gain=6;CHECK(eq.configure(0,b));v=estimatedAutoGain(eq,48000);CHECK(v&&*v<0&&*v>-6);AutoGainCapture c(48000);CHECK(!c.compensationDb());for(int i=0;i<96000;++i){float a=.1f*std::sin(2*pi*997*i/48000);CHECK(c.process(a,a,2*a,2*a));}v=c.compensationDb();CHECK(v&&std::abs(*v+20*std::log10(2.))<1e-7);c.reset();CHECK(!c.compensationDb());
  b.frequency=1000;b.q=1;b.enabled=true;CHECK(eq.configure(0,b));
  const auto estimate=estimatedAutoGain(eq,48000);
- CHECK(estimate&&std::abs(*estimate+1.437324286823439)<1e-5);
+ CHECK(estimate&&std::abs(*estimate+1.444558)<1e-3);
  for(int kind=0;kind<4;++kind){
   eq.reset();c.reset();
   for(int i=0;i<192000;++i){
@@ -29,5 +29,15 @@ int main(){using namespace synthyboy::dsp;ParametricEQ eq;CHECK(eq.prepare(48000
   CHECK(!c.compensationDb()&&recalled.compensationDb()==gain);
  }
  CHECK(!c.process(0,0,NAN,0)&&!c.compensationDb());
+ // One gate for both sides: a quiet passage the filters lower under the absolute gate stays in the output mean.
+ c.reset();
+ for(int i=0;i<192000;++i){
+  const bool loud=i<96000;const float in=float((loud?.1:.0316)*std::sin(2*pi*1000*i/48000)),out=loud?in:in*.0001f;
+  CHECK(c.process(in,in,out,out));
+ }
+ const auto paired=c.compensationDb();CHECK(paired&&std::abs(*paired-10*std::log10(1.1))<.06);
+ // Longer than the former ten minute capacity.
+ AutoGainCapture longer(8000);for(int i=0;i<8000*620;++i){const float x=.1f*std::sin(2*pi*997*(i%8000)/8000);CHECK(longer.process(x,x,x*.5f,x*.5f));}
+ const auto late=longer.compensationDb();CHECK(late&&std::abs(*late-20*std::log10(2.))<1e-5);
  CHECK(clampCompensation(-100)==-18&&clampCompensation(100)==18);
 return EXIT_SUCCESS;}

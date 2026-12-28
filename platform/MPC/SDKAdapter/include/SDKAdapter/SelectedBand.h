@@ -31,14 +31,14 @@ public:
  std::optional<std::uint32_t> target(const Bank& bank,Field field) const noexcept {
   auto s=selected(bank);return s?plugin::ParameterRegistry::id(*s,field):std::nullopt;
  }
- std::optional<double> read(const Bank& bank,Field field,double fs) const noexcept {
-  auto s=selected(bank);return s?BandBinding::read(*bank[*s],field,fs):std::nullopt;
+ std::optional<double> read(const Bank& bank,Field field) const noexcept {
+  auto s=selected(bank);return s?BandBinding::read(*bank[*s],field):std::nullopt;
  }
  // Capture the target ID at gesture start; subsequent selection changes cannot
  // redirect an in-flight gesture. Caller must cancel gestures on bank replacement.
  template<class Engine>
- static bool editCaptured(Engine& engine,Bank& bank,std::uint32_t target,double n,double fs) noexcept {
-  return BandBinding::enqueue(engine,target,bank,n,fs);
+ static bool editCaptured(Engine& engine,Bank& bank,std::uint32_t target,double n) noexcept {
+  return BandBinding::enqueue(engine,target,bank,n);
  }
 };
 }

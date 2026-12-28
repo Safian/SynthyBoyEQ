@@ -5,11 +5,13 @@
 #include <SidechainDetector/SidechainDetector.h>
 using namespace synthyboy::dsp;
 int main(){
-SidechainDetector d;CHECK(d.configure(48000,0,0,0,0));CHECK(d.process(-.5)==.5);CHECK(d.configure(48000,200,0,0,0));double a=0;for(int i=0;i<10000;++i)a=d.process(1);CHECK(a<1e-10);CHECK(!d.configure(48000,1000,100,0,0));CHECK(!d.configure(48000,0,25000,0,0));
-CHECK(d.configure(48000,0,0,0,0,DetectorMode::RMS));auto z=d.processDetailed(-.5);CHECK(z.filtered==-.5&&z.level==.5);CHECK(d.configure(48000,0,0,0,0,DetectorMode::Peak,BiquadCoefficients{.5,0,0,0,0}));z=d.processDetailed(-.8);CHECK(z.filtered==-.4&&z.level==.4);
+SidechainDetector d;CHECK(d.configure(48000,0,0,0,0));CHECK(d.process(-.5)==.5);CHECK(d.configure(48000,200,0,0,0));double a=0;for(int i=0;i<10000;++i)a=d.process(1);CHECK(a<1e-10);CHECK(!d.configure(48000,0,25000,0,0));
+CHECK(d.configure(48000,0,0,0,0,DetectorMode::RMS));auto z=d.processDetailed(-.5);CHECK(z.filtered==-.5&&z.level==z.envelope&&z.level>0&&z.level<.5);
+ // The gain law reads the level before attack and release, a meter the one with them.
+ CHECK(d.configure(48000,0,0,10,100));z=d.processDetailed(-.5);CHECK(z.level==.5&&z.envelope<.01&&d.level()==z.envelope);CHECK(d.configure(48000,0,0,0,0,DetectorMode::Peak,BiquadCoefficients{.5,0,0,0,0}));z=d.processDetailed(-.8);CHECK(z.filtered==-.4&&z.level==.4);
  // An independent prewarped Butterworth magnitude, no DSP coefficients reused.
  for(double fs:{44100.,48000.,96000.})
- for(double hp:{0.,400.})
+ for(double hp:{0.,400.,6000.})   // 6000 Hz: above the LPF, both cuts still work
  for(double lp:{0.,4000.})
  for(bool linked:{false,true})
  for(double f:{50.,400.,1000.,4000.,12000.}){
@@ -17,10 +19,9 @@ CHECK(d.configure(48000,0,0,0,0,DetectorMode::RMS));auto z=d.processDetailed(-.5
   std::optional<BiquadCoefficients> band;
   if(linked)band=BiquadCoefficients{scale,0,0,0,0};
   CHECK(d.configure(fs,hp,lp,0,0,DetectorMode::Peak,band));
-  const auto warp=[fs](double hz){return std::tan(pi*hz/fs);};
   double expected=scale;
-  if(hp)expected/=std::sqrt(1.+std::pow(warp(hp)/warp(f),4));
-  if(lp)expected/=std::sqrt(1.+std::pow(warp(f)/warp(lp),4));
+  if(hp)expected*=std::abs(lowCut(fs,hp,std::sqrt(.5))->response(2*pi*f/fs));
+  if(lp)expected*=std::abs(highCut(fs,lp,std::sqrt(.5))->response(2*pi*f/fs));
   double energy=0;
   const int count=int(fs/10);
   for(int n=0;n<2*count;++n){
@@ -31,7 +32,7 @@ CHECK(d.configure(48000,0,0,0,0,DetectorMode::RMS));auto z=d.processDetailed(-.5
   CHECK(std::abs(std::sqrt(2*energy/count)-expected)<1e-10);
   // Invalid configuration leaves the filter untouched.
   auto copy=d;
-  CHECK(!d.configure(fs,4000,400,0,0));
+  CHECK(!d.configure(fs,-1,400,0,0));
   CHECK(d.processDetailed(.25).filtered==copy.processDetailed(.25).filtered);
   CHECK(d.process(NAN)==0&&d.process(0)==0);
  }

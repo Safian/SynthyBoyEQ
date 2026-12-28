@@ -1,9 +1,10 @@
 #pragma once
 #include <SDKAdapter/AnalyzerMailbox.h>
 #include <SDKAdapter/DevLog.h>
+#include <SDKAdapter/EditGestures.h>
 #include <shell-mpc/overlay/overlay_layout.h>
 #include <shell-mpc/overlay/service.h>
-#include <SDKAdapter/ChoiceListClose.h>
+#include <SDKAdapter/ChoiceListSession.h>
 #include <SDKAdapter/AnalyzerModes.h>
 #include <SDKAdapter/LivePageViews.h>
 #include <shell-mpc/overlay/scene_cpu.h>
@@ -17,20 +18,18 @@ namespace gpu=ov::gpu;
 class AnalyzerOverlayInstance final:public mpckit::IInstance {
  mutable AnalyzerFrame latest_{};
 public:
- ChoiceListWatch listWatch;
- void choiceListChanged(float flag) noexcept {
-  // Discard deferred graph input even when the drawer opens and closes
+ ChoiceListSession listSession;
+ void listOpened(int k) noexcept {
+  // Discard deferred graph input even when the popup opens and closes
   // between overlay updates.
-  if(listWatch.flagChanged(flag))graphEdits.invalidate();
+  listSession.opened(k);graphEdits.invalidate();
  }
- bool nativeChoiceListOpen()const noexcept override{return listWatch.open();}
- void nativeScreenShown(int view) noexcept override{
-  // -1 is obscured markers, -2 another instance. EQ FULL is the same
-  // tab as EQ (see AnalyzerPages). Never consume process-wide listend.
-  if(view!=-1)listWatch.tabShown(view==5?0:view);
- }
+ bool nativeChoiceListOpen()const noexcept override{return listSession.open();}
+ bool takeNativePopupClose() noexcept override{return listSession.takeTap();}
+ void nativeScreenShown(int view) noexcept override{listSession.screenShown(view);}
  AnalyzerMailbox mailbox;
  GraphEditQueue graphEdits;
+ HostFinger finger;
  const mpckit::IParamSource& params()const noexcept override {
   static const mpckit::ParamDesc dummy{};
   static const mpckit::ParamTable table(&dummy,0);
@@ -76,7 +75,7 @@ class AnalyzerView final:public ov::IView {
   }
  }
 public:
- explicit AnalyzerView(LivePage page=LivePage::Analyzer,const char* name="eq-analyzer",mpckit::Rect region={20,164,1240,310}):page_(page),name_(name),region_(region){touch_.dynamicPage=page==LivePage::Dynamic;}
+ explicit AnalyzerView(LivePage page=LivePage::Analyzer,const char* name="eq-analyzer",mpckit::Rect region={12,174,1256,380}):page_(page),name_(name),region_(region){touch_.dynamicPage=page==LivePage::Dynamic;}
  const char* name()const noexcept override{return name_;}
  void targets(std::vector<int>&)const override{}
  bool update(const ov::ViewInput& in)override{
@@ -91,7 +90,7 @@ public:
    auto& queue=static_cast<AnalyzerOverlayInstance&>(*in.io).graphEdits;
    if(acceptsGraphInput(queue))touch_.flush(frame_.display.graphGeneration,[&](GraphEdit e){return queue.push(e);});
   }
-  SBEQ_STACK("overlay update");auto& next=next_;std::memcpy(&next,in.live,sizeof next);   // member scratch: the 364 KB frame is never a stack object
+  SBEQ_STACK("overlay update");auto& next=next_;std::memcpy(&next,in.live,sizeof next);   // member scratch: the 420 KB frame is never a stack object
   if(touch_.menu()>=0&&std::size_t(touch_.menu())!=next.display.dynamicSlot){touch_.cancel();gestureDirty_=true;}
   // FFT data can be unavailable while a live page is already drawing.
   // Trigger on validity transitions, including clears without a new revision.
@@ -122,13 +121,14 @@ public:
    if((page_==LivePage::EQ||page_==LivePage::Dynamic)&&touch_.menu()>=0){
     constexpr int x=LiveGraphTouch::menuX,y=LiveGraphTouch::menuY,mw=LiveGraphTouch::menuW,mh=LiveGraphTouch::menuH;
     const auto& b=frame_.display.bands[std::size_t(touch_.menu())];
-    const char* labels[]={b.enabled?"Bypass band":"Enable band",b.dynamic?"Dynamic off":"Dynamic on","Reset band","Next slot"};
-    for(int i=0;i<LiveGraphTouch::menuOptions;++i){scene.rect(x+i*mw,y,x+(i+1)*mw-2,y+mh,studio::selection);scene.text(x+i*mw+8,y+21,15,labels[i],studio::text);}
+    const char* labels[]={b.enabled?"Bypass band":"Enable band",!dsp::dynamicType(b.type)?"No dynamics":b.dynamic?"Dynamic off":"Dynamic on","Reset band","Next slot"};
+    for(int i=0;i<LiveGraphTouch::menuOptions;++i){scene.rect(x+i*mw,y,x+(i+1)*mw-2,y+mh,studio::selection);scene.text(x+i*mw+12,y+mh/2+6,17,labels[i],studio::text);}
    }
    return !scene.overflow;
   }
   using namespace live;
-  const mpcui::PlotRect plot{50,10,w-170,h-44};
+  mpcui::PlotRect plot=graphPlot(w,h);
+  if(frame_.mode==AnalyzerMode::Goniometer)plot.height=h-2;   // no frequency labels below it
   const mpcui::PlotRange range{6-frame_.settings.range,6};
   if(!mpcui::validPlot(plot,range))return false;
   char buf[32];
@@ -139,44 +139,71 @@ public:
   if(spectral){dbGrid(scene,plot,range,frame_.settings.range>48?12:6,plot.x-8,false);freqGrid(scene,plot,high,plot.y+plot.height+19);}
   if(frame_.mode==AnalyzerMode::Spectrogram){
    const double hz[]={20,50,100,200,500,1000,2000,5000,10000,20000};
-   for(double f:hz){if(f>high)continue;const float yy=plot.y+plot.height-1-float(std::log(f/20)/std::log(high/20))*(plot.height-1);freqLabel(f,buf,sizeof buf);textR(scene,plot.x-8,yy+4,12,buf,dim);}
+   for(double f:hz){if(f>high)continue;const float yy=plot.y+plot.height-1-float(std::log(f/20)/std::log(high/20))*(plot.height-1);freqLabel(f,buf,sizeof buf);textR(scene,plot.x-8,std::max(yy+4,plot.y+10.f),12,buf,dim);}
    const double rowSeconds=frame_.settings.historyRowSeconds(frame_.fs);
-   for(int age=0;age<=32;age+=8){
+   constexpr int rows=AnalyzerFrame::historyRows;
+   for(int age=0;age<=rows;age+=rows/4){
     if(age==0)std::snprintf(buf,sizeof buf,"0 s");
-    else std::snprintf(buf,sizeof buf,"-%.3f s",age*rowSeconds);
-    textC(scene,plot.x+(plot.width-1)*(1-age/32.f),plot.y+plot.height+19,13,buf,dim);
+    else std::snprintf(buf,sizeof buf,"-%.2f s",age*rowSeconds);
+    textC(scene,plot.x+(plot.width-1)*(1-age/float(rows)),plot.y+plot.height+19,13,buf,dim);
    }
   }
-  if(frame_.mode==AnalyzerMode::Goniometer||frame_.mode==AnalyzerMode::Waveform){scene.line(plot.x,plot.y+plot.height*.5f,plot.x+plot.width,plot.y+plot.height*.5f,.5f,studio::axis);}
   if(frame_.mode==AnalyzerMode::Goniometer){
-   scene.vline(plot.x+plot.width*.5f,plot.y,plot.y+plot.height,.5f,studio::axis);
-   textC(scene,plot.x+plot.width*.5f,plot.y+14,13,"+M",white);textC(scene,plot.x+plot.width*.5f,plot.y+plot.height-4,13,"-M",white);scene.text(plot.x+6,plot.y+plot.height*.5f-4,13,"-S",white);textR(scene,plot.x+plot.width-6,plot.y+plot.height*.5f-4,13,"+S",white);
+   const auto q=scopeSquare(plot);const float cx=q.x+q.width*.5f,cy=q.y+q.height*.5f;
+   scene.frame(q.x,q.y,q.x+q.width,q.y+q.height,1,frameLine);
+   scopeAxes(scene,cx,cy,q.width*.5f,false,studio::axis,white,dim);
+   if(frame_.scopeZoom()>1.05f){std::snprintf(buf,sizeof buf,"x%.1f",frame_.scopeZoom());scene.text(q.x+q.width+8,q.y+q.height-4,13,buf,dim);}
   }
-  if(frame_.mode==AnalyzerMode::Waveform){scene.text(plot.x+6,plot.y+16,13,"L",white);scene.text(plot.x+6,plot.y+plot.height*.5f+16,13,"R",dim);}
+  if(frame_.mode==AnalyzerMode::Waveform){
+   scene.line(plot.x,plot.y+plot.height*.5f,plot.x+plot.width,plot.y+plot.height*.5f,.5f,studio::axis);
+   scene.text(plot.x+6,plot.y+16,13,"L",white);scene.text(plot.x+6,plot.y+plot.height*.5f+16,13,"R",dim);
+   const double seconds=frame_.fs>0?AnalyzerFrame::waveColumns*128/frame_.fs:0;
+   for(int k=0;k<=4;++k){
+    if(k==4)std::snprintf(buf,sizeof buf,"0 s");else std::snprintf(buf,sizeof buf,"-%.2f s",seconds*(4-k)/4);
+    textC(scene,plot.x+(plot.width-1)*k/4.f,plot.y+plot.height+19,13,buf,dim);
+   }
+  }
   scene.frame(plot.x,plot.y,plot.x+plot.width,plot.y+plot.height,1,frameLine);
   scene.cellEnd();
   // post-EQ L / R peak meters
-  const float m0=w-96.f,m1=w-60.f,m2=w-52.f,m3=w-16.f,my0=plot.y+22.f,my1=float(plot.y+plot.height);
-  textC(scene,(m0+m1)/2,plot.y+14.f,14,"L",white);textC(scene,(m2+m3)/2,plot.y+14.f,14,"R",white);
   const auto& dd=frame_.display;
-  ledMeter(scene,m0,my0,m1,my1,dd.meterValid?levelDb(dd.rms[2]):-90,dd.meterValid?levelDb(dd.peaks[2]):-90,dd.clip[2]);
-  ledMeter(scene,m2,my0,m3,my1,dd.meterValid?levelDb(dd.rms[3]):-90,dd.meterValid?levelDb(dd.peaks[3]):-90,dd.clip[3]);
+  meterPair(scene,plot,float(w),meterLevel("L",dd,2,2),meterLevel("R",dd,3,3));
+  if(!emitAnalyzerMode(scene,frame_,plot,gpu::kMaxCurve))return false;
   if(frame_.mode==AnalyzerMode::Waterfall&&frame_.historyCount>0){
    // time axis of the depth rows: one row every round(1 / speed) analysis frames of 512 samples
    const double rowSeconds=frame_.settings.historyRowSeconds(frame_.fs);
-   for(unsigned a=0;a<=32;a+=8){
-    std::snprintf(buf,sizeof buf,a==0?"0 s":"-%.3f s",a*rowSeconds);
-    textR(scene,plot.x+plot.width-6,plot.y+(.55f+float(frame_.settings.angle)*a/32.f)*(plot.height-1)+4,12,buf,dim);
+   constexpr unsigned rows=AnalyzerFrame::historyRows;
+   // A shallow depth leaves no room for every label: those that would touch the one before are left out.
+   float previous=-1e6f;
+   for(unsigned a=0;a<=rows;a+=rows/4){
+    std::snprintf(buf,sizeof buf,a==0?"0 s":"-%.2f s",a*rowSeconds);
+    const float base=plot.y+(.55f+float(waterfallDepth(frame_,a)))*(plot.height-1)+4;
+    if(base-previous<15.f)continue;
+    previous=base;
+    scene.rect(plot.x+plot.width-54,base-11,plot.x+plot.width-3,base+3,plotBg);
+    textR(scene,plot.x+plot.width-6,base,12,buf,dim);
    }
   }
-  if(!emitAnalyzerMode(scene,frame_,plot,gpu::kMaxCurve))return false;
-  return frame_.mode!=AnalyzerMode::Spectrum||emitCompare(scene,frame_,plot,gpu::kMaxCurve);
+  if(frame_.mode==AnalyzerMode::Spectrum&&!emitCompare(scene,frame_,plot,gpu::kMaxCurve))return false;
+  if(const auto text=matchText(frame_);!text.empty())live::textR(scene,plot.x+plot.width-10.f,plot.y+20.f,14,text.c_str(),studio::amber);
+  return true;
+ }
+ // The kernel stamps a touch with the system clock. The overlay reads it up to a frame later, when the host may have written already.
+ void noteFinger(const ov::TouchEvent& ev,HostFinger& finger)const noexcept{
+  using Event=HostFinger::Event;
+  auto at=std::chrono::steady_clock::now();
+  const auto system=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+  if(const auto age=system-std::int64_t(ev.timeUs);ev.timeUs&&age>0&&age<1000000)at-=std::chrono::microseconds(age);
+  const bool inside=ev.x>=region_.x&&ev.x<region_.x+region_.w&&ev.y>=region_.y&&ev.y<region_.y+region_.h;
+  finger.note(ev.kind==ov::TouchEvent::Down?Event::Down:ev.kind==ov::TouchEvent::Move?Event::Move:Event::Up,ev.x,ev.y,inside,at);
  }
  bool onTouch(const ov::TouchEvent& ev,ov::UiStack&,mpckit::IInstance& io,double now)override{
   SBEQ_CALLBACK("overlay view onTouch");
-  if(page_!=LivePage::EQ&&page_!=LivePage::Dynamic)return false;
   auto& queue=static_cast<AnalyzerOverlayInstance&>(io).graphEdits;
+  noteFinger(ev,static_cast<AnalyzerOverlayInstance&>(io).finger);
   if(io.nativeChoiceListOpen()){dropGesture();return false;}
+  if(ev.kind==ov::TouchEvent::Down&&ev.x<panelEdge_&&live::onMeters(page_,region_.w,int(ev.x)-region_.x))return queue.push({GraphAction::ClearMeters,0,0,0,queue.generation()});
+  if(page_!=LivePage::EQ&&page_!=LivePage::Dynamic)return false;
   if(!acceptsGraphInput(queue)||pendingStrokeCount_)return false;
   const auto generation=frame_.display.graphGeneration;
   if(ev.x>=panelEdge_){dropGesture();return false;}
@@ -211,7 +238,7 @@ public:
   if(!b.present||b.frequency<=0||!geo.inside(x,y))return false;
   const auto yy=geo.markerY(b.markerDb);
   if(!b.hasQ(page_==LivePage::Dynamic))return false;
-  if(std::hypot(x-geo.markerX(b.frequency),y-yy)>16&&std::hypot(x-geo.qX(b.frequency),y-yy)>12)return false;
+  if(std::hypot(x-geo.markerX(b.frequency),y-yy)>LiveGraphTouch::bandRadius&&std::hypot(x-geo.qX(b.frequency),y-yy)>LiveGraphTouch::handleRadius)return false;
   return queue.push({GraphAction::Q,slot,std::pow(2.,std::clamp(notches,-32,32)/8.),0,frame_.display.graphGeneration,b.id});
  }
  bool fingerDown()const noexcept override{return touch_.fingerDown();}
@@ -241,13 +268,13 @@ public:
 class AnalyzerPages final:public mpckit::IPageSet {
  // Absolute screen coordinates: tab-local y + 110.
  const mpckit::PageDef pages_[6]={
-  {"eq-main","EQ",101,1,{20,164,1240,310},true,{{{24,168,6,6},0x18b451,studio::canvasRgb},{{1246,168,6,6},0xf08323,studio::canvasRgb}},{36,168,6,6}},
-  {"eq-dynamic","DYNAMIC",102,1,{20,164,1240,310},true,{{{24,168,6,6},0x37b451,studio::canvasRgb},{{1246,168,6,6},0xf0a323,studio::canvasRgb}},{36,168,6,6}},
-  {"eq-analyzer","ANALYZER",100,1,{20,490,1240,226},true,{{{24,494,6,6},0x29b75e,studio::canvasRgb},{{1246,494,6,6},0xe86a29,studio::canvasRgb}},{36,494,6,6}},
-  {"eq-stereo","STEREO",103,1,{20,164,1240,340},true,{{{24,168,6,6},0x57b451,studio::canvasRgb},{{1246,168,6,6},0xf0c323,studio::canvasRgb}},{36,168,6,6}},
-  {"eq-output","OUTPUT",104,1,{20,164,1240,340},true,{{{24,168,6,6},0x77b451,studio::canvasRgb},{{1246,168,6,6},0xf0e323,studio::canvasRgb}},{36,168,6,6}},
+  {"eq-main","EQ",101,1,{12,174,1256,328},true,{{{16,178,6,6},0x18b451,studio::canvasRgb},{{1254,178,6,6},0xf08323,studio::canvasRgb}},{28,178,6,6}},
+  {"eq-dynamic","DYNAMIC",102,1,{12,174,1256,328},true,{{{16,178,6,6},0x37b451,studio::canvasRgb},{{1254,178,6,6},0xf0a323,studio::canvasRgb}},{28,178,6,6}},
+  {"eq-analyzer","ANALYZER",100,1,{12,174,1256,380},true,{{{16,178,6,6},0x29b75e,studio::canvasRgb},{{1254,178,6,6},0xe86a29,studio::canvasRgb}},{28,178,6,6}},
+  {"eq-stereo","STEREO",103,1,{12,174,1256,380},true,{{{16,178,6,6},0x57b451,studio::canvasRgb},{{1254,178,6,6},0xf0c323,studio::canvasRgb}},{28,178,6,6}},
+  {"eq-output","OUTPUT",104,1,{12,174,1256,380},true,{{{16,178,6,6},0x77b451,studio::canvasRgb},{{1254,178,6,6},0xf0e323,studio::canvasRgb}},{28,178,6,6}},
   // Fullscreen graph (toolbar Fullscreen): the same EQ tab, its own markers (the skin shows them while view_fullscreen is on and hides the eq-main markers); the region grows over the panels
-  {"eq-full","EQ FULL",105,1,{20,164,1240,570},true,{{{24,168,6,6},0x97b451,studio::canvasRgb},{{1246,168,6,6},0xf06323,studio::canvasRgb}},{36,168,6,6}}
+  {"eq-full","EQ FULL",105,1,{12,174,1256,552},true,{{{16,178,6,6},0x97b451,studio::canvasRgb},{{1254,178,6,6},0xf06323,studio::canvasRgb}},{28,178,6,6}}
  };
  const mpckit::InstanceColours colours_{};
 public:

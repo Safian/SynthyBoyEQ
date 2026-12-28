@@ -18,7 +18,7 @@ The inspected SynthyBoy source files carry AGPL-3.0-or-later notices. The option
 
 ## Original audit boundary
 
-This historical audit predates the SDK and MpcKit pins. See the [current capability table](README.md) for what has since been verified.
+This historical audit predates the SDK and MpcKit pins. See the current capability table for what has since been verified.
 
 ## 0.2.0 adapter checkpoint
 

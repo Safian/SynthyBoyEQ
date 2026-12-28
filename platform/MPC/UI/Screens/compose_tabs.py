@@ -44,8 +44,7 @@ def compose_tabs(fragments):
     pages["OUTPUT"]=layout("OutputPage",fragments,[
         [("Input","bipolar","OutputProcessing","inputGainDb"),
          ("Output","bipolar","OutputProcessing","outputGainDb"),
-         ("Gain scale","dial","ParametricEQ","gainScale"),
-         ("Balance","bipolar","StereoBalance","balance")],
+         ("Gain scale","dial","ParametricEQ","gainScale")],
         [("Bypass","toggle","OutputProcessing","bypass"),
          ("Auto gain","toggle","AutoGain","enabled")]],
         [])

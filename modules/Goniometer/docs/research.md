@@ -1,3 +1,3 @@
-# Sampling decision
+# Orientation
 
-The [stereo convention](../../StereoProcessing/docs/references.md) fixes positive Side for a positive left-only input. Mono inputs are vertical, opposite inputs horizontal. Sampling uniformly retains endpoint timing. A peak selector could preserve an isolated spike between sampled points, but changes their time grid. This display is not a peak meter. Clamping in the sampler would prevent reconstructing over-range inputs, so only the display should clamp coordinates.
+A stereo scope is an X-Y scope turned by 45 degrees, so that left lies to the upper left and right to the upper right ([Sound On Sound](https://www.soundonsound.com/sound-advice/what-why-how-stereo-audio-metering), [FFmpeg avectorscope](https://raw.githubusercontent.com/FFmpeg/FFmpeg/master/libavfilter/avf_avectorscope.c)). Side is L − R here, so the horizontal coordinate has the opposite sign. Clamping belongs to the display: a point keeps values above full scale.

@@ -71,6 +71,7 @@ class TestPackage(unittest.TestCase):
                     self.assertEqual(z.read(folder + path), header(arch))
                     self.assertEqual(z.getinfo(folder + path).external_attr >> 16 & 0o777, 0o755)
             self.assertEqual(z.namelist().count(folder + "Plugin Skins/TUI.json"), 1)
+            self.assertEqual(z.read(folder + "LICENSE"), (package.ROOT / "LICENSE").read_bytes())
 
     def test_archive_ignores_staging_times(self):
         def stage_at(timestamp):
@@ -185,7 +186,8 @@ class TestPackage(unittest.TestCase):
             self.assertIn("release build", install_txt)
             self.assertNotIn("hardware validation build", install_txt)
             version_xml = z.read("SynthyBoy - VST - SynthyBoyEQ/version.xml").decode()
-            self.assertIn(f"<uiversion>{version}.0</uiversion>", version_xml)
+            self.assertIn(f"<version>{version}.0</version>", version_xml)
+            self.assertIn("<uiversion>0.1.0.0</uiversion>", version_xml)
 
 
 if __name__ == "__main__":

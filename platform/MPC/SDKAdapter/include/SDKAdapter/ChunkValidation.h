@@ -29,8 +29,8 @@ inline bool validSdkChunk(const void* ptr,std::size_t size,Visit visit) {
   return std::isfinite(value);
  };
  std::uint32_t version=0,count=0;
- if(!word(version)||!word(count)||(version!=1&&version!=2))return false;
- const auto valueBytes=version==1?4u:8u;
+ if(!word(version)||!word(count)||version!=2)return false;
+ constexpr auto valueBytes=8u; // plain and normalized value
  if(count>remaining/(1+valueBytes))return false;
  for(std::uint32_t i=0;i<count;++i){
   if(!remaining)return false;
@@ -39,11 +39,9 @@ inline bool validSdkChunk(const void* ptr,std::size_t size,Visit visit) {
   const std::string_view id(reinterpret_cast<const char*>(cursor),idLength);
   cursor+=idLength;remaining-=idLength;
   const auto* values=cursor;
-  if(!finiteFloat()||(version==2&&!finiteFloat()))return false;
+  if(!finiteFloat()||!finiteFloat())return false;
   visit(id,values,valueBytes);
  }
- // Version 1 also exists without an extra-state size trailer.
- if(!remaining)return version==1;
  std::uint32_t extraSize=0;
  return word(extraSize)&&extraSize==remaining;
 }

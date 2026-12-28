@@ -124,6 +124,7 @@ def main(argv=None):
                 (vst / target).chmod(0o755)
             manifest[ARCHS[arch][2]] = f"VST/{plugin}"
 
+        shutil.copyfile(ROOT / "LICENSE", folder / "LICENSE")
         skins = folder / "Plugin Skins"
         subprocess.run([sys.executable, "-B", str(args.kit / "util/skine_editor/skin_layout.py"),
                         "compile", str(ROOT / "skin"), str(skins), "--format", "modular"], check=True)
@@ -132,7 +133,8 @@ def main(argv=None):
                 raise RuntimeError(f"Missing compiled skin file: {name}")
         json.loads((skins / "TUI.json").read_text(), object_hook=check_component)
         (folder / "plugin.json").write_text(json.dumps(manifest, indent=2) + "\n")
-        uiversion = f"{version}.0" if args.release else "0.1.0.0"
+        # The version of the MPC's scripted UI, not of the plugin. The host does not load a plugin with a higher one.
+        uiversion = "0.1.0.0"
         (folder / "version.xml").write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<plugincontent>\n    <version>{version}.0</version>\n    <uiversion>{uiversion}</uiversion>\n</plugincontent>\n')
         check = subprocess.run([sys.executable, "-B", str(args.sdk / "tools/validate.py"), str(folder),
                                 "--params", str(args.params)], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

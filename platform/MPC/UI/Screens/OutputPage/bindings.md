@@ -1,13 +1,13 @@
 # UI bindings (proposed)
 
-Each row references the canonical parameter owner. Exact host IDs, defaults, ranges and Q-Link assignment are unresolved; action parameters are provisional IDs.
+Each row references the canonical parameter owner. Host IDs: [params.lock](../../../SDKAdapter/params.lock); Q-Links: [manual](../../../../../usermanual.md#q-link-knobs).
 
 | Control / contract key | Owner | Contract |
 |---|---|---|
 | `inputGainDb` | [OutputProcessing](../../../../../modules/OutputProcessing/README.md) | [parameters](../../../../../modules/OutputProcessing/parameters.json) |
 | `outputGainDb` | [OutputProcessing](../../../../../modules/OutputProcessing/README.md) | [parameters](../../../../../modules/OutputProcessing/parameters.json) |
 | `gainScale` | [ParametricEQ](../../../../../modules/ParametricEQ/README.md) | [parameters](../../../../../modules/ParametricEQ/parameters.json) |
-| `balance` | [StereoBalance](../../../../../modules/StereoBalance/README.md) | [parameters](../../../../../modules/StereoBalance/parameters.json) |
+
 | `polarity` | [OutputProcessing](../../../../../modules/OutputProcessing/README.md) | [parameters](../../../../../modules/OutputProcessing/parameters.json) |
 | `bypass` | [OutputProcessing](../../../../../modules/OutputProcessing/README.md) | [parameters](../../../../../modules/OutputProcessing/parameters.json) |
 | `mode` | [AutoGain](../../../../../modules/AutoGain/README.md) | [parameters](../../../../../modules/AutoGain/parameters.json) |

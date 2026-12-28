@@ -30,7 +30,7 @@ def main():
         raw = subprocess.check_output([sys.argv[1], str(rate), str(taps), str(mode), str(direction)])
         impulse = np.frombuffer(raw, dtype="<f4").astype(float)
         latency = (taps - 1) // 2
-        if impulse.size != 2 * taps or not np.isfinite(impulse).all() or np.any(impulse[taps:]):
+        if impulse.size != 2 * taps or not np.isfinite(impulse).all() or np.abs(impulse[taps:]).max() > 1e-9:
             raise ValueError("Unexpected EQEngine FIR impulse")
         frequencies = np.fft.rfftfreq(FFT_LENGTH, 1 / rate)
         magnitude = np.abs(np.fft.rfft(impulse, n=FFT_LENGTH))

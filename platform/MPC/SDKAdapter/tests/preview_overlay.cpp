@@ -72,10 +72,15 @@ struct Fixture {
   }
   f.settings.range=72;
   f.rtaCount=31;for(unsigned i=0;i<f.rtaCount;++i)f.rta[i]=float(-18-1.1*i+noise()*8);
-  for(unsigned i=0;i<f.left.size();++i){const double t=i/127.;f.left[i]=float(.7*std::sin(t*40)+.15*noise());f.right[i]=float(.55*std::sin(t*40+.4)+.15*noise());}
-  f.historyCount=32;for(unsigned r=0;r<32;++r)for(unsigned i=0;i<64;++i)f.history[r][i]=float(-20-i*.6-r*.4+noise()*14);
+  f.scopeCount=f.scopePoints;f.scopePeak=.35f;
+  for(unsigned i=0;i<f.scopePoints;++i){const double t=i*.0371;f.scope[i]=dsp::goniometerPoint(float(.3*std::sin(t*7)+.1*std::sin(t*31)+.12*noise()),float(.24*std::sin(t*7+.4)+.1*std::sin(t*31)+.12*noise()));}
+  f.waveCount=f.waveColumns;
+  for(unsigned i=0;i<f.waveColumns;++i){const float e=float(.75*std::exp(-double(i%86)/30.)+.06),n=float(.1*noise());f.wave[i]={-e+n,e+n,-.8f*e-n,.8f*e-n};}
+  for(unsigned i=0;i<f.widthPoints;++i)f.width[i]=float(35+20*std::sin(i*.09)+noise()*12);
+  f.historyCount=f.historyRows;for(unsigned age=0;age<f.historyRows;++age)for(unsigned i=0;i<f.historyBands;++i)f.history[age][i]=float(-20-i*.6-(age%43)*.6+noise()*8);
+  for(unsigned k=0;k<f.waterfallCount();++k)for(unsigned i=0;i<f.historyBands;++i)f.waterfall[k][i]=float(f.history[k*f.waterfallStep][i]-f.settings.decay*f.settings.historyRowSeconds(f.fs)*k*f.waterfallStep);
   f.display.read(telemetry,cfg,slot);
-  f.display.peaks={.62f,.64f,.58f,.6f};f.display.rms={.3f,.31f,.27f,.28f};
+  f.display.peaks={.62f,.64f,.58f,.6f};f.display.rms={.3f,.31f,.27f,.28f};f.display.held={.72f,.75f,.9f,.94f};f.display.maximum={.8f,.82f,1.02f,1.05f};f.display.clip={false,false,false,true};f.display.limiterMaxDb=-4.2;
   f.display.correlation=.86;f.display.sideFraction=.28;f.display.stereoValid=f.display.meterValid=true;
   return f;
  }
@@ -98,6 +103,7 @@ int main(int argc,char** argv){
  AnalyzerPages pages;std::string why;
  if(!mpckit::validatePages(pages,why)){std::fprintf(stderr,"validatePages failed: %s\n",why.c_str());return 1;}
  Fixture fx;AnalyzerFactory factory;AnalyzerOverlayInstance instance;
+ auto covered=fx;covered.cfg.bands[0]->cutSlope=18;{auto& b=covered.cfg.bands[19].emplace();b.type=dsp::FilterType::LowCut;b.frequency=100;b.cutSlope=48;b.id=20;}
  struct Spec{int page;std::size_t slot;AnalyzerMode mode;const char* suffix;unsigned minTexts,minRects,minCurves;int variant=0;};   // variant: see viewFor / tweak
  const Spec specs[]={
   {0,3,AnalyzerMode::Spectrum,"",25,60,10},{1,7,AnalyzerMode::Spectrum,"",25,60,10},
@@ -105,7 +111,8 @@ int main(int argc,char** argv){
   {2,0,AnalyzerMode::Waterfall,"-waterfall",15,10,0},{2,0,AnalyzerMode::Goniometer,"-goniometer",5,10,0},{2,0,AnalyzerMode::StereoFrequency,"-stereo-frequency",15,10,2},
   {2,0,AnalyzerMode::Waveform,"-waveform",3,10,0},
   {0,3,AnalyzerMode::Spectrum,"-zoom-keys",14,100,10,1},{0,3,AnalyzerMode::Spectrum,"-multi",25,60,10,2},{5,3,AnalyzerMode::Spectrum,"",25,100,10,3},
-  {1,1,AnalyzerMode::Spectrum,"-spectral",25,60,10,4},{2,0,AnalyzerMode::Spectrum,"-compare-reference",15,10,2,5},{2,0,AnalyzerMode::Spectrum,"-compare-difference",15,10,2,6},
+  {0,3,AnalyzerMode::Spectrum,"-sketch",25,60,10,8},{0,3,AnalyzerMode::Spectrum,"-menu",25,60,10,9},{0,0,AnalyzerMode::Spectrum,"-covered",25,60,10,10},
+  {1,1,AnalyzerMode::Spectrum,"-spectral",25,60,10,4},{1,7,AnalyzerMode::Spectrum,"-boost",25,60,10,7},{2,0,AnalyzerMode::Spectrum,"-compare-reference",15,10,2,5},{2,0,AnalyzerMode::Spectrum,"-compare-difference",15,10,2,6},
   {3,3,AnalyzerMode::Spectrum,"",25,40,1},{4,3,AnalyzerMode::Spectrum,"",25,100,1}};
  int failures=0;
  uint32_t baseHash[2]={0,0};   // pictures of eq-main and eq-dynamic without a variant, the variants must differ from them
@@ -115,13 +122,19 @@ int main(int argc,char** argv){
   if(variant==1){v.rangeDb=6;v.zoom=3;v.pan=.35;v.keys=true;v.piano=true;}
   if(variant==2){v.multi=true;v.selected=(1u<<0)|(1u<<3)|(1u<<7);}
   if(variant==3){v.fullscreen=true;v.keys=true;}
+  if(variant==8){v.sketch=true;v.freeBands=17;}
   return v;
  };
  for(const auto& s:specs){
   const auto& def=pages.page(s.page);
   auto view=factory.make(def);
-  auto frame=fx.frame(s.slot,s.mode,viewFor(s.variant));
-  if(s.variant==4){frame.display.spectralOn=true;frame.display.spectralThresholdDb=-30;frame.display.spectralRangeDb=-12;}
+  auto frame=(s.variant==10?covered:fx).frame(s.slot,s.mode,viewFor(s.variant));
+  if(s.variant==4){frame.display.spectralOn=true;frame.display.spectralThresholdDb=-30;frame.display.spectralRangeDb=-12;frame.display.spectralTilt=3;}
+  if(s.variant==9)frame.display.graphGeneration=instance.graphEdits.generation();
+  if(s.variant==7){frame.display.spectralOn=frame.display.spectralAdaptive=true;frame.display.bands[7].rangeDb=12;frame.display.dynamicGainDb=3.4;}
+  if(s.variant==5){frame.matchStatus=MatchStatus::CapturingReference;frame.matchReferenceFrames=140;}
+  if(s.variant==6)frame.matchStatus=MatchStatus::Ready;
+  if(s.variant==4){frame.display.spectralLowHz=200;frame.display.spectralHighHz=8000;frame.display.spectralDelta=true;}
   if(s.variant==5||s.variant==6){
    frame.settings.compare=unsigned(s.variant-4);frame.cmpCount=64;
    for(unsigned i=0;i<64;++i){frame.cmpFreq[i]=float(20*std::pow(1000.,i/63.));frame.cmpSource[i]=float(-40-8*std::log2(frame.cmpFreq[i]/100)*.5);frame.cmpReference[i]=frame.cmpSource[i]+float(5*std::sin(i*.4));}
@@ -129,6 +142,13 @@ int main(int argc,char** argv){
   ov::ViewInput in;in.live=&frame;in.instance=&instance;in.io=&instance;
   view->update(in);
   const int w=def.region.w,h=def.region.h;
+  if(s.variant==9){   // a held band opens its menu
+   const EQGraphGeometry geo(w,h,frame.display,false);const auto& b=frame.display.bands[s.slot];ov::UiStack ui;
+   const int x=def.region.x+int(geo.markerX(b.frequency)),y=def.region.y+int(geo.markerY(b.markerDb));
+   view->onTouch({ov::TouchEvent::Down,x,y,1000000},ui,instance,1000);
+   view->onTouch({ov::TouchEvent::Up,x,y,1700000},ui,instance,1700);
+   view->update(in);
+  }
   auto data=std::make_unique<gpu::SceneData>();gpu::SceneBuilder scene(*data);
   const bool ok=view->describe(scene,s.page,w,h)&&!scene.overflow;
   const auto c=count(*data);

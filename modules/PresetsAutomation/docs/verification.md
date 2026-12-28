@@ -4,15 +4,15 @@
 
 Static band text roundtrip preserves slot and floating values; reject malformed payload, duplicate slot, unknown schema version and out-of-range stored fields; undo/redo, A/B save and recall, redo invalidation; reject incompatible history sample rate and unsaved A/B.
 
-[Executable test](../tests/test.cpp) · [Executed host evidence](../../../docs/engineering/host-validation.md).
+[Executable test](../tests/test.cpp) · Executed host evidence.
 
 ## Production acceptance
 
 See remaining tasks, [benchmark plan](benchmarks.md) and [global verification policy](../../../docs/engineering/verification.md). The targeted tests do not establish production accuracy, target performance or real-time deadlines.
 
-Version 2 roundtrip covers fractional slope and Brickwall, and the legacy decoder rejects noninteger version-1 cut slopes.
+The roundtrip covers fractional slope and Brickwall. Every other version number is refused.
 
-The standalone Release test passed on macOS arm64. Reverse-order v1 and v2 fixtures each repeat 32 imports, A/B recalls and undo/redo cycles against manually specified canonical v3 output. At the plugin boundary [MPCBandBinding](../../../platform/MPC/SDKAdapter/tests/test.cpp) exercises 101 normalized steps per continuous field, discrete steps and rejected values. [Automation21](../../../integration/tests/Automation21.cpp) checks event boundaries including character at sample 32, limiter at 37 and dither at 96. Those integration targets are separate from the standalone test. They exercise host-side contracts, not actual MPC event delivery.
+The standalone Release test passed on macOS arm64. A reverse-order fixture repeats 32 imports, A/B recalls and undo/redo cycles against manually specified canonical output. At the plugin boundary [MPCBandBinding](../../../platform/MPC/SDKAdapter/tests/test.cpp) exercises 101 normalized steps per continuous field, discrete steps and rejected values. [Automation21](../../../integration/tests/Automation21.cpp) checks event boundaries including character at sample 32, limiter at 37 and dither at 96. Those integration targets are separate from the standalone test. They exercise host-side contracts, not actual MPC event delivery.
 
 ## Native MPC automation timing
 
@@ -29,7 +29,36 @@ The diagnostic archive `20c04c875e083672242af6b75c41291261691ae170b613cf9411fbd3
 | MPC Key 61 | Band 1: 22. Band 6: 18. | Band 1: 21 and 21. Band 6: 18 and 16. | 1–7 host blocks |
 | MPC XL | Band 1: 73. Band 6: 65. | Band 1: 72 and 72. Band 6: 65 and 65. | 1–6 host blocks |
 
-The order and block positions relative to the first observed playing callback matched across the Key 61 replays. The XL's second replay had a uniform two-block offset relative to that reference. The log sampled the active audio state, so a missing match can reflect telemetry coalescing. The observed ranges and block comparisons establish Gain lane isolation and repeatable host delivery in this fixture. Native intra-block offsets, interpolation between writes, choice automation, project reload, and moves that reorder band identities require separate checks. Local traces and device receipts are under `build-local/numbered-automation/`.
+The order and block positions relative to the first observed playing callback matched across the Key 61 replays. The XL's second replay had a uniform two-block offset relative to that reference. The log sampled the active audio state, so a missing match can reflect telemetry coalescing. The observed ranges and block comparisons establish Gain lane isolation and repeatable host delivery in this fixture. Native intra-block offsets require separate checks. Choice automation, interpolation, project reload and band moves were checked in the [Key 61 round below](#band-edits-through-lists-graph-and-q-links-on-key-61). Local traces and device receipts are under `build-local/numbered-automation/`.
+
+### Band edits through lists, graph and Q-Links on Key 61
+
+Measured on 2026-12-26 with MPC OS 3.11.0.12 at 44.1 kHz and 128 frames, on an unused sequence with Loop Off. The traced archive `71d2ac77609d13fa5e9fe081bcd48dd8eeaa324530dfa75dedba04e0764bb42e` is the source of `f673b8b` plus the setter, notification and filter-state trace.
+
+An edit through a selected-band alias, a list or the graph changes a numbered parameter that the MPC did not write itself. The plug-in reported it with `audioMasterAutomate` alone. The control moved, and Write mode recorded nothing: two Read passes delivered no writes to the edited parameters, while a dial bound directly to its parameter recorded and replayed 37 of 37 values. With `audioMasterBeginEdit` before the first value and `audioMasterEndEdit` after the last one, the MPC records the edit. JUCE's VST2 host code treats the three messages the same way: [Automate reports a value, BeginEdit and EndEdit open and close a change gesture](https://github.com/juce-framework/JUCE/blob/master/modules/juce_audio_processors_headless/format_types/juce_VSTPluginFormatImpl.h).
+
+| Edit in Write mode | Values reported | Values written per Read pass, band 3 selected |
+| --- | --- | --- |
+| Filter type list, band 1 | 3 | 3 |
+| Graph drag, band 6 frequency and gain | 40 and 40 | 40 and 40 |
+| Q-Link 1, band 1 frequency | 36 | 36 |
+| Dynamic page of band 1: threshold drag, On, Expand | 5, 1 and 1 | 5, 1 and 1 |
+
+The host writes the first value of each lane at MMC Locate Zero and the others during playback. It skips a value that the parameter already has, so the two switches were replayed in a pass that followed switching them back by hand. All replays delivered the same ordered values. Band 3 received no writes and its active filter did not change.
+
+- The host does not interpolate. A pause of 249 blocks (0.72 s) in the graph drag replayed without any write in between. Every value came at most two blocks away from its recorded distance to the start of playback.
+- Selected-band aliases are not automation targets. The host caches "can be automated" for every parameter and leaves out those that answer no (SDK host contract, load sequence, step 4). `selected_band` and all `selected_*` parameters answer no. The host wrote 51 alias values in the Write passes and replayed none.
+- STOP left the last automated values in the active filters.
+- A separately saved project, loaded again after an application restart, replayed the same ordered values.
+- "Next slot" moved band 1 with its Dynamic settings to slot 2 and the selection followed. Undo and Redo now take the selection along as well. The lanes stay on the numbered slot: after the move they changed slot 1, not the moved band.
+- Reset of band 3 during playback changed band 3 only. An A/B recall during playback applied at once, then the running lanes continued.
+- On all five pages each Q-Link wrote the parameter of the generated map. The EQ page uses three, Dynamic, Stereo and Output use four, Analyzer none. The bank button did not change the assignment.
+
+Undo, Redo, A/B recall, state loads, EQ Match, Sketch and mirrored values keep the plain notification and are not recorded.
+
+The [ABI test](../../../platform/MPC/SDKAdapter/tests/test_choice_list_host.cpp) covers two cases without a device. A lane that writes an impossible band beside a valid Output Gain lane: only the band is taken back, the gain keeps every value and the settings readout shows Rejected. A buffer size change, after which the host prepares the effect again: parameters, reported delay and output level stay. The sample rate of the MPC is fixed at 44.1 kHz (SDK host contract).
+
+MPC XL runs the same source and gets the short check of the release rehearsal. Local traces are under `build-local/band-automation/`.
 
 For the loaded playback follow-up, pair the existing setter and applied-state trace with two internal stereo resamples after independent MMC Locate Zero commands. Use a repeatable, continuously audible input through the two EQ bands, then replay in Read with a third band selected and active drawing. Align each take on the first expected transient, compare automation change timing, and count unexpected silent or repeated 128-frame regions. Record native playback XRUN evidence separately. SynthyBoy's m-1164 and m-1165 used this capture method and found a local 32-sample offset between takes on both models. Verify timing against the EQ trace before interpreting sample differences as a regression.
 

@@ -1,7 +1,10 @@
 #pragma once
-#include <LowShelfFilter/LowShelfFilter.h>
 #include <HighShelfFilter/HighShelfFilter.h>
-#include <array>
 namespace synthyboy::dsp {
-inline std::optional<std::array<BiquadCoefficients,2>> tiltShelf(double fs,double f,double q,double g) noexcept {auto l=lowShelf(fs,f,q,-g*.5),h=highShelf(fs,f,q,g*.5);if(!l||!h||!std::isfinite(g))return {};return std::array<BiquadCoefficients,2>{*l,*h};}
+// One high shelf lowered by half its gain: -g/2 below, +g/2 above and 0 dB at the corner. A resonance counts once.
+inline std::optional<BiquadCoefficients> tiltShelf(double fs,double f,double q,double g) noexcept {
+ auto c=highShelf(fs,f,q,g);if(!c)return {};
+ const double level=std::pow(10.0,-g/40);c->b0*=level;c->b1*=level;c->b2*=level;
+ return c->valid()?c:std::nullopt;
+}
 }

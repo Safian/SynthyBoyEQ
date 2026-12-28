@@ -5,11 +5,6 @@
   "status": "scalar host baseline implemented; production scope incomplete",
   "dependencies": [
     {
-      "name": "LowShelfFilter",
-      "contract": "../LowShelfFilter/README.md",
-      "version": "0.1.0"
-    },
-    {
       "name": "HighShelfFilter",
       "contract": "../HighShelfFilter/README.md",
       "version": "0.1.0"

@@ -1,5 +1,3 @@
-# LevelMeter — research and alternatives
+# Choice of the ballistics
 
-Initial investigation: Verify known tones, silence, hold and block-size independence.
-
-No comparative experiments performed. Record primary sources, equations, licensing, constraints, candidate versions and reasons for rejection. Prefer reuse, improve, or invent based on evidence. [References](references.md)
+Digital peak meters have no exact standard. The usual display falls by roughly 12 to 20 dB per second, holds the maximum and keeps the clip lamp on until it is reset ([Ardour](https://manual.ardour.org/meters), [Pro-L](https://www.fabfilter.com/help/pro-l/using/metering)). 15 dB per second lies in the middle. RMS bars average over some hundred milliseconds. 0.3 s keeps a 50 Hz tone steady within 0.2 dB.

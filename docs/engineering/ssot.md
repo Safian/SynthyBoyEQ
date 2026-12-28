@@ -4,6 +4,6 @@ Every authoritative fact has one owner. Module feature.md owns semantics; module
 
 ## Enforcement
 
-Exact duplicate audit fails CI on byte-identical tracked implementation files and reports repeated documentation, assets and configuration. Local parameter contracts remain independent. This is not a semantic clone detector. [VERSION](../../VERSION) owns the build version; static band registration and Q-Link metadata are defined in [BandFields.def](../../plugin/ParameterRegistry/include/ParameterRegistry/BandFields.def).
+Exact duplicate audit fails CI on byte-identical tracked implementation files and reports repeated documentation, assets and configuration. Local parameter contracts remain independent. This is not a semantic clone detector. [VERSION](../../VERSION) owns the build version; static band registration is defined in [BandFields.def](../../plugin/ParameterRegistry/include/ParameterRegistry/BandFields.def), the Q-Link banks in the [skin generator](../../tools/generate-eq-skin.py).
 
 CI also reports normalized C/C++ and Python token clones for review; this is advisory and does not establish semantic equivalence.

@@ -4,6 +4,6 @@
 
 ## Independent section checks
 
-Apple Clang 21, C++17, -O3 on arm64 macOS. Rates of 44.1, 48, 96 and 192 kHz include stress points outside the UI range. The analog reference uses x = tan(ω/2)/tan(ω₀/2), where ω₀ is the digital center or corner angle. Centers span 10, 100, 1000 Hz and 0.49 times the rate at Q 0.1, 0.707, 2 and 20. At warped frequency ratios x of 0.01, 0.1, 0.5, 1, 2, 10 and 100 the analog magnitude 1/hypot(1, Q(x − 1/x)) predicted the response within 3.81e-10 absolute (limit 1e-7). Both endpoint gains stayed below 1e-12.
+Host, C++17. Rates of 44.1, 48, 96 and 192 kHz. The reference is the analog prototype in real frequency, between 20 Hz and 20 kHz at 44.1 kHz and the same share of the higher rates. Frequencies from 10 Hz to 0.499 of the sample rate and Q 0.1 to 20: 0 dB at the centre, no higher level beside it and zero at 0 Hz. Above −40 dB the distance from the analog band pass is limited to 1.5 dB. A 500 Hz filter at 48 kHz with Q 0.3, 1 and 8 must follow it within 0.02 dB up to 2 kHz, so a wrong Q or gain shows. The [accuracy report](../../../tools/eq-accuracy.sh) prints the values and has its own copy of the prototypes.
 
 See [section cost and realization comparison](benchmarks.md). These checks cover static section math and host execution only. Target timing, modulation and full signal-chain behavior require separate integration evidence.

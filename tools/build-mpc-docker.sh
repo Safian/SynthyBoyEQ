@@ -1,25 +1,24 @@
 #!/bin/bash
-# usage: tools/build-mpc-docker.sh ARCH SDK_DIR MPCKIT_DIR OUT_DIR DIST_DIR PARAMS_JSON
-# Cross-build and package test binaries. ARCH: both (XL and Key 61 in a single archive), arm64 or arm32.
+# usage: tools/build-mpc-docker.sh ARCH SDK_DIR MPCKIT_DIR OUT_DIR DIST_DIR [--release]
+# Cross-build and package test binaries; --release leaves out the test marks (see tools/release-mpc.sh). ARCH: both (XL and Key 61 in a single archive), arm64 or arm32.
 # "both" builds into OUT_DIR/arm64 and OUT_DIR/arm32. Single-arch builds use OUT_DIR as before.
-# SDK_DIR and MPCKIT_DIR come from tools/fetch-mpc-dependencies.py. PARAMS_JSON is the host-sim dump.
+# SDK_DIR and MPCKIT_DIR come from tools/fetch-mpc-dependencies.py. The parameter table that the package is checked against is read
+# from a native build of the same source in every run and never stored: a stored one goes out of date.
 # Heavy: run through the buildslot gate. No device is touched.
 set -euo pipefail
-case "${1:-}" in -h|--help|"") sed -n '2,6p' "$0"; exit 0 ;; esac
-[ $# -eq 6 ] || { sed -n '2,6p' "$0" >&2; exit 2; }
+case "${1:-}" in -h|--help|"") sed -n '2,7p' "$0"; exit 0 ;; esac
+[ $# -eq 5 ] || [[ $# -eq 6 && $6 == --release ]] || { sed -n '2,7p' "$0" >&2; exit 2; }
 arch=$1
 case "$arch" in arm64|arm32|both) ;; *) echo "ARCH must be both, arm64 or arm32" >&2; exit 2 ;; esac
-[ -s "$6" ] && [ -f "$6" ] || { echo "Missing host-sim parameter dump" >&2; exit 2; }
 sdk=$(cd "$2" && pwd)
 kit=$(cd "$3" && pwd)
 mkdir -p "$4" "$5"
 out=$(cd "$4" && pwd)
 dist=$(cd "$5" && pwd)
-params=$(cd "$(dirname "$6")" && pwd)/$(basename "$6")
 repo=$(cd "$(dirname "$0")/.." && pwd)
-docker run --rm -i -v "$repo:/src:ro" -v "$sdk:/deps/sdk:ro" -v "$kit:/deps/mpckit:ro" -v "$out:/out" -v "$dist:/dist" -v "$params:/params.json:ro" \
-  -e ARCH="$arch" debian:12-slim bash -seu <<'BUILD'
-compilers=()
+docker run --rm -i -v "$repo:/src:ro" -v "$sdk:/deps/sdk:ro" -v "$kit:/deps/mpckit:ro" -v "$out:/out" -v "$dist:/dist" \
+  -e ARCH="$arch" -e RELEASE="${6:-}" debian:12-slim bash -seu <<'BUILD'
+compilers=(g++)
 if [[ $ARCH != arm32 ]]; then compilers+=(g++-aarch64-linux-gnu); fi
 if [[ $ARCH != arm64 ]]; then compilers+=(g++-arm-linux-gnueabihf); fi
 apt-get update -qq
@@ -43,5 +42,10 @@ elif [[ $ARCH == arm64 ]]; then
 else
   build_mpc_target /out armv7-linux-gnueabihf
 fi
-python3 -B /src/tools/package-mpc.py "$ARCH" /out /deps/mpckit /deps/sdk /dist /params.json
+cmake -S /src -B /tmp/table -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF -DSYNTHYBOYEQ_BUILD_MPC_PLUGIN=ON \
+  -DSYNTHYBOYEQ_ENABLE_MPCKIT_OVERLAY=OFF -DSYNTHYBOYEQ_MPC_SDK_DIR=/deps/sdk >/dev/null
+cmake --build /tmp/table --target synthyboyeq_mpc --parallel 2
+g++ -std=c++17 -O1 /deps/sdk/tools/host-sim/host_sim.cpp -o /tmp/host_sim -ldl
+/tmp/host_sim /tmp/table/platform/MPC/SDKAdapter/synthyboyeq_mpc.so dump > /tmp/params.json
+python3 -B /src/tools/package-mpc.py "$ARCH" /out /deps/mpckit /deps/sdk /dist /tmp/params.json $RELEASE
 BUILD

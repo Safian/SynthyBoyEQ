@@ -12,11 +12,11 @@
 #include <atomic>
 #include <limits>
 #define CHECK(x) do {if(!(x)){std::cerr<<__LINE__<<": "<<#x<<"\n";return EXIT_FAILURE;}}while(false)
-int main(){using namespace synthyboy;plugin::EQEngine e;CHECK(e.prepare(48000));dsp::BandConfig b;b.gain=6;CHECK(e.bands().configure(0,b));std::array<float,48000> l{},r{};for(std::size_t i=0;i<l.size();++i)l[i]=r[i]=.1f*std::sin(2*dsp::pi*1000*i/48000);CHECK(e.process(l.data(),r.data(),l.size()));double peak=0;for(std::size_t i=47000;i<l.size();++i){peak=std::max(peak,std::abs(static_cast<double>(l[i])));CHECK(l[i]==r[i]);}CHECK(std::abs(peak-.1*std::pow(10.,6./20))<1e-7);plugin::OutputConfig out;out.bypass=true;CHECK(e.configureOutput(out));l[0]=.2f;r[0]=-.5f;CHECK(e.process(l.data(),r.data(),1));CHECK(l[0]==.2f&&r[0]==-.5f);CHECK(e.bands().remove(0));out.bypass=false;out.width=0;out.outputGainDb=6;CHECK(e.configureOutput(out));l[0]=1;r[0]=0;CHECK(e.process(l.data(),r.data(),1));CHECK(std::abs(l[0]-.5*std::pow(10.,6./20))<1e-7&&l[0]==r[0]);CHECK(!e.process(l.data(),l.data(),1));
+int main(){using namespace synthyboy;plugin::EQEngine e;CHECK(e.prepare(48000));dsp::BandConfig b;b.gain=6;CHECK(e.bands().configure(0,b));std::array<float,48000> l{},r{};const auto level=[&](std::size_t from,std::size_t to){double sum=0;for(auto i=from;i<to;++i)sum+=double(l[i])*l[i];return std::sqrt(2*sum/double(to-from));};for(std::size_t i=0;i<l.size();++i)l[i]=r[i]=.1f*std::sin(2*dsp::pi*1000*i/48000);CHECK(e.process(l.data(),r.data(),l.size()));double peak=0;for(std::size_t i=47040;i<l.size();++i)CHECK(l[i]==r[i]);CHECK(std::abs(level(47040,48000)-.1*std::pow(10.,6./20))<1e-7);plugin::OutputConfig out;out.bypass=true;CHECK(e.configureOutput(out));l[0]=.2f;r[0]=-.5f;CHECK(e.process(l.data(),r.data(),1));CHECK(l[0]==.2f&&r[0]==-.5f);CHECK(e.bands().remove(0));out.bypass=false;out.width=0;out.outputGainDb=6;CHECK(e.configureOutput(out));l[0]=1;r[0]=0;CHECK(e.process(l.data(),r.data(),1));CHECK(std::abs(l[0]-.5*std::pow(10.,6./20))<1e-7&&l[0]==r[0]);CHECK(!e.process(l.data(),l.data(),1));
  CHECK(e.prepare(48000));b={};b.gain=6;CHECK(e.enqueueBand(0,b));CHECK(!e.enqueueBand(24,b));b.frequency=48000;CHECK(!e.enqueueBand(0,b));
  // The first sample is nearly dry; the steady-state reaches the requested response.
  for(std::size_t i=0;i<l.size();++i)l[i]=r[i]=.1f*std::cos(2*dsp::pi*1000*i/48000);
- CHECK(e.process(l.data(),r.data(),l.size()));CHECK(std::abs(l[0]-.1)<.001);peak=0;for(std::size_t i=47000;i<l.size();++i)peak=std::max(peak,std::abs(static_cast<double>(l[i])));CHECK(std::abs(peak-.1*std::pow(10.,6./20))<1e-7);
+ CHECK(e.process(l.data(),r.data(),l.size()));CHECK(std::abs(l[0]-.1)<.001);CHECK(std::abs(level(47040,48000)-.1*std::pow(10.,6./20))<1e-7);
  plugin::EQTelemetry t;CHECK(e.pollTelemetry(t));CHECK(t.block==1&&t.acceptedCommands==1&&t.appliedBandChanges==1);CHECK(t.outputPeak>.19f);
  CHECK(e.enqueueRemove(0));out={};out.bypass=true;CHECK(e.enqueueOutput(out));for(auto& x:l)x=.2f;for(auto& x:r)x=-.3f;CHECK(e.process(l.data(),r.data(),l.size()));CHECK(l.back()==.2f&&r.back()==-.3f);
  CHECK(e.prepare(48000));for(int i=0;i<128;++i)CHECK(e.enqueueRemove(0));CHECK(!e.enqueueRemove(0));CHECK(e.process(l.data(),r.data(),256));CHECK(e.pollTelemetry(t));CHECK(t.acceptedCommands==32&&t.appliedBandChanges==1);
@@ -62,13 +62,13 @@ int main(){using namespace synthyboy;plugin::EQEngine e;CHECK(e.prepare(48000));
  CHECK(e.prepare(48000)&&e.bands().setLinearDesignOnlyStopped(true));b={};b.type=dsp::FilterType::HighCut;b.frequency=4000;b.cutSlope=15.5;CHECK(e.bands().configure(0,b));l[0]=r[0]=1;CHECK(!e.process(l.data(),r.data(),1));adv={};adv.linearPhaseTaps=513;CHECK(e.configureAdvanced(adv));CHECK(e.latency()==256);
  for(double f:{2000.,8000.}){const auto target=dsp::cutMagnitudeTarget(48000,4000,f,15.5,dsp::CutDirection::LowPass);CHECK(target&&std::abs(measure(f)-*target)<.015);}
  b.brickwall=true;CHECK(e.bands().configure(0,b)&&e.configureAdvanced(adv));CHECK(measure(2000)>.99&&measure(8000)<.01);adv.linearPhaseTaps=0;CHECK(!e.configureAdvanced(adv));
- CHECK(e.prepare(48000));b={};b.type=dsp::FilterType::HighCut;b.frequency=12000;b.cutSlope=6;CHECK(e.bands().configure(0,b));adv={};adv.naturalPhaseTaps=257;CHECK(e.configureAdvanced(adv)&&e.naturalPhase()&&e.latency()==0);CHECK(std::abs(measure(24000)-1/std::sqrt(5.))<.003);CHECK(!e.enqueueBand(0,b));
+ CHECK(e.prepare(48000));b={};b.type=dsp::FilterType::HighCut;b.frequency=12000;b.cutSlope=6;CHECK(e.bands().configure(0,b));adv={};adv.naturalPhaseTaps=255;CHECK(e.configureAdvanced(adv)&&e.naturalPhase()&&e.latency()==64);CHECK(std::abs(measure(20000)-1/std::sqrt(1+25/9.))<.003);CHECK(!e.enqueueBand(0,b));
  // Live static transaction barrier preserves FIFO order and applies bank and output together.
  CHECK(e.prepare(48000));b={};b.gain=3;CHECK(e.enqueueBand(0,b));std::array<std::optional<dsp::BandConfig>,dsp::ParametricEQ::capacity> tx{};b.gain=6;tx[0]=b;out={};out.outputGainDb=6;CHECK(e.enqueueStaticTransaction(tx,out));auto invalid=tx;invalid[0]->frequency=48000;CHECK(!e.enqueueStaticTransaction(invalid,out));plugin::OutputConfig later;CHECK(e.enqueueOutput(later));
  l.fill(.1f);r.fill(.1f);CHECK(e.process(l.data(),r.data(),64));CHECK(e.pollTelemetry(t)&&t.acceptedCommands==2&&t.appliedTransactions==0);CHECK(e.process(l.data(),r.data(),256));CHECK(e.pollTelemetry(t)&&t.appliedTransactions==0);
  for(std::size_t i=0;i<2048;++i)l[i]=r[i]=.1f*std::cos(2*dsp::pi*1000*i/48000);
  allocation_probe::start();const bool committed=e.process(l.data(),r.data(),2048);const auto txAlloc=allocation_probe::stop();CHECK(committed&&txAlloc.allocations==0&&txAlloc.deallocations==0);CHECK(e.pollTelemetry(t)&&t.acceptedCommands==2&&t.appliedTransactions==1&&t.rejectedTransactions==0);
- peak=0;for(std::size_t i=1800;i<2048;++i)peak=std::max(peak,std::abs(static_cast<double>(l[i])));CHECK(std::abs(peak-.1*std::pow(10.,.6))<1e-6);CHECK(e.process(l.data(),r.data(),256));CHECK(e.pollTelemetry(t)&&t.acceptedCommands==3);
+ CHECK(std::abs(level(1808,2048)-.1*std::pow(10.,.6))<1e-6);CHECK(e.process(l.data(),r.data(),256));CHECK(e.pollTelemetry(t)&&t.acceptedCommands==3);
  CHECK(e.prepare(48000));for(int i=0;i<4;++i)CHECK(e.enqueueStaticTransaction(tx,out));CHECK(!e.enqueueStaticTransaction(tx,out));for(int i=0;i<4;++i){l.fill(.01f);r.fill(.01f);CHECK(e.process(l.data(),r.data(),256));}CHECK(e.pollTelemetry(t)&&t.appliedTransactions==4&&t.rejectedTransactions==0);
  // Concurrent transaction producer and audio owner (one producer, one consumer).
  CHECK(e.prepare(48000));done.store(false,std::memory_order_relaxed);std::thread txProducer([&]{for(int i=0;i<256;++i){auto next=tx;next[0]->gain=(i%21)-10;while(!e.enqueueStaticTransaction(next,out))std::this_thread::yield();}done.store(true,std::memory_order_release);});
@@ -78,8 +78,8 @@ CHECK(e.prepare(48000));e.configureAnalyzerStopped(true);plugin::AnalyzerWorker 
 CHECK(e.prepare(48000));b={};b.gain=6;b.placement=dsp::Placement::Left;CHECK(e.bands().configure(0,b));CHECK(e.enqueueAudition(b));
 for(std::size_t i=0;i<4096;++i)l[i]=r[i]=static_cast<float>(.2*std::cos(2*dsp::pi*1000*i/48000));
 allocation_probe::start();const bool auditioned=e.process(l.data(),r.data(),4096);const auto auditionAlloc=allocation_probe::stop();CHECK(auditioned&&auditionAlloc.allocations==0&&auditionAlloc.deallocations==0);
-peak=0;for(std::size_t i=3072;i<4096;++i){peak=std::max(peak,std::abs(static_cast<double>(l[i])));CHECK(r[i]==0);}CHECK(std::abs(peak-.2)<1e-7);
-CHECK(e.enqueueAudition(std::nullopt));for(std::size_t i=0;i<4096;++i)l[i]=r[i]=static_cast<float>(.2*std::cos(2*dsp::pi*1000*i/48000));CHECK(e.process(l.data(),r.data(),4096));peak=0;for(std::size_t i=3072;i<4096;++i)peak=std::max(peak,std::abs(static_cast<double>(l[i])));CHECK(std::abs(peak-.2*std::pow(10.,.3))<1e-6&&std::abs(r[4080]-.2)<1e-6);
+for(std::size_t i=3072;i<4096;++i)CHECK(r[i]==0);CHECK(std::abs(level(3088,4096)-.2)<1e-7);
+CHECK(e.enqueueAudition(std::nullopt));for(std::size_t i=0;i<4096;++i)l[i]=r[i]=static_cast<float>(.2*std::cos(2*dsp::pi*1000*i/48000));CHECK(e.process(l.data(),r.data(),4096));CHECK(std::abs(level(3088,4096)-.2*std::pow(10.,.3))<1e-6&&std::abs(r[4080]-.2)<1e-6);
 // Aligned pairs compare only same-timestamp frames and reset on missing buses.
 plugin::AlignedAnalyzerPair pair(128,64,plugin::AnalyzerSource::PreLeft,plugin::AnalyzerSource::ExternalLeft,false,dsp::WindowFunction::Rectangular);plugin::AnalyzerPacket paired;paired.externalAvailable=true;for(std::size_t i=0;i<128;++i)paired.preL[i]=paired.externalL[i]=static_cast<float>(.5*std::cos(2*dsp::pi*8*i/128));std::size_t compared=0;bool matches=true;auto compare=[&](std::uint64_t end,const std::uint8_t* flags,std::size_t bins){++compared;matches=matches&&end>=128&&bins==65&&flags[8]==1&&flags[0]==0;};CHECK(pair.consume(paired,-25,3,compare)&&compared==1&&matches);paired.firstSample=128;paired.externalAvailable=false;CHECK(!pair.consume(paired,-25,3,compare)&&compared==1);paired.externalAvailable=true;paired.firstSample=256;CHECK(pair.consume(paired,-25,3,compare)&&compared==2&&matches);paired.firstSample=384;paired.externalL[127]=NAN;CHECK(!pair.consume(paired,-25,3,compare)&&compared==2);bool rejected=false;try{plugin::AlignedAnalyzerPair unsafe(128,64,plugin::AnalyzerSource::PreLeft,plugin::AnalyzerSource::PostLeft);}catch(const std::invalid_argument&){rejected=true;}CHECK(rejected);
 // Real host scheduler owns the single consumer, joins on stop and reports callback failures.
@@ -112,5 +112,32 @@ for(int i=0;i<8;++i){l.fill(.1f);r.fill(-.1f);CHECK(e.process(l.data(),r.data(),
    allocation_probe::start();const bool okb=e.process(sl.data(),sr.data(),len,se.data(),se.data());const auto al2=allocation_probe::stop();CHECK(okb&&al2.allocations==0&&al2.deallocations==0);
    for(std::size_t i=0;i<len;++i)CHECK(std::isfinite(sl[i])&&std::isfinite(sr[i]));se.fill(.5f);}
   sl.fill(.2f);sr.fill(-.2f);CHECK(e.process(sl.data(),sr.data(),len,se.data(),se.data()));for(std::size_t i=0;i<len;++i)CHECK(std::isfinite(sl[i]));
+ }
+ // Solo and Sidechain Listen switch on and off without a step while a stage behind the monitor adds latency.
+ for(bool sidechain:{false,true}){
+  CHECK(e.prepare(48000));adv={};adv.spectralFFT=2048;adv.spectral.rangeDb=0;
+  b={};b.frequency=600;b.q=2;b.gain=6;CHECK(e.bands().configure(0,b));
+  dsp::DynamicConfig dc;dc.enabled=true;dc.frequency=600;dc.rangeDb=0;CHECK(e.configureDynamic(0,dc)&&e.configureAdvanced(adv));
+  std::vector<double> out;std::size_t t=0;
+  const auto run=[&](int blocks){for(int k=0;k<blocks;++k){std::array<float,128> x{},y{};for(auto& v:x)v=static_cast<float>(.3*std::sin(2*dsp::pi*200*double(t++)/48000));y=x;if(!e.process(x.data(),y.data(),x.size()))return false;out.insert(out.end(),x.begin(),x.end());}return true;};
+  const auto curvature=[&](std::size_t from){double worst=0;for(auto i=from;i<out.size();++i)worst=std::max(worst,std::abs(out[i]-2*out[i-1]+out[i-2]));return worst;};
+  CHECK(run(200));const auto steady=curvature(out.size()-8000);
+  auto from=out.size();CHECK(sidechain?e.enqueueSidechainListen(0):e.enqueueAudition(b));CHECK(run(100));CHECK(curvature(from)<30*steady);
+  double heard=0;for(auto i=out.size()-4000;i<out.size();++i)heard=std::max(heard,std::abs(out[i]));CHECK(heard<.2);
+  from=out.size();CHECK(sidechain?e.enqueueSidechainListen(std::nullopt):e.enqueueAudition(std::nullopt));CHECK(run(100));CHECK(curvature(from)<30*steady);
+ }
+
+ // The engine hands each dynamic stage the gain its static band has after Gain Scale: a full Range of the opposite gain is flat.
+ {
+  CHECK(e.prepare(48000)&&e.configureGainScaleStopped(50));
+  std::array<std::optional<dsp::BandConfig>,dsp::ParametricEQ::capacity> bands{};std::array<std::optional<dsp::DynamicConfig>,dsp::ParametricEQ::capacity> dynamics{};
+  bands[0]=dsp::BandConfig{};bands[0]->gain=12;bands[0]->q=1;
+  dynamics[0]=dsp::DynamicConfig{};dynamics[0]->enabled=true;dynamics[0]->trigger=dsp::TriggerMode::Free;dynamics[0]->q=1;dynamics[0]->rangeDb=-6;dynamics[0]->thresholdDb=-80;dynamics[0]->ratio=100;dynamics[0]->kneeDb=0;dynamics[0]->attackMs=0;dynamics[0]->releaseMs=5000;
+  CHECK(e.enqueueLiveTransaction(bands,plugin::OutputConfig{},&dynamics));
+  std::array<float,9600> a{},b{};for(std::size_t n=0;n<a.size();++n)a[n]=b[n]=.1f*static_cast<float>(std::sin(2*dsp::pi*1600*n/48000));const auto in=a;
+  CHECK(e.process(a.data(),b.data(),a.size()));
+  for(std::size_t n=4800;n<a.size();++n)CHECK(std::abs(a[n]-in[n])<1e-4f);
+  // A type without a dynamic form keeps its stored switch and runs without the dynamic stage.
+  bands[0]->type=dynamics[0]->type=dsp::FilterType::Notch;CHECK(e.enqueueLiveTransaction(bands,plugin::OutputConfig{},&dynamics)&&e.process(a.data(),b.data(),a.size()));
  }
  return EXIT_SUCCESS;}

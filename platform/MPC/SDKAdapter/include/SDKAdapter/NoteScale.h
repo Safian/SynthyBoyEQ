@@ -1,5 +1,5 @@
 #pragma once
-// Musical scales for the EQ graph (agent recommendation; interval tables are the standard 12-tone scale definitions):
+// Musical scales for the EQ graph (interval tables are the standard 12-tone scale definitions):
 // the notes of the chosen scale are highlighted on the frequency axis, and a band dragged with piano snap on lands on one of them.
 // A scale is a 12-bit mask of pitch classes (bit 0 = C), already rotated to its root; 0 means no scale (every semitone).
 #include <Interaction/Interaction.h>

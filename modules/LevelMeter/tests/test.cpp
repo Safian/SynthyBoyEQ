@@ -52,5 +52,27 @@ int main(int argc,char** argv){
    CHECK(peak==.5&&std::abs(std::sqrt(energy/signal.size())-.5/std::sqrt(2.))<1e-8);
   }
  }
+ // Ballistics: a steady 50 Hz average, one over that stays, a held peak, then 15 dB per second.
+ for(unsigned block:{32u,128u,1024u}){
+  constexpr double fs=44100;
+  LevelMeter meter;std::vector<float> signal(block);double low=9,high=0,t=0;
+  const auto run=[&](double seconds,double amplitude,bool watch){
+   for(double end=t+seconds;t<end;t+=block/fs){
+    for(unsigned i=0;i<block;++i)signal[i]=float(amplitude*std::sin(2*std::acos(-1.)*50*(t+i/fs)));
+    meter.push(signal.data(),block,fs);if(watch){low=std::min(low,meter.rms());high=std::max(high,meter.rms());}
+   }
+  };
+  const auto db=[](double a){return 20*std::log10(a);};
+  run(2,.5,false);run(1,.5,true);
+  CHECK(std::abs(db(low)-db(.5/std::sqrt(2.)))<.2&&std::abs(db(high)-db(.5/std::sqrt(2.)))<.2);
+  CHECK(std::abs(meter.peak()-.5)<.02&&!meter.clipped());
+  float over[]={1.f};meter.push(over,1,fs);
+  run(1,0,false);
+  CHECK(meter.clipped()&&meter.maximum()==1&&std::abs(meter.held()-1)<1e-9&&std::abs(db(meter.peak())+15)<.6);
+  run(1.5,0,false);
+  CHECK(std::abs(db(meter.held())+15)<.8);
+  meter.clearMaximum();
+  CHECK(!meter.clipped()&&meter.maximum()==0&&meter.held()==0);
+ }
  return EXIT_SUCCESS;
 }

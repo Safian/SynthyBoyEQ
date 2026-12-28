@@ -13,7 +13,7 @@ class AnalyzerMailbox {
  unsigned write_=2, read_=0;
  static_assert(std::atomic<unsigned>::is_always_lock_free);
 public:
- // Producer: fill the working slot in place, then commit(). No temporary frame (364 KB) is ever built on a stack.
+ // Producer: fill the working slot in place, then commit(). No temporary frame (420 KB) is ever built on a stack.
  AnalyzerFrame& beginWrite() noexcept {return frames_[write_];}
  void commit() noexcept {write_=middle_.exchange(write_|dirty,std::memory_order_acq_rel)&indexMask;}
  void publish(const AnalyzerFrame& frame) noexcept {

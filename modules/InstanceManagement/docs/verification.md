@@ -4,7 +4,7 @@
 
 Unique registry IDs, explicit open/close, stale publish rejection, sequence monotonicity, same-grid dB difference, capacity limit and nonfinite rejection.
 
-[Executable test](../tests/test.cpp) · [Executed host evidence](../../../docs/engineering/host-validation.md).
+[Executable test](../tests/test.cpp) · Executed host evidence.
 
 ## Production acceptance
 

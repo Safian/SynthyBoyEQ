@@ -2,12 +2,12 @@
   "name": "DynamicEQ",
   "version": "0.1.3",
   "maturity": 3,
-  "status": "host prepared live transitions and filtered detector monitoring",
+  "status": "the Range moves the gain of the band's own filter; prepared live transitions and filtered detector monitoring",
   "dependencies": [
     {
       "name": "ParametricEQ",
       "contract": "../ParametricEQ/README.md",
-      "version": "0.1.3"
+      "version": "0.1.4"
     },
     {
       "name": "DynamicsGainComputer",
@@ -30,23 +30,23 @@
       "version": "0.1.0"
     },
     {
-      "name": "BandPassFilter",
-      "contract": "../BandPassFilter/README.md",
+      "name": "BellFilter",
+      "contract": "../BellFilter/README.md",
       "version": "0.1.0"
     },
     {
-      "name": "ParameterSmoother",
-      "contract": "../ParameterSmoother/README.md",
+      "name": "LowShelfFilter",
+      "contract": "../LowShelfFilter/README.md",
       "version": "0.1.0"
     },
     {
-      "name": "LowCutFilter",
-      "contract": "../LowCutFilter/README.md",
+      "name": "HighShelfFilter",
+      "contract": "../HighShelfFilter/README.md",
       "version": "0.1.0"
     },
     {
-      "name": "HighCutFilter",
-      "contract": "../HighCutFilter/README.md",
+      "name": "TiltShelfFilter",
+      "contract": "../TiltShelfFilter/README.md",
       "version": "0.1.0"
     }
   ],

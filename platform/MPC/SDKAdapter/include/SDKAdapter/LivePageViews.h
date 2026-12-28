@@ -1,5 +1,5 @@
 #pragma once
-#include <SDKAdapter/AnalyzerScene.h>
+#include <SDKAdapter/AnalyzerModes.h>
 #include <SDKAdapter/LiveGraphTouch.h>
 #include <SDKAdapter/BandPalette.h>
 #include <cstdio>
@@ -21,22 +21,48 @@ inline uint32_t mix(uint32_t a,uint32_t b,double t){
  return out;
 }
 inline double levelDb(double a){return 20*std::log10(std::max(1e-15,a));}
+// Post-EQ RMS of M=(L+R)/2 and S=(L-R)/2: their energies add up to half the energy of L and R. A mono signal reads its channel level.
+inline std::pair<double,double> midSideDb(const DisplayTelemetry& d){
+ const double side=std::clamp(d.sideFraction,0.,1.),energy=.5*(double(d.rms[2])*d.rms[2]+double(d.rms[3])*d.rms[3]);
+ return {levelDb(std::sqrt((1-side)*energy)),levelDb(std::sqrt(side*energy))};
+}
 // Proportional font: about 0.56 em per character.
 template<class S> void textC(S& s,float cx,float base,float size,const char* t,uint32_t c){s.text(cx-.28f*size*float(std::strlen(t)),base,size,t,c);}
 template<class S> void textR(S& s,float right,float base,float size,const char* t,uint32_t c){s.text(right-.56f*size*float(std::strlen(t)),base,size,t,c);}
-// Vertical level meter (design: green LED column that turns yellow near the top, orange peak tick, darker headroom).
-template<class S> void ledMeter(S& s,float x0,float y0,float x1,float y1,double rmsDb,double peakDb,bool clip,double floorDb=-60){
+// Vertical level meter: a green LED column for the RMS that turns yellow near the top, continued by dim LEDs up to the peak, an orange line at
+// the held peak and a red cap once the channel has clipped.
+struct MeterLevel {const char* name;double rmsDb,peakDb,heldDb;bool clip;};
+template<class S> void ledMeter(S& s,float x0,float y0,float x1,float y1,const MeterLevel& m,double floorDb=-60){
  const float height=y1-y0;
  const auto frac=[&](double db){return float(std::clamp((db-floorDb)/(-floorDb),0.,1.));};
  s.rect(x0,y0,x1,y1,studio::well);s.rect(x0,y0,x1,y0+height*.2f,studio::panel);
  for(float k=0;k<height;k+=3){
-  const float f=k/height;if(f>frac(rmsDb))break;
+  const float f=k/height;if(f>frac(m.rmsDb)&&f>frac(m.peakDb))break;
   const auto color=f<.75f?mix(mint,green,f/.75):mix(green,amber,(f-.75)/.25);
-  s.rect(x0+2,y1-k-3,x1-2,y1-k,color);
+  s.rect(x0+2,y1-k-3,x1-2,y1-k,f>frac(m.rmsDb)?mix(color,studio::well,.6):color);
  }
- const float py=y1-frac(peakDb)*height;
- s.rect(x0+2,py-1.5f,x1-2,py+1.5f,clip?red:orange);
+ if(const float held=frac(m.heldDb);held>0){const float py=y1-held*height;s.rect(x0+2,py-1.5f,x1-2,py+1.5f,m.clip?red:orange);}
+ if(m.clip)s.rect(x0+1,y0,x1-1,y0+7,red);
  s.frame(x0-1,y0-1,x1+1,y1+1,1,frameLine);
+}
+// The boxed meter pair right of every graph, as high as the plot. Bar edges: meterTop / meterBottom.
+inline bool inMeterPair(int w,int x)noexcept{return x>=w-92;}
+// The louder of channels a and b of the display meters; one channel when both are the same.
+inline MeterLevel meterLevel(const char* name,const DisplayTelemetry& d,std::size_t a,std::size_t b){
+ if(!d.meterValid)return {name,-90,-90,-90,false};
+ const auto db=[&](const auto& v){return levelDb(std::max(v[a],v[b]));};
+ return {name,db(d.rms),db(d.peaks),db(d.held),d.clip[a]||d.clip[b]};
+}
+inline float meterTop(const mpcui::PlotRect& p){return p.y+24.f;}
+inline float meterBottom(const mpcui::PlotRect& p){return p.y+p.height-6.f;}
+template<class S> void meterPair(S& s,const mpcui::PlotRect& p,float w,const MeterLevel& a,const MeterLevel& b){
+ s.rect(w-92,p.y,w-1,p.y+p.height,studio::panel);s.frame(w-92,p.y,w-1,p.y+p.height,1,studio::border);
+ float x=w-86;
+ for(const auto* m:{&a,&b}){
+  textC(s,x+18.5f,p.y+17.f,15,m->name,white);
+  ledMeter(s,x,meterTop(p),x+37,meterBottom(p),*m);
+  x+=42;
+ }
 }
 inline const char* freqLabel(double hz,char* buf,size_t n){if(hz>=1000)std::snprintf(buf,n,"%g",hz/1000),std::strncat(buf,"k",n-std::strlen(buf)-1);else std::snprintf(buf,n,"%.0f",hz);return buf;}
 // Log-frequency grid (fine lines, brighter decades) and its labels under the plot. [low, high] is the visible window (zoom).
@@ -120,18 +146,41 @@ template<class S> void dbGrid(S& s,const mpcui::PlotRect& p,const mpcui::PlotRan
   s.line(p.x,y,p.x+p.width-1,y,db==0&&signedLabels?1.f:.5f,db==0&&signedLabels?zeroLine:studio::grid);
   if(signedLabels)std::snprintf(buf,sizeof buf,"%+.0f",db);else std::snprintf(buf,sizeof buf,"%.0f",db);
   if(db==0&&signedLabels)std::snprintf(buf,sizeof buf,"0");
-  textR(s,labelRight,y+4,size,buf,white);
+  textR(s,labelRight,std::max(y+4,size-3),size,buf,white);   // the top label stays inside a picture whose plot starts at its edge
  }
 }
 template<class S,class=void> struct has_cell : std::false_type {};
 template<class S> struct has_cell<S,std::void_t<decltype(std::declval<S&>().cellBegin(0.f,0.f,0.f,0.f)),decltype(std::declval<S&>().cellEnd())>> : std::true_type {};
 template<class S> void beginCell(S& s,float x0,float y0,float x1,float y1){if constexpr(has_cell<S>::value)s.cellBegin(x0,y0,x1,y1);}
 template<class S> void endCell(S& s){if constexpr(has_cell<S>::value)s.cellEnd();}
+constexpr float outputMeterWidth=266;   // LEVELS and LIMITER GR boxes of the Output page
+// A tap here clears the held maxima and the clip lamps: the meter box right of a graph, or the two meter boxes of the Output page.
+inline bool onMeters(LivePage page,int w,int x)noexcept{
+ return page==LivePage::Output?x<int(outputMeterWidth)||x>=w-1-int(outputMeterWidth):page!=LivePage::Stereo&&inMeterPair(w,x);
+}
+constexpr float boxGap=12;   // between the boxes of a page: EDGE of generate-eq-skin.py
 // Mid-gray panel with a caption, as the boxes of the design.
+// Square corners, like the panels of the skin below it: the host draws those as flat rectangles.
 template<class S> void box(S& s,float x0,float y0,float x1,float y1,const char* caption){
- s.rrect(x0,y0,x1,y1,8,studio::panel);s.rrect(x0,y0,x1,y1,8,studio::border,1);
+ s.rect(x0,y0,x1,y1,studio::panel);s.frame(x0,y0,x1,y1,1,studio::border);
  if(caption&&*caption)s.text(x0+14,y0+22,15,caption,white);
 }
+}
+// Side / mid ratio over log frequency. Points without signal have no width: the curve has a gap there instead of a made-up value.
+// A point between two gaps is widened to its neighbours so that a single narrow tone stays visible.
+template<class S> bool widthCurve(S& s,const mpcui::PlotRect& plot,const mpcui::PlotRange& range,const std::array<float,AnalyzerFrame::widthPoints>& width,uint32_t color,std::size_t limit){
+ constexpr std::size_t n=AnalyzerFrame::widthPoints;
+ std::array<float,n> value=width,rows{};
+ for(std::size_t i=0;i<n;++i)if(width[i]<0)value[i]=i&&width[i-1]>=0?width[i-1]:i+1<n&&width[i+1]>=0?width[i+1]:-1.f;
+ const auto px=[&](std::size_t i){return int(std::lround(double(i)*(plot.width-1)/double(n-1)));};
+ for(std::size_t a=0;a<n;){
+  if(value[a]<0){++a;continue;}
+  std::size_t b=a+1;while(b<n&&value[b]>=0)++b;
+  const mpcui::PlotRect part{plot.x+px(a),plot.y,px(b-1)-px(a)+1,plot.height};
+  if(!mpcui::emitCurve(s,part,range,{color,studio::alpha(color,80),1.3f,true,0},b-a,rows.data(),rows.size(),limit,[&](std::size_t i){return double(value[a+i]);}))return false;
+  a=b;
+ }
+ return true;
 }
 constexpr std::size_t gpu_vertex_budget=60000;   // gpu::kMaxVertices (65536) less the frame, text and axis curves
 template<class Scene> bool emitLivePage(Scene& s,LivePage page,const AnalyzerFrame& f,int w,int h,std::size_t limit){
@@ -180,10 +229,28 @@ template<class Scene> bool emitLivePage(Scene& s,LivePage page,const AnalyzerFra
     }
    }
    const mpcui::PlotRange spectrum{6-f.settings.range,6};
-   const float ty=mpcui::dbToPlotRow(d.spectralThresholdDb,plot,spectrum),ry=mpcui::dbToPlotRow(d.spectralThresholdDb+d.spectralRangeDb,plot,spectrum);
-   s.rect(plot.x+1,std::min(ty,ry),plot.x+plot.width-1,std::max(ty,ry),studio::alpha(pink,34));
-   s.line(plot.x+1,ty,plot.x+plot.width-2,ty,1.2f,studio::alpha(pink,230));
-   s.text(plot.x+10,ty-6,13,"SPECTRAL THRESHOLD",studio::alpha(pink,230));
+   // The range the stage works in. An end at its limit is open and has no line.
+   for(const auto [hz,low]:{std::pair{d.spectralLowHz,true},std::pair{d.spectralHighHz,false}}){
+    if(low?hz<=dsp::spectral_parameters::lowHz_default:hz>=dsp::spectral_parameters::highHz_default)continue;
+    const float x=std::clamp(float(geometry.x(hz)),float(plot.x),float(plot.x+plot.width));
+    s.rect(low?plot.x:x,plot.y,low?x:plot.x+plot.width,plot.y+plot.height,studio::alpha(studio::well,150));
+    s.rect(x-1,plot.y,x+1,plot.y+plot.height,studio::alpha(pink,160));
+   }
+   if(d.spectralDelta)textC(s,plot.x+plot.width*.5f,plot.y+20.f,14,"DELTA  -  YOU HEAR WHAT IS TAKEN OUT",amber);
+   if(d.spectralAdaptive)s.text(plot.x+12,plot.y+(d.view.spectral?20.f:38.f),13,"SPECTRAL THRESHOLD: AUTO",studio::alpha(pink,230));
+   else{
+    // The line and the spectrum carry the same Analyzer tilt, so that a peak above the line is a peak that is processed.
+    constexpr std::size_t points=129;
+    std::array<float,points> line{},inner{},outer{};
+    const auto thresholdDb=[&](std::size_t i){const double hz=geometry.low*std::pow(geometry.high/geometry.low,double(i)/(points-1));return d.spectralThresholdAt(hz)+f.settings.tilt*std::log2(std::max(hz,20.)/1000.);};
+    for(std::size_t i=0;i<points;++i){
+     const float a=mpcui::dbToPlotRow(thresholdDb(i),plot,spectrum),b=mpcui::dbToPlotRow(thresholdDb(i)+d.spectralRangeDb,plot,spectrum);
+     inner[i]=std::min(a,b);outer[i]=std::max(a,b);
+    }
+    s.band(inner.data(),outer.data(),int(points),plot.x,plot.width,studio::alpha(pink,34));
+    if(!glowCurve(s,plot,spectrum,points,line.data(),thresholdDb,studio::alpha(pink,230),1.2f,0))return false;
+    s.text(plot.x+12,plot.y+38.f,13,"SPECTRAL THRESHOLD",studio::alpha(pink,230));   // the colour names the line; beside the line it ran into the band markers
+   }
   }
   const auto n=DisplayTelemetry::curvePoints;
   // Vertex budget of the scene (65536): the thin glow lines of the bands are an extra and are dropped when many dynamic bands already fill it.
@@ -256,38 +323,38 @@ template<class Scene> bool emitLivePage(Scene& s,LivePage page,const AnalyzerFra
   }
   if(page==LivePage::EQ&&active.present&&(active.enabled||active.dynamic)&&active.frequency>0){
    const float rx=float(plot.x+10),ry=float(plot.y+8);
-   s.rrect(rx,ry,rx+228.f,ry+24.f,5.f,studio::panel);
-   s.rrect(rx,ry,rx+228.f,ry+24.f,5.f,studio::border,1.f);
+   const auto note=bandNote(active);const float box=note.empty()?24.f:42.f;
+   s.rrect(rx,ry,rx+228.f,ry+box,5.f,studio::panel);
+   s.rrect(rx,ry,rx+228.f,ry+box,5.f,studio::border,1.f);
+   if(!note.empty())s.text(rx+22.f,ry+33.5f,12.f,note.c_str(),amber);
    s.disc(rx+12.f,ry+12.f,4.f,bandRgba(selected));
-   if(active.frequency>=1000.)
-    std::snprintf(label,sizeof label,"B%zu  %.2f kHz  %+.1f dB  Q %.2f",selected+1,active.frequency/1000.,active.markerDb,active.q);
-   else
-    std::snprintf(label,sizeof label,"B%zu  %.0f Hz  %+.1f dB  Q %.2f",selected+1,active.frequency,active.markerDb,active.q);
-   s.text(rx+22.f,ry+16.5f,12.f,label,white);
+   s.text(rx+22.f,ry+16.5f,12.f,bandReadout(selected,active).c_str(),white);
   }
-  // IN / OUT meters (peak of the pre and post channel pairs; the bar is the RMS)
-  const float top0=plot.y+24.f,bottom0=float(plot.y+plot.height);
-  const float inX0=w-82.f,inX1=w-44.f,outX0=w-40.f,outX1=w-2.f;
-  s.rrect(inX0-4,plot.y-2.f,outX1+3,bottom0+3,6,studio::panel);s.rrect(inX0-4,plot.y-2.f,outX1+3,bottom0+3,6,studio::border,1);
-  textC(s,(inX0+inX1)/2,plot.y+16.f,15,"IN",white);textC(s,(outX0+outX1)/2,plot.y+16.f,15,"OUT",white);
-  if(d.meterValid){
-   const double inPeak=levelDb(std::max(d.peaks[0],d.peaks[1])),outPeak=levelDb(std::max(d.peaks[2],d.peaks[3]));
-   const double inRms=levelDb(std::max(d.rms[0],d.rms[1])),outRms=levelDb(std::max(d.rms[2],d.rms[3]));
-   ledMeter(s,inX0,top0,inX1,bottom0,inRms,inPeak,d.clip[0]||d.clip[1]);
-   ledMeter(s,outX0,top0,outX1,bottom0,outRms,outPeak,d.clip[2]||d.clip[3]);
-  }else{ledMeter(s,inX0,top0,inX1,bottom0,-90,-90,false);ledMeter(s,outX0,top0,outX1,bottom0,-90,-90,false);}
+  if(d.view.sketch){
+   if(d.view.freeBands)std::snprintf(label,sizeof label,"DRAW THE CURVE  -  %u FREE BAND%s",d.view.freeBands,d.view.freeBands==1?"":"S");
+   else std::snprintf(label,sizeof label,"NO FREE BAND  -  RESET ONE FIRST");
+   const float cx=plot.x+plot.width/2.f,cy=plot.y+plot.height-24.f;
+   s.rrect(cx-170,cy-16,cx+170,cy+12,5.f,studio::panel);s.rrect(cx-170,cy-16,cx+170,cy+12,5.f,studio::border,1.f);
+   textC(s,cx,cy+3,14,label,d.view.freeBands?white:amber);
+  }
+  // IN / OUT meters: the louder channel of the pre and post pairs
+  meterPair(s,plot,float(w),meterLevel("IN",d,0,1),meterLevel("OUT",d,2,3));
   if(page==LivePage::Dynamic){
-   // gain reduction column between the graph and the meters (design: GAIN REDUCTION 0 .. -24 dB scale, mint LED bar)
-   const float gx0=w-101.f,gx1=w-90.f;
-   textC(s,(gx0+gx1)/2,plot.y+16.f,12,"GR",amber);
+   // Gain column between the graph and the meters (design: GAIN REDUCTION, mint LED bar). Its scale ends at the largest Range (30 dB)
+   // and has the sign of the band's Range: a positive Range raises the band, so the column counts up.
+   const float gx0=w-115.f,gx1=w-104.f,top0=meterTop(plot),bottom0=meterBottom(plot);
+   const auto gain=d.gainColumn(active.rangeDb);const int sign=gain.sign;
+   constexpr int scaleDb=int(dsp::dynamic_parameters::rangeMax);
+   textC(s,(gx0+gx1)/2,plot.y+16.f,12,sign>0?"UP":"GR",amber);
    s.rect(gx0,top0,gx1,bottom0,studio::well);
-   for(int db=0;db>=-24;db-=6){const float yy=top0+(bottom0-top0)*float(-db)/24.f;std::snprintf(label,sizeof label,"%d",db);textR(s,gx0-3,std::min(yy+4,bottom0),11,label,dim);}
-   if(d.dynamicValid){
-    const double gr=std::clamp(-std::min(0.,d.dynamicGainDb),0.,24.)/24;
+   for(int db=0;db<=scaleDb;db+=6){const float yy=top0+(bottom0-top0)*float(db)/float(scaleDb);std::snprintf(label,sizeof label,db?"%+d":"%d",sign*db);textR(s,gx0-3,std::min(yy+4,bottom0),11,label,dim);}
+   if(gain.active){
+    const double gr=std::clamp(sign*gain.db,0.,double(scaleDb))/scaleDb;
     for(float k=0;k<float(gr)*(bottom0-top0);k+=4)s.rect(gx0+2,top0+k,gx1-2,std::min(top0+k+3,bottom0),mix(mint,amber,k/(bottom0-top0)*2));
-    std::snprintf(label,sizeof label,"%+.1f dB",d.dynamicGainDb);textR(s,plot.x+plot.width-8,plot.y+20.f,15,label,amber);
-    std::snprintf(label,sizeof label,"DETECTOR %+.0f dB   THRESHOLD %+.0f dB",d.detectorDb<-200?-200.:d.detectorDb,d.thresholdDb);s.text(plot.x+12,plot.y+20.f,13,label,dim);
-   }else s.text(plot.x+12,plot.y+20.f,14,"Band has no dynamic processing",dim);
+    std::snprintf(label,sizeof label,"%+.1f dB",shownDb(gain.db));textR(s,plot.x+plot.width-8,plot.y+20.f,15,label,amber);
+    if(!d.view.spectral){std::snprintf(label,sizeof label,"DETECTOR %+.0f dB   THRESHOLD %+.0f dB",d.detectorDb<-200?-200.:d.detectorDb,d.thresholdDb);s.text(plot.x+12,plot.y+20.f,13,label,dim);}
+   }else if(d.view.spectral)s.text(plot.x+12,plot.y+20.f,14,"Spectral Dynamics is off",dim);
+   else s.text(plot.x+12,plot.y+20.f,14,dsp::dynamicType(active.type)?"Band has no dynamic processing":"Only Bell, shelves and Tilt Shelf have dynamics",dim);
    s.frame(gx0-1,top0-1,gx1+1,bottom0+1,1,frameLine);
   }
   return !s.overflow;
@@ -297,40 +364,30 @@ template<class Scene> bool emitLivePage(Scene& s,LivePage page,const AnalyzerFra
   const bool idle=!d.stereoValid;
   char buf[64];
   // goniometer
-  box(s,0,0,298,h-2.f,"STEREO IMAGE (GONIOMETER)");
-  const float cx=149,cy=h*.5f+12,radius=std::min(112.f,(h-72)*.5f);
+  const float side=298;   // both outer boxes
+  box(s,0,0,side,h-1.f,"STEREO IMAGE (GONIOMETER)");
+  const float cx=side/2,cy=h*.5f+12,radius=std::min(108.f,(h-72)*.5f);
   s.arc(cx,cy,radius,0,6.2831853f,1.f,studio::border);
-  s.line(cx-radius,cy,cx+radius,cy,.5f,studio::border);s.line(cx,cy-radius,cx,cy+radius,.5f,studio::border);
-  textC(s,cx,cy-radius-6,14,"+M",white);textC(s,cx,cy+radius+16,14,"-M",white);s.text(cx-radius-27,cy+5,14,"-S",white);s.text(cx+radius+10,cy+5,14,"+S",white);
+  scopeAxes(s,cx,cy,radius,true,studio::border,white,dim);
   if(idle)textC(s,cx,cy+radius*.5f,14,"No stereo signal",dim);
   if(f.valid&&!idle){
-   for(unsigned i=1;i<f.left.size();++i){
-    auto px=[&](unsigned j){return cx+radius*.9f*std::clamp((f.left[j]-f.right[j])*.7f,-1.f,1.f);};
-    auto pyy=[&](unsigned j){return cy-radius*.9f*std::clamp((f.left[j]+f.right[j])*.7f,-1.f,1.f);};
-    s.line(px(i-1),pyy(i-1),px(i),pyy(i),1,studio::alpha(mint,200));
-   }
+   emitScope(s,f,cx,cy,radius*.9f);
+   if(f.scopeZoom()>1.05f){std::snprintf(buf,sizeof buf,"x%.1f",f.scopeZoom());textR(s,286,h-12.f,13,buf,dim);}
   }
   // frequency stereo analysis: side / mid amplitude ratio per frequency (100 % = side as loud as mid)
-  const float fx0=314,fx1=w-302.f;
-  box(s,fx0,0,fx1,h-2.f,"FREQUENCY STEREO ANALYSIS");
+  const float fx0=side+boxGap,fx1=w-1.f-side-boxGap;
+  box(s,fx0,0,fx1,h-1.f,"FREQUENCY STEREO ANALYSIS");
   const mpcui::PlotRect plot{int(fx0)+66,34,int(fx1-fx0)-84,h-124};
-  const mpcui::PlotRange range{0,200};
+  const mpcui::PlotRange range{0,AnalyzerFrame::widthMax};
   if(plot.width>2&&mpcui::validPlot(plot,range)){
    s.rect(plot.x,plot.y,plot.x+plot.width,plot.y+plot.height,plotBg);
    for(int pct=0;pct<=200;pct+=50){const float yy=mpcui::dbToPlotRow(pct,plot,range);s.line(plot.x,yy,plot.x+plot.width-1,yy,pct==100?1.f:.5f,pct==100?studio::axis:studio::grid);std::snprintf(buf,sizeof buf,"%d%%",pct);textR(s,plot.x-8,yy+4,13,buf,white);}
    freqGrid(s,plot,std::min(20000.,f.fs*.5),plot.y+plot.height+17);
-   if(f.valid&&!idle&&f.fs>0&&f.bins>=2){
-    std::array<float,128> rows{};
-    const double high=std::min(20000.,f.fs*.5),lo=std::log(20.),hi=std::log(high);
-    const bool ok=mpcui::emitCurve(s,plot,range,{pink,studio::alpha(pink,80),1.3f,true,0},128,rows.data(),rows.size(),limit,[&](std::size_t i){
-     const double hz=std::exp(lo+(hi-lo)*double(i)/127),idx=std::clamp(hz/(f.fs*.5)*double(f.bins-1),0.,double(f.bins-1));
-     const auto a=std::size_t(idx);const double db=f.sideDb[a]-f.midDb[a];return std::clamp(100*std::pow(10.,db/20),0.,200.);});
-    if(!ok)return false;
-   }
+   if(f.valid&&!idle&&f.fs>0&&!widthCurve(s,plot,range,f.width,pink,limit))return false;
    s.frame(plot.x,plot.y,plot.x+plot.width,plot.y+plot.height,1,frameLine);
   }
   // phase correlation scale
-  const float sy=h-52.f;
+  const float sy=h-30.f;   // clear of the frequency labels above and inside the box with its own scale
   s.text(fx0+14,sy-8,14,"PHASE CORRELATION",white);
   const float bx0=fx0+180,bx1=fx1-120;
   for(int k=0;k<40;++k){const float t=k/40.f;s.rect(bx0+(bx1-bx0)*t,sy-20,bx0+(bx1-bx0)*(t+1.f/40),sy-4,mix(red,mint,t<.5f?t*.8:.4+(t-.5)*1.2));}
@@ -339,10 +396,11 @@ template<class Scene> bool emitLivePage(Scene& s,LivePage page,const AnalyzerFra
   for(int k=0;k<5;++k){std::snprintf(buf,sizeof buf,"%+.1f",-1+k*.5);textC(s,bx0+(bx1-bx0)*k/4,sy+16,12,buf,dim);}
   std::snprintf(buf,sizeof buf,"%+.2f",d.correlation);s.text(bx1+16,sy-4,18,buf,white);
   // mid / side levels
-  const float mx0=fx1+14;
-  box(s,fx1+4,0,w-2.f,h-2.f,"MID / SIDE LEVELS");
+  const float mx0=fx1+boxGap+14;
+  box(s,fx1+boxGap,0,w-1.f,h-1.f,"MID / SIDE LEVELS");
   const double sideF=std::clamp(d.sideFraction,0.,1.),midF=1-sideF;
-  const double midDb=idle?-60.:10*std::log10(std::max(1e-6,midF)),sideDb=idle?-60.:10*std::log10(std::max(1e-6,sideF));
+  const auto levels=midSideDb(d);
+  const double midDb=idle?-60.:std::max(-60.,levels.first),sideDb=idle?-60.:std::max(-60.,levels.second);
   const float by0=40,by1=h-52.f;
   for(int k=0;k<2;++k){
    const float bx=mx0+k*54;const double frac=std::clamp((k==0?midDb:sideDb)/60+1,0.,1.);
@@ -350,8 +408,8 @@ template<class Scene> bool emitLivePage(Scene& s,LivePage page,const AnalyzerFra
    textC(s,bx+22,h-28.f,14,k==0?"MID":"SIDE",white);
   }
   const float rx=mx0+124;
-  std::snprintf(buf,sizeof buf,"MID  %+.1f dB",midDb);s.text(rx,56,14,buf,white);
-  std::snprintf(buf,sizeof buf,"SIDE  %+.1f dB",sideDb);s.text(rx,112,14,buf,white);
+  std::snprintf(buf,sizeof buf,"MID  %+.1f dB",shownDb(midDb));s.text(rx,56,14,buf,white);
+  std::snprintf(buf,sizeof buf,"SIDE  %+.1f dB",shownDb(sideDb));s.text(rx,112,14,buf,white);
   std::snprintf(buf,sizeof buf,"M:S  %.0f : %.0f",100*midF,100*sideF);s.text(rx,168,14,buf,white);
   return !s.overflow;
  }
@@ -359,7 +417,8 @@ template<class Scene> bool emitLivePage(Scene& s,LivePage page,const AnalyzerFra
   if(!d.meterValid){s.text(x,56,18,"No audio data",white);return !s.overflow;}
   char buf[64];
   // LEVELS: IN L/R and OUT L/R peak meters with a dBFS scale
-  box(s,0,0,266,h-2.f,"LEVELS");
+  const float side=outputMeterWidth;   // both outer boxes
+  box(s,0,0,side,h-1.f,"LEVELS");
   const float my0=52,my1=h-46.f;
   const mpcui::PlotRect scale{58,int(my0),180,int(my1-my0)};
   const mpcui::PlotRange sr{-60,0};
@@ -367,13 +426,16 @@ template<class Scene> bool emitLivePage(Scene& s,LivePage page,const AnalyzerFra
   textC(s,110,44,13,"IN",white);textC(s,196,44,13,"OUT",white);
   for(unsigned i=0;i<4;++i){
    const float bx=72+i*34+(i>=2?16:0);
-   ledMeter(s,bx,my0,bx+26,my1,levelDb(d.rms[i]),levelDb(d.peaks[i]),d.clip[i]);
+   ledMeter(s,bx,my0,bx+26,my1,meterLevel("",d,i,i));
   }
-  {const double v=levelDb(std::max(d.peaks[0],d.peaks[1]));if(v<=-100)std::snprintf(buf,sizeof buf,"-inf");else std::snprintf(buf,sizeof buf,"%+.1f",v);}textC(s,110,h-20.f,13,buf,white);
-  {const double v=levelDb(std::max(d.peaks[2],d.peaks[3]));if(v<=-100)std::snprintf(buf,sizeof buf,"-inf");else std::snprintf(buf,sizeof buf,"%+.1f",v);}textC(s,196,h-20.f,13,buf,white);
+  for(unsigned i:{0u,2u}){   // the highest peak since the last reset
+   const double v=levelDb(std::max(d.maximum[i],d.maximum[i+1]));
+   if(v<=-100)std::snprintf(buf,sizeof buf,"-inf");else std::snprintf(buf,sizeof buf,"%+.1f",v);
+   textC(s,i?196.f:110.f,h-20.f,13,buf,d.clip[i]||d.clip[i+1]?red:white);
+  }
   // OUTPUT SPECTRUM (POST)
-  const float sx0=282,sx1=w-312.f;
-  box(s,sx0,0,sx1,h-2.f,"OUTPUT SPECTRUM (POST)");
+  const float sx0=side+boxGap,sx1=w-1.f-side-boxGap;
+  box(s,sx0,0,sx1,h-1.f,"OUTPUT SPECTRUM (POST)");
   const mpcui::PlotRect plot{int(sx0)+58,38,int(sx1-sx0)-76,h-90};
   const mpcui::PlotRange range{6-f.settings.range,6};
   if(plot.width>2&&mpcui::validPlot(plot,range)&&f.fs>0){
@@ -389,8 +451,8 @@ template<class Scene> bool emitLivePage(Scene& s,LivePage page,const AnalyzerFra
    s.frame(plot.x,plot.y,plot.x+plot.width,plot.y+plot.height,1,frameLine);
   }
   // LIMITER gain reduction: 0 .. -24 dB column
-  box(s,sx1+4,0,w-2.f,h-2.f,"LIMITER GR");
-  const float gy0=52,gy1=h-46.f,gx0=sx1+64;
+  box(s,sx1+boxGap,0,w-1.f,h-1.f,"LIMITER GR");
+  const float gy0=52,gy1=h-46.f,gx0=sx1+boxGap+50;
   const mpcui::PlotRect gr{int(gx0),int(gy0),30,int(gy1-gy0)};
   const mpcui::PlotRange gRange{-24,0};
   for(int db=0;db>=-24;db-=6){const float yy=mpcui::dbToPlotRow(db,gr,gRange);std::snprintf(buf,sizeof buf,"%d",db);textR(s,gx0-8,yy+4,12,buf,dim);}
@@ -398,8 +460,11 @@ template<class Scene> bool emitLivePage(Scene& s,LivePage page,const AnalyzerFra
   const double red=std::clamp(-std::min(0.,d.limiterDb),0.,24.)/24;
   s.rect(gx0+2,gy0,gx0+28,gy0+float(red)*(gy1-gy0),mix(mint,amber,red*2));
   s.frame(gx0-1,gy0-1,gx0+31,gy1+1,1,frameLine);
-  s.text(gx0+54,gy0+30,15,"GAIN REDUCTION",dim);
-  std::snprintf(buf,sizeof buf,"%+.1f dB",d.limiterDb);s.text(gx0+54,gy0+66,26,buf,amber);
+  s.text(gx0+54,gy0+30,14,"GAIN REDUCTION",dim);
+  std::snprintf(buf,sizeof buf,"%+.1f dB",shownDb(d.limiterDb));s.text(gx0+54,gy0+66,26,buf,amber);
+  std::snprintf(buf,sizeof buf,"MAX  %+.1f dB",shownDb(d.limiterMaxDb));s.text(gx0+54,gy0+96,14,buf,white);
+  if(d.limiterMaxDb<0){const float yy=mpcui::dbToPlotRow(std::max(d.limiterMaxDb,-24.),gr,gRange);s.rect(gx0+2,yy-1.5f,gx0+28,yy+1.5f,orange);}
+  s.text(gx0+54,gy1,12,"Tap to reset",dim);
   return !s.overflow;
  }
  return false;

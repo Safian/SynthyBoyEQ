@@ -1,12 +1,5 @@
 {
   "name": "RTADisplay",
   "backend": "gpu",
-  "status": "candidate",
-  "agentContext": {
-    "writeScope": [
-      "./"
-    ],
-    "dependencyAccess": "public-contracts",
-    "tasks": "../../../../../../TODO.md"
-  }
+  "status": "candidate"
 }

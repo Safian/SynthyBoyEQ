@@ -1,4 +1,4 @@
-"""Offline production FIR / cascaded 2x halfband comparison with a common cubic stimulus."""
+"""Offline comparison of the former production FIR (up to 37f1096) and a cascaded 2x halfband comparison with a common cubic stimulus."""
 import argparse
 
 import numpy as np

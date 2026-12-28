@@ -14,6 +14,7 @@ class CharacterProcessing {
   return (2.f*p*s)/(s*s+p*p);
  }
 public:
+ CharacterMode mode()const noexcept{return mode_;}
  static bool validMode(CharacterMode m)noexcept{return m==CharacterMode::Clean||m==CharacterMode::Subtle||m==CharacterMode::Warm;}
  bool configure(CharacterMode m,unsigned ratio)noexcept {if(!validMode(m))return false;if(!over_.configure(ratio))return false;mode_=m;return true;}
  std::size_t latencyFor(CharacterMode m)const noexcept{return m==CharacterMode::Clean?0:over_.latency();}

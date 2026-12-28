@@ -15,7 +15,8 @@
         "Flat"
       ],
       "default": "Flat"
-    }
+    },
+    "note": "The module measures flat. The SDK adapter adds A or C weighting to the drawn levels."
   },
   "averagingMs": {
     "status": "baseline-provisional",

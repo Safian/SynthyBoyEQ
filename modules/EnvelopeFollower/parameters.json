@@ -24,9 +24,9 @@
       "default": false,
       "fastAttackFactor": 0.25,
       "slowReleaseFactor": 4,
-      "strongRiseRatio": 2,
-      "deepFallRatio": 0.25
-    }
+      "strongRiseRatio": 2
+    },
+    "note": "Two-stage release: Release after a short hit, Release times slowReleaseFactor after a sustained level."
   },
   "detector": {
     "status": "baseline-provisional",
@@ -35,7 +35,9 @@
         "Peak",
         "RMS"
       ],
-      "default": "Peak"
-    }
+      "default": "Peak",
+      "rmsWindowMs": 10
+    },
+    "note": "RMS: mean square over an exponential window of rmsWindowMs; attack and release follow on its root."
   }
 }

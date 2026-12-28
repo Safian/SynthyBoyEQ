@@ -1,6 +1,6 @@
 #pragma once
 // Factory band of every slot: a bypassed band at a logical place with the logical filter type, so the 24 slots read as a
-// ready-made EQ from low to high (agent recommendation): 1 low cut, 2 low shelf, 3..22 bells in about third-octave steps,
+// ready-made EQ from low to high: 1 low cut, 2 low shelf, 3..22 bells in about third-octave steps,
 // 23 high shelf, 24 high cut. All are bypassed (the sound is untouched); the first touch of a band switches it on.
 #include <ParametricEQ/ParametricEQ.h>
 #include <cmath>

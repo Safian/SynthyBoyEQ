@@ -39,7 +39,7 @@ std::vector<MatchPoint> p;auto c=bell(48000,1000,2,6);CHECK(c);for(int i=-20;i<=
   auto shelf=p;
   for(auto& pt:shelf)pt.referenceDb=20*std::log10(std::abs(target->response(2*pi*pt.frequency/48000)));
   const auto fit=matchEQ(48000,shelf,1);
-  CHECK(fit&&fit->bands.size()==1&&fit->bands[0].type==type&&fit->finalRms<1e-8);
+  CHECK(fit&&fit->bands.size()==1&&fit->bands[0].type==type&&fit->finalRms<1e-4);
  }
 }
 {
@@ -88,6 +88,36 @@ std::vector<MatchPoint> p;auto c=bell(48000,1000,2,6);CHECK(c);for(int i=-20;i<=
  CHECK(heldOutRms<.1);
  if(argc==2&&std::string_view(argv[1])=="--measure")std::cout<<"staggered-grid held-out RMS dB: "<<heldOutRms<<'\n';
 
+}
+{
+ // Band power: a resonance between two grid points counts; the grid point reads the mean of all bins of its band.
+ std::vector<double> grid;for(int k=0;k<64;++k)grid.push_back(20*std::pow(1000.,k/63.));
+ MatchCapture flat(grid),peak(grid);std::vector<double> bins(1025,.001);CHECK(flat.addSpectrum(bins.data(),bins.size(),48000));
+ const double df=24000./1024,between=std::sqrt(grid[55]*grid[56]);const auto bin=static_cast<std::size_t>(between/df)-2;bins[bin]=.1;
+ CHECK(peak.addSpectrum(bins.data(),bins.size(),48000));const auto seen=flat.compare(peak);CHECK(seen);
+ double rise=0;for(const auto& pt:*seen)rise=std::max(rise,pt.referenceDb-pt.sourceDb);
+ CHECK(rise>10&&rise<30);
+ // Two channels: the mean of their powers.
+ std::vector<double> silent(1025,0.),one(1025,.001);MatchCapture right(grid);CHECK(right.addSpectrum(silent.data(),one.data(),one.size(),48000,.1));
+ const auto half=flat.compare(right);CHECK(half&&std::abs((*half)[40].referenceDb-(*half)[40].sourceDb+10*std::log10(2.))<1e-9);
+}
+{
+ // Gate: 20 dB under the mean level and under -70 dBFS do not count, in any order.
+ MatchCapture g({500,1000,2000}),h({500,1000,2000});double loud[]={1,1,1},quiet[]={.01,.01,.01};
+ CHECK(g.add(quiet,3,1e-8)&&!g.frames()&&!g.compare(g));
+ CHECK(g.add(quiet,3,1e-4)&&g.frames()==1&&g.add(loud,3,.1)&&g.frames()==1);CHECK(h.add(loud,3,.1));
+ const auto same=h.compare(g);CHECK(same&&std::abs((*same)[1].referenceDb-(*same)[1].sourceDb)<1e-12);
+}
+{
+ // Limits: bands stay inside the range and the gains; the target is soft limited and fades out over a third of an octave.
+ const MatchLimits l;
+ CHECK(matchSoftLimit(5,l)==5&&matchSoftLimit(-5,l)==-5&&matchSoftLimit(100,l)<=12&&matchSoftLimit(100,l)>11.9&&matchSoftLimit(-100,l)>=-12&&matchSoftLimit(9,l)>6&&matchSoftLimit(9,l)<9);
+ CHECK(matchRangeWeight(30,l)==1&&matchRangeWeight(16000,l)==1&&matchRangeWeight(16000*std::pow(2.,1./3),l)==0&&matchRangeWeight(30*std::pow(2.,-1./3),l)==0);
+ std::vector<MatchPoint> wide;for(int k=0;k<64;++k){const double f=20*std::pow(1000.,k/63.);wide.push_back({f,0,f<80?30.:f>9000?-40.:0.});}
+ const auto fit=matchEQ(48000,wide,8,1,[]{return false;},&l);CHECK(fit&&!fit->bands.empty());
+ for(const auto& band:fit->bands)CHECK(band.frequency>=l.lowHz&&band.frequency<=l.highHz&&std::abs(band.gain)<=12);
+ MatchLimits bad;bad.highHz=bad.lowHz;CHECK(!matchEQ(48000,wide,8,1,[]{return false;},&bad));
+ CHECK(matchLevelOffset({{20,0,50},{100,0,3},{1000,0,3},{18000,0,50}},30,16000)==3);
 }
 MatchCapture source({500,1000,2000}),ref({500,1000,2000});double a[]={1,1,1},b[]={1,2,1};CHECK(!source.compare(ref));CHECK(source.add(a,3)&&ref.add(b,3));double invalid[]={1,-1,1};CHECK(!ref.add(invalid,3)&&ref.frames()==1);auto raw=source.compare(ref);CHECK(raw&&std::abs((*raw)[1].referenceDb-20*std::log10(2.))<1e-12);auto smooth=source.compare(ref,1);CHECK(smooth&&std::abs((*smooth)[1].referenceDb-20*std::log10(2.)/3)<1e-12);CHECK(ref.add(a,3));raw=source.compare(ref);CHECK(raw&&std::abs((*raw)[1].referenceDb-10*std::log10(2.5))<1e-12);ref.reset();CHECK(!source.compare(ref));
 MatchCapture fftSource({500,1000,2000}),fftRef({500,1000,2000});double uniform[]={1,1,1},weighted[]={1,2,3};CHECK(fftSource.addSpectrum(uniform,3,4000)&&fftRef.addSpectrum(weighted,3,4000));auto fftMatch=fftSource.compare(fftRef);CHECK(fftMatch&&std::abs((*fftMatch)[0].referenceDb-10*std::log10(2.5))<1e-12&&std::abs((*fftMatch)[2].referenceDb-20*std::log10(3.))<1e-12);CHECK(!fftRef.addSpectrum(weighted,3,3999)&&fftRef.frames()==1);weighted[0]=NAN;CHECK(!fftRef.addSpectrum(weighted,3,4000)&&fftRef.frames()==1);

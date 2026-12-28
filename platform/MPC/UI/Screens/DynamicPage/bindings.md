@@ -1,6 +1,6 @@
 # UI bindings (proposed)
 
-Each row references the canonical parameter owner. Exact host IDs, defaults, ranges and Q-Link assignment are unresolved; action parameters are provisional IDs.
+Each row references the canonical parameter owner. Host IDs: [params.lock](../../../SDKAdapter/params.lock); Q-Links: [manual](../../../../../usermanual.md#q-link-knobs).
 
 | Control / contract key | Owner | Contract |
 |---|---|---|
@@ -30,3 +30,6 @@ Each row references the canonical parameter owner. Exact host IDs, defaults, ran
 | `autoThreshold` | [SpectralDynamics](../../../../../modules/SpectralDynamics/README.md) | [parameters](../../../../../modules/SpectralDynamics/parameters.json) |
 | `autoRange` | [SpectralDynamics](../../../../../modules/SpectralDynamics/README.md) | [parameters](../../../../../modules/SpectralDynamics/parameters.json) |
 | `externalSidechain` | [SpectralDynamics](../../../../../modules/SpectralDynamics/README.md) | [parameters](../../../../../modules/SpectralDynamics/parameters.json) |
+| `lowHz` | [SpectralDynamics](../../../../../modules/SpectralDynamics/README.md) | [parameters](../../../../../modules/SpectralDynamics/parameters.json) |
+| `highHz` | [SpectralDynamics](../../../../../modules/SpectralDynamics/README.md) | [parameters](../../../../../modules/SpectralDynamics/parameters.json) |
+| `delta` | [SpectralDynamics](../../../../../modules/SpectralDynamics/README.md) | [parameters](../../../../../modules/SpectralDynamics/parameters.json) |

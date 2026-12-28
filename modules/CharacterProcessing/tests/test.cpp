@@ -89,7 +89,7 @@ int main(int argc,char** argv){
  if(argc==2&&std::string_view(argv[1])=="--measure"){measureCharacter();return EXIT_SUCCESS;}
  if(argc==2&&std::string_view(argv[1])=="--measure-transitions")
   return measureTransitions()?EXIT_SUCCESS:EXIT_FAILURE;
-CharacterProcessing c;CHECK(c.configure(CharacterMode::Clean,4));CHECK(c.latency()==0);CHECK(c.process(.7)==.7);CHECK(c.configure(CharacterMode::Warm,2));CHECK(c.latency()==32);double y=0;for(int i=0;i<200;++i)y=c.process(.8);CHECK(std::abs(y-CharacterProcessing::shape(.8,CharacterMode::Warm))<1e-5);CHECK(CharacterProcessing::shape(.8,CharacterMode::Warm)<CharacterProcessing::shape(.8,CharacterMode::Subtle));CHECK(std::abs(CharacterProcessing::shape(-.8,CharacterMode::Warm)+CharacterProcessing::shape(.8,CharacterMode::Warm))<1e-12);CHECK(!c.configure(CharacterMode::Warm,3));
+CharacterProcessing c;CHECK(c.configure(CharacterMode::Clean,4));CHECK(c.latency()==0);CHECK(c.process(.7)==.7);CHECK(c.configure(CharacterMode::Warm,2));CHECK(c.latency()==47);double y=0;for(int i=0;i<200;++i)y=c.process(.8);CHECK(std::abs(y-CharacterProcessing::shape(.8,CharacterMode::Warm))<1e-5);CHECK(CharacterProcessing::shape(.8,CharacterMode::Warm)<CharacterProcessing::shape(.8,CharacterMode::Subtle));CHECK(std::abs(CharacterProcessing::shape(-.8,CharacterMode::Warm)+CharacterProcessing::shape(.8,CharacterMode::Warm))<1e-12);CHECK(!c.configure(CharacterMode::Warm,3));
 for(const auto mode:{CharacterMode::Subtle,CharacterMode::Warm}){
  const double drive=mode==CharacterMode::Subtle?.35:1.2;
  for(unsigned ratio:{1u,2u,4u}){

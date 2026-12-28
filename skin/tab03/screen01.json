@@ -25,7 +25,40 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "MODE",
+            "name": "power",
+            "type": "focusButton_btn_header_toggle_power_40x40_on_toggle_analyzer",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Invert/Parameter 159"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "12 12 40 40"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "settings state",
             "type": "Label",
             "data": {
               "version": 1,
@@ -35,15 +68,89 @@
                   "version": 1,
                   "name": "Titillium Web",
                   "style": "Bold",
-                  "height": 21.3
+                  "height": 22.8
+                },
+                "colour": "ff8dd9a0",
+                "justification": "right verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 513"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1150 12 118 20"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "latency ms",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 19.8
                 },
                 "colour": "ffb6a891",
-                "justification": "left verticallyCentred",
+                "justification": "right verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 515"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1150 32 76 20"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "delay",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 19.8
+                },
+                "colour": "ffb6a891",
+                "justification": "right verticallyCentred",
                 "case": "Original"
               },
               "type": "Text",
               "handleName": "Data",
-              "text": "MODE"
+              "text": "delay"
             }
           },
           "handle remapping": {
@@ -61,28 +168,32 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "20 12 70 40"
+            "bounds": "1230 32 38 20"
           }
         },
         {
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "Spectrum 0",
-            "type": "Button",
+            "name": "analyzer_mode",
+            "type": "focusGroup_analyzer_mode",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_spectrum_110x32_on.png",
-              "offImage": "btn_radio_spectrum_110x32_off.png",
-              "buttonId": 0,
-              "numButtonsInGroup": 7,
-              "handleName": "Parameter 169",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
             "version": 1,
-            "map": []
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 169"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 767"
+              }
+            ]
           },
           "bounds": {
             "version": 1,
@@ -90,181 +201,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "90 16 110 32"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "RTA 1",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_radio_rta_80x32_on.png",
-              "offImage": "btn_radio_rta_80x32_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 7,
-              "handleName": "Parameter 169",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "204 16 80 32"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Spectrogram 2",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_radio_spectrogram_110x32_on.png",
-              "offImage": "btn_radio_spectrogram_110x32_off.png",
-              "buttonId": 2,
-              "numButtonsInGroup": 7,
-              "handleName": "Parameter 169",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "288 16 110 32"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Waterfall 3",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_radio_waterfall_100x32_on.png",
-              "offImage": "btn_radio_waterfall_100x32_off.png",
-              "buttonId": 3,
-              "numButtonsInGroup": 7,
-              "handleName": "Parameter 169",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "402 16 100 32"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Goniometer 4",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_radio_goniometer_100x32_on.png",
-              "offImage": "btn_radio_goniometer_100x32_off.png",
-              "buttonId": 4,
-              "numButtonsInGroup": 7,
-              "handleName": "Parameter 169",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "506 16 100 32"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Stereo Frequency 5",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_radio_stereo_frequency_140x32_on.png",
-              "offImage": "btn_radio_stereo_frequency_140x32_off.png",
-              "buttonId": 5,
-              "numButtonsInGroup": 7,
-              "handleName": "Parameter 169",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "610 16 140 32"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Waveform 6",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_radio_waveform_100x32_on.png",
-              "offImage": "btn_radio_waveform_100x32_off.png",
-              "buttonId": 6,
-              "numButtonsInGroup": 7,
-              "handleName": "Parameter 169",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "754 16 100 32"
+            "bounds": "90 12 826 40"
           }
         },
         {
@@ -272,20 +209,24 @@
           "componentData": {
             "version": 1,
             "name": "freeze",
-            "type": "Button",
+            "type": "focusButton_btn_header_toggle_freeze_88x40_on_toggle",
             "data": {
-              "version": 2,
-              "onImage": "btn_header_toggle_freeze_110x40_on.png",
-              "offImage": "btn_header_toggle_freeze_110x40_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 1,
-              "handleName": "Parameter 174",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
             "version": 1,
-            "map": []
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 174"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
           },
           "bounds": {
             "version": 1,
@@ -293,7 +234,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "860 12 110 40"
+            "bounds": "928 12 88 40"
           }
         },
         {
@@ -317,7 +258,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "20 64 780 300"
+            "bounds": "12 456 668 160"
           }
         },
         {
@@ -341,50 +282,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "21 65 778 298"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "title",
-            "type": "Label",
-            "data": {
-              "version": 1,
-              "textStyle": {
-                "version": 1,
-                "font": {
-                  "version": 1,
-                  "name": "Titillium Web",
-                  "style": "Bold",
-                  "height": 27.4
-                },
-                "colour": "ffb6a891",
-                "justification": "left verticallyCentred",
-                "case": "Original"
-              },
-              "type": "Text",
-              "handleName": "Data",
-              "text": "DISPLAY"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 0"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "34 68 752 28"
+            "bounds": "13 457 666 158"
           }
         },
         {
@@ -392,20 +290,24 @@
           "componentData": {
             "version": 1,
             "name": "hold",
-            "type": "Button",
+            "type": "focusButton_btn_header_toggle_peak_hold_110x40_on_toggle",
             "data": {
-              "version": 2,
-              "onImage": "btn_header_toggle_peak_hold_130x40_on.png",
-              "offImage": "btn_header_toggle_peak_hold_130x40_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 1,
-              "handleName": "Parameter 175",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
             "version": 1,
-            "map": []
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 175"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
           },
           "bounds": {
             "version": 2,
@@ -413,7 +315,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "980 12 130 40",
+            "bounds": "1028 12 110 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/7/Parameter 169"
             ]
@@ -459,7 +361,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "38 106 176 22",
+            "bounds": "336 468 160 22",
             "additionalInvalidatingHandles": [
               "RangedEnabling/0/3/7/Parameter 169"
             ]
@@ -470,7 +372,7 @@
           "componentData": {
             "version": 1,
             "name": "fft size",
-            "type": "eqDropdown_176x40_list_11",
+            "type": "eqDropdown_160x40_list_11_captioned",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -485,7 +387,11 @@
               },
               {
                 "key": "Open",
-                "value": "Parameter 654"
+                "value": "Parameter 692"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 759"
               }
             ]
           },
@@ -495,7 +401,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "38 132 176 40",
+            "bounds": "336 468 160 62",
             "additionalInvalidatingHandles": [
               "RangedEnabling/0/3/7/Parameter 169"
             ]
@@ -541,7 +447,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "226 106 176 22",
+            "bounds": "336 542 160 22",
             "additionalInvalidatingHandles": [
               "RangedEnabling/0/3/7/Parameter 169"
             ]
@@ -552,7 +458,7 @@
           "componentData": {
             "version": 1,
             "name": "window",
-            "type": "eqDropdown_176x40_list_12",
+            "type": "eqDropdown_160x40_list_12",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -567,7 +473,11 @@
               },
               {
                 "key": "Open",
-                "value": "Parameter 654"
+                "value": "Parameter 693"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 759"
               }
             ]
           },
@@ -577,7 +487,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "226 132 176 40",
+            "bounds": "336 564 160 40",
             "additionalInvalidatingHandles": [
               "RangedEnabling/0/3/7/Parameter 169"
             ]
@@ -623,7 +533,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "414 106 176 22",
+            "bounds": "508 468 160 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/7/Parameter 169"
             ]
@@ -634,7 +544,7 @@
           "componentData": {
             "version": 1,
             "name": "source",
-            "type": "eqDropdown_176x40_list_13",
+            "type": "eqDropdown_160x40_list_13_captioned",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -649,7 +559,11 @@
               },
               {
                 "key": "Open",
-                "value": "Parameter 654"
+                "value": "Parameter 694"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 759"
               }
             ]
           },
@@ -659,7 +573,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "414 132 176 40",
+            "bounds": "508 468 160 62",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/7/Parameter 169"
             ]
@@ -705,7 +619,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "602 106 176 22",
+            "bounds": "508 542 160 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/7/Parameter 169"
             ]
@@ -716,7 +630,7 @@
           "componentData": {
             "version": 1,
             "name": "compare",
-            "type": "eqDropdown_176x40_list_14",
+            "type": "eqDropdown_160x40_list_14",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -727,11 +641,15 @@
             "map": [
               {
                 "key": "Data",
-                "value": "Parameter 651"
+                "value": "Parameter 679"
               },
               {
                 "key": "Open",
-                "value": "Parameter 654"
+                "value": "Parameter 695"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 759"
               }
             ]
           },
@@ -741,7 +659,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "602 132 176 40",
+            "bounds": "508 564 160 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/7/Parameter 169"
             ]
@@ -787,39 +705,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "44 198 140 22",
-            "additionalInvalidatingHandles": [
-              "RangedEnabling/0/3/7/Parameter 169"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Range dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 173"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "78 222 72 72",
+            "bounds": "24 468 92 22",
             "additionalInvalidatingHandles": [
               "RangedEnabling/0/3/7/Parameter 169"
             ]
@@ -859,7 +745,43 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "44 296 140 28",
+            "bounds": "24 576 92 28",
+            "additionalInvalidatingHandles": [
+              "RangedEnabling/0/3/7/Parameter 169"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Range dial",
+            "type": "rotaryDial_uni_92x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 173"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 755"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "24 468 92 136",
             "additionalInvalidatingHandles": [
               "RangedEnabling/0/3/7/Parameter 169"
             ]
@@ -905,39 +827,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "192 198 140 22",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/7/Parameter 169"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Smoothing dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 171"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "226 222 72 72",
+            "bounds": "116 468 92 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/7/Parameter 169"
             ]
@@ -977,7 +867,43 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "192 296 140 28",
+            "bounds": "116 576 92 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/7/Parameter 169"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Smoothing dial",
+            "type": "rotaryDial_uni_92x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 171"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 755"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "116 468 92 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/7/Parameter 169"
             ]
@@ -1023,39 +949,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "340 198 140 22",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/7/Parameter 169"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Tilt dial",
-            "type": "rotaryDial_bi",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 172"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "374 222 72 72",
+            "bounds": "208 468 92 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/7/Parameter 169"
             ]
@@ -1095,7 +989,43 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "340 296 140 28",
+            "bounds": "208 576 92 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/7/Parameter 169"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Tilt dial",
+            "type": "rotaryDial_bi_92x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 172"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 755"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "208 468 92 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/7/Parameter 169"
             ]
@@ -1141,7 +1071,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "414 106 176 22",
+            "bounds": "508 468 160 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/7/Parameter 169"
             ]
@@ -1152,7 +1082,7 @@
           "componentData": {
             "version": 1,
             "name": "bands/oct",
-            "type": "eqDropdown_176x40_list_15",
+            "type": "eqDropdown_160x40_list_15_captioned",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -1167,7 +1097,11 @@
               },
               {
                 "key": "Open",
-                "value": "Parameter 654"
+                "value": "Parameter 696"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 759"
               }
             ]
           },
@@ -1177,7 +1111,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "414 132 176 40",
+            "bounds": "508 468 160 62",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/7/Parameter 169"
             ]
@@ -1223,7 +1157,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "602 106 176 22",
+            "bounds": "508 542 160 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/7/Parameter 169"
             ]
@@ -1234,7 +1168,7 @@
           "componentData": {
             "version": 1,
             "name": "weighting",
-            "type": "eqDropdown_176x40_list_16",
+            "type": "eqDropdown_160x40_list_16",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -1245,11 +1179,15 @@
             "map": [
               {
                 "key": "Data",
-                "value": "Parameter 649"
+                "value": "Parameter 677"
               },
               {
                 "key": "Open",
-                "value": "Parameter 654"
+                "value": "Parameter 697"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 759"
               }
             ]
           },
@@ -1259,7 +1197,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "602 132 176 40",
+            "bounds": "508 564 160 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/7/Parameter 169"
             ]
@@ -1269,7 +1207,7 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "RTA AVG",
+            "name": "AVERAGE",
             "type": "Label",
             "data": {
               "version": 1,
@@ -1287,7 +1225,7 @@
               },
               "type": "Text",
               "handleName": "Data",
-              "text": "RTA AVG"
+              "text": "AVERAGE"
             }
           },
           "handle remapping": {
@@ -1305,7 +1243,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "192 198 140 22",
+            "bounds": "116 468 92 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/7/Parameter 169"
             ]
@@ -1315,39 +1253,7 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "RTA avg dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 650"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "226 222 72 72",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/7/Parameter 169"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "RTA avg value",
+            "name": "Average value",
             "type": "Label",
             "data": {
               "version": 1,
@@ -1364,7 +1270,7 @@
                 "case": "Original"
               },
               "type": "Value",
-              "handleName": "Parameter 650"
+              "handleName": "Parameter 678"
             }
           },
           "handle remapping": {
@@ -1377,7 +1283,43 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "192 296 140 28",
+            "bounds": "116 576 92 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/7/Parameter 169"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Average dial",
+            "type": "rotaryDial_uni_92x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 678"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 755"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "116 468 92 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/7/Parameter 169"
             ]
@@ -1423,7 +1365,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "414 106 176 22",
+            "bounds": "508 468 160 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/2/7/Parameter 169"
             ]
@@ -1434,7 +1376,7 @@
           "componentData": {
             "version": 1,
             "name": "palette",
-            "type": "eqDropdown_176x40_list_17",
+            "type": "eqDropdown_160x40_list_17_captioned",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -1449,7 +1391,11 @@
               },
               {
                 "key": "Open",
-                "value": "Parameter 654"
+                "value": "Parameter 698"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 759"
               }
             ]
           },
@@ -1459,7 +1405,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "414 132 176 40",
+            "bounds": "508 468 160 62",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/2/7/Parameter 169"
             ]
@@ -1505,39 +1451,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "192 198 140 22",
-            "additionalInvalidatingHandles": [
-              "RangedEnabling/2/3/7/Parameter 169"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Smoothing dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 171"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "226 222 72 72",
+            "bounds": "116 468 92 22",
             "additionalInvalidatingHandles": [
               "RangedEnabling/2/3/7/Parameter 169"
             ]
@@ -1577,7 +1491,43 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "192 296 140 28",
+            "bounds": "116 576 92 28",
+            "additionalInvalidatingHandles": [
+              "RangedEnabling/2/3/7/Parameter 169"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Smoothing dial",
+            "type": "rotaryDial_uni_92x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 171"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 755"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "116 468 92 136",
             "additionalInvalidatingHandles": [
               "RangedEnabling/2/3/7/Parameter 169"
             ]
@@ -1623,39 +1573,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "340 198 140 22",
-            "additionalInvalidatingHandles": [
-              "RangedEnabling/2/3/7/Parameter 169"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Speed dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 177"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "374 222 72 72",
+            "bounds": "208 468 92 22",
             "additionalInvalidatingHandles": [
               "RangedEnabling/2/3/7/Parameter 169"
             ]
@@ -1695,7 +1613,43 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "340 296 140 28",
+            "bounds": "208 576 92 28",
+            "additionalInvalidatingHandles": [
+              "RangedEnabling/2/3/7/Parameter 169"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Speed dial",
+            "type": "rotaryDial_uni_92x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 177"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 755"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "208 468 92 136",
             "additionalInvalidatingHandles": [
               "RangedEnabling/2/3/7/Parameter 169"
             ]
@@ -1741,39 +1695,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "488 198 140 22",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/3/7/Parameter 169"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Decay dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 179"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "522 222 72 72",
+            "bounds": "508 468 80 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/3/7/Parameter 169"
             ]
@@ -1813,7 +1735,43 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "488 296 140 28",
+            "bounds": "508 576 80 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/3/7/Parameter 169"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Decay dial",
+            "type": "rotaryDial_uni_80x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 179"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 759"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "508 468 80 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/3/7/Parameter 169"
             ]
@@ -1859,39 +1817,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "636 198 140 22",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/3/7/Parameter 169"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Depth dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 180"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "670 222 72 72",
+            "bounds": "588 468 80 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/3/7/Parameter 169"
             ]
@@ -1931,7 +1857,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "636 296 140 28",
+            "bounds": "588 576 80 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/3/7/Parameter 169"
             ]
@@ -1941,7 +1867,43 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "POST EQ",
+            "name": "Depth dial",
+            "type": "rotaryDial_uni_80x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 180"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 759"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "588 468 80 136",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/3/7/Parameter 169"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "AFTER THE EQ",
             "type": "Label",
             "data": {
               "version": 1,
@@ -1951,7 +1913,7 @@
                   "version": 1,
                   "name": "Titillium Web",
                   "style": "Bold",
-                  "height": 27.4
+                  "height": 21.3
                 },
                 "colour": "ffb6a891",
                 "justification": "left verticallyCentred",
@@ -1959,7 +1921,7 @@
               },
               "type": "Text",
               "handleName": "Data",
-              "text": "POST EQ"
+              "text": "AFTER THE EQ"
             }
           },
           "handle remapping": {
@@ -1977,7 +1939,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "44 158 732 34",
+            "bounds": "36 468 632 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/4/7/Parameter 169"
             ]
@@ -2023,7 +1985,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "44 200 732 40",
+            "bounds": "36 490 632 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/4/7/Parameter 169"
             ]
@@ -2069,7 +2031,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "38 106 176 22",
+            "bounds": "336 468 160 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/5/7/Parameter 169"
             ]
@@ -2080,7 +2042,7 @@
           "componentData": {
             "version": 1,
             "name": "fft size",
-            "type": "eqDropdown_176x40_list_11",
+            "type": "eqDropdown_160x40_list_11_captioned",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -2095,7 +2057,11 @@
               },
               {
                 "key": "Open",
-                "value": "Parameter 654"
+                "value": "Parameter 692"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 759"
               }
             ]
           },
@@ -2105,7 +2071,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "38 132 176 40",
+            "bounds": "336 468 160 62",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/5/7/Parameter 169"
             ]
@@ -2151,7 +2117,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "226 106 176 22",
+            "bounds": "336 542 160 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/5/7/Parameter 169"
             ]
@@ -2162,7 +2128,7 @@
           "componentData": {
             "version": 1,
             "name": "window",
-            "type": "eqDropdown_176x40_list_12",
+            "type": "eqDropdown_160x40_list_12",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -2177,7 +2143,11 @@
               },
               {
                 "key": "Open",
-                "value": "Parameter 654"
+                "value": "Parameter 693"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 759"
               }
             ]
           },
@@ -2187,7 +2157,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "226 132 176 40",
+            "bounds": "336 564 160 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/5/7/Parameter 169"
             ]
@@ -2233,39 +2203,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "44 198 140 22",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/5/7/Parameter 169"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Range dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 173"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "78 222 72 72",
+            "bounds": "24 468 92 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/5/7/Parameter 169"
             ]
@@ -2305,7 +2243,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "44 296 140 28",
+            "bounds": "24 576 92 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/5/7/Parameter 169"
             ]
@@ -2315,7 +2253,43 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "POST EQ",
+            "name": "Range dial",
+            "type": "rotaryDial_uni_92x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 173"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 755"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "24 468 92 136",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/5/7/Parameter 169"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "AFTER THE EQ",
             "type": "Label",
             "data": {
               "version": 1,
@@ -2325,7 +2299,7 @@
                   "version": 1,
                   "name": "Titillium Web",
                   "style": "Bold",
-                  "height": 27.4
+                  "height": 21.3
                 },
                 "colour": "ffb6a891",
                 "justification": "left verticallyCentred",
@@ -2333,7 +2307,7 @@
               },
               "type": "Text",
               "handleName": "Data",
-              "text": "POST EQ"
+              "text": "AFTER THE EQ"
             }
           },
           "handle remapping": {
@@ -2351,7 +2325,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "44 158 732 34",
+            "bounds": "36 468 632 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/6/7/Parameter 169"
             ]
@@ -2397,7 +2371,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "44 200 732 40",
+            "bounds": "36 490 632 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/6/7/Parameter 169"
             ]
@@ -2424,7 +2398,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "820 64 440 300"
+            "bounds": "692 456 576 160"
           }
         },
         {
@@ -2448,50 +2422,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "821 65 438 298"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "title",
-            "type": "Label",
-            "data": {
-              "version": 1,
-              "textStyle": {
-                "version": 1,
-                "font": {
-                  "version": 1,
-                  "name": "Titillium Web",
-                  "style": "Bold",
-                  "height": 27.4
-                },
-                "colour": "ffb6a891",
-                "justification": "left verticallyCentred",
-                "case": "Original"
-              },
-              "type": "Text",
-              "handleName": "Data",
-              "text": "EQ MATCH"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 0"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "834 68 412 28"
+            "bounds": "693 457 574 158"
           }
         },
         {
@@ -2499,169 +2430,10 @@
           "componentData": {
             "version": 1,
             "name": "capture source",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_header_toggle_source_128x40_on.png",
-              "offImage": "btn_header_toggle_source_128x40_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 1,
-              "handleName": "ResetOnGestureEnd/Parameter 183",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "838 100 128 40"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "capture reference",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_header_toggle_reference_128x40_on.png",
-              "offImage": "btn_header_toggle_reference_128x40_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 1,
-              "handleName": "ResetOnGestureEnd/Parameter 184",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "974 100 128 40"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "generate",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_header_toggle_generate_130x40_on.png",
-              "offImage": "btn_header_toggle_generate_130x40_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 1,
-              "handleName": "ResetOnGestureEnd/Parameter 185",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "1110 100 130 40"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "apply",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_header_toggle_apply_128x40_on.png",
-              "offImage": "btn_header_toggle_apply_128x40_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 1,
-              "handleName": "ResetOnGestureEnd/Parameter 189",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "838 150 128 40"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "clear",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_header_toggle_clear_128x40_on.png",
-              "offImage": "btn_header_toggle_clear_128x40_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 1,
-              "handleName": "ResetOnGestureEnd/Parameter 190",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "974 150 128 40"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "REF INPUT",
-            "type": "Label",
+            "type": "focusButton_btn_header_toggle_match_source_126x40_on_press",
             "data": {
               "version": 1,
-              "textStyle": {
-                "version": 1,
-                "font": {
-                  "version": 1,
-                  "name": "Titillium Web",
-                  "style": "Bold",
-                  "height": 21.3
-                },
-                "colour": "ffb6a891",
-                "justification": "left verticallyCentred",
-                "case": "Original"
-              },
-              "type": "Text",
-              "handleName": "Data",
-              "text": "REF INPUT"
+              "handleName": "Data"
             }
           },
           "handle remapping": {
@@ -2669,17 +2441,70 @@
             "map": [
               {
                 "key": "Data",
-                "value": "Parameter 0"
+                "value": "FromGesture/Parameter 183"
+              },
+              {
+                "key": "Touch",
+                "value": "ResetOnGestureEnd/Parameter 183"
+              },
+              {
+                "key": "Press",
+                "value": "Parameter 183"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
               }
             ]
           },
           "bounds": {
             "version": 1,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Show",
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1110 150 130 20"
+            "bounds": "704 468 126 40"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "capture reference",
+            "type": "focusButton_btn_header_toggle_match_ref_126x40_on_press",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "FromGesture/Parameter 184"
+              },
+              {
+                "key": "Touch",
+                "value": "ResetOnGestureEnd/Parameter 184"
+              },
+              {
+                "key": "Press",
+                "value": "Parameter 184"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "838 468 126 40"
           }
         },
         {
@@ -2687,7 +2512,7 @@
           "componentData": {
             "version": 1,
             "name": "reference input",
-            "type": "eqDropdown_130x36_list_18",
+            "type": "eqDropdown_126x40_ref_input_list_18",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -2702,7 +2527,11 @@
               },
               {
                 "key": "Open",
-                "value": "Parameter 654"
+                "value": "Parameter 699"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
               }
             ]
           },
@@ -2712,7 +2541,130 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1110 172 130 36"
+            "bounds": "704 516 126 40"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "generate",
+            "type": "focusButton_btn_header_toggle_generate_126x40_on_press",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "FromGesture/Parameter 185"
+              },
+              {
+                "key": "Touch",
+                "value": "ResetOnGestureEnd/Parameter 185"
+              },
+              {
+                "key": "Press",
+                "value": "Parameter 185"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "838 516 126 40"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "apply",
+            "type": "focusButton_btn_header_toggle_apply_126x40_on_press",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "FromGesture/Parameter 189"
+              },
+              {
+                "key": "Touch",
+                "value": "ResetOnGestureEnd/Parameter 189"
+              },
+              {
+                "key": "Press",
+                "value": "Parameter 189"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "704 564 126 40"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "clear",
+            "type": "focusButton_btn_header_toggle_clear_126x40_on_press",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "FromGesture/Parameter 190"
+              },
+              {
+                "key": "Touch",
+                "value": "ResetOnGestureEnd/Parameter 190"
+              },
+              {
+                "key": "Press",
+                "value": "Parameter 190"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "838 564 126 40"
           }
         },
         {
@@ -2755,36 +2707,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "827 226 110 22"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Bands dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 186"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "850 250 64 64"
+            "bounds": "988 468 89 22"
           }
         },
         {
@@ -2821,7 +2744,40 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "827 316 110 28"
+            "bounds": "988 576 89 28"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Bands dial",
+            "type": "rotaryDial_uni_89x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 186"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 763"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "988 468 89 136"
           }
         },
         {
@@ -2864,36 +2820,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "957 226 110 22"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Smooth dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 187"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "980 250 64 64"
+            "bounds": "1077 468 89 22"
           }
         },
         {
@@ -2930,7 +2857,40 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "957 316 110 28"
+            "bounds": "1077 576 89 28"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Smooth dial",
+            "type": "rotaryDial_uni_89x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 187"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 763"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1077 468 89 136"
           }
         },
         {
@@ -2973,36 +2933,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1087 226 110 22"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Amount dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 191"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "1110 250 64 64"
+            "bounds": "1166 468 89 22"
           }
         },
         {
@@ -3039,7 +2970,40 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1087 316 110 28"
+            "bounds": "1166 576 89 28"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Amount dial",
+            "type": "rotaryDial_uni_89x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 191"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 763"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1166 468 89 136"
           }
         },
         {
@@ -3065,7 +3029,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "24 384 6 6"
+            "bounds": "16 68 6 6"
           }
         },
         {
@@ -3091,7 +3055,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1246 384 6 6"
+            "bounds": "1254 68 6 6"
           }
         },
         {
@@ -3119,317 +3083,34 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "36 384 6 6"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "list 11",
-            "type": "eq list panel 11",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 181"
-              },
-              {
-                "key": "Flag",
-                "value": "Parameter 654"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "0 -110 1280 800",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/11/25/Parameter 654"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "list 12",
-            "type": "eq list panel 12",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 182"
-              },
-              {
-                "key": "Flag",
-                "value": "Parameter 654"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "0 -110 1280 800",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/12/25/Parameter 654"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "list 13",
-            "type": "eq list panel 13",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 170"
-              },
-              {
-                "key": "Flag",
-                "value": "Parameter 654"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "0 -110 1280 800",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/13/25/Parameter 654"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "list 14",
-            "type": "eq list panel 14",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 651"
-              },
-              {
-                "key": "Flag",
-                "value": "Parameter 654"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "0 -110 1280 800",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/14/25/Parameter 654"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "list 15",
-            "type": "eq list panel 15",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 176"
-              },
-              {
-                "key": "Flag",
-                "value": "Parameter 654"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "0 -110 1280 800",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/15/25/Parameter 654"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "list 16",
-            "type": "eq list panel 16",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 649"
-              },
-              {
-                "key": "Flag",
-                "value": "Parameter 654"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "0 -110 1280 800",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/16/25/Parameter 654"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "list 17",
-            "type": "eq list panel 17",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 178"
-              },
-              {
-                "key": "Flag",
-                "value": "Parameter 654"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "0 -110 1280 800",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/17/25/Parameter 654"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "list 18",
-            "type": "eq list panel 18",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 188"
-              },
-              {
-                "key": "Flag",
-                "value": "Parameter 654"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "0 -110 1280 800",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/18/25/Parameter 654"
-            ]
+            "bounds": "28 68 6 6"
           }
         }
       ]
     },
-    "qlinkBoundsData": []
+    "qlinkBoundsData": [
+      "0 448 300 168",
+      "300 448 378 168",
+      "964 448 298 168",
+      "52 8 868 48"
+    ]
   },
   "qlinks": {
     "Bank Direction": "Row",
     "Q-Links": {
-      "Q-Link 1": -1,
-      "Q-Link 2": -1,
-      "Q-Link 3": -1,
+      "Q-Link 1": 755,
+      "Q-Link 2": 756,
+      "Q-Link 3": 757,
       "Q-Link 4": -1,
-      "Q-Link 5": -1,
-      "Q-Link 6": -1,
-      "Q-Link 7": -1,
-      "Q-Link 8": -1,
-      "Q-Link 9": -1,
-      "Q-Link 10": -1,
-      "Q-Link 11": -1,
+      "Q-Link 5": 759,
+      "Q-Link 6": 760,
+      "Q-Link 7": 761,
+      "Q-Link 8": 762,
+      "Q-Link 9": 763,
+      "Q-Link 10": 764,
+      "Q-Link 11": 765,
       "Q-Link 12": -1,
-      "Q-Link 13": -1,
+      "Q-Link 13": 767,
       "Q-Link 14": -1,
       "Q-Link 15": -1,
       "Q-Link 16": -1

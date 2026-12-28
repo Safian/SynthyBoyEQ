@@ -1,6 +1,6 @@
 # GPU component verification
 
-The [MpcKit adapter](../../../platform/MPC/SDKAdapter/include/SDKAdapter/MpcKitAnalyzer.h) builds the graph scene from host snapshots. `describe` supplies the GPU helper and the CPU fallback uses that same scene through `renderScene`. The [pinned scene tests](../../../platform/MPC/SDKAdapter/tests/test_mpckit_analyzer.cpp) cover construction, capacity, drawing and the CPU path. The [compatibility audit](../../../platform/MPC/UI/Compatibility/README.md) records device observations.
+The [MpcKit adapter](../../../platform/MPC/SDKAdapter/include/SDKAdapter/MpcKitAnalyzer.h) builds the graph scene from host snapshots. `describe` supplies the GPU helper and the CPU fallback uses that same scene through `renderScene`. The [pinned scene tests](../../../platform/MPC/SDKAdapter/tests/test_mpckit_analyzer.cpp) cover construction, capacity, drawing and the CPU path. The compatibility audit records device observations.
 
 | Catalog component | Scene data and owner |
 | --- | --- |

@@ -1,3 +1,3 @@
-# Host baseline
+# Implementation
 
-[Public API](../include/Goniometer/Goniometer.h) converts bounded input sample pairs into vectorscope coordinates using [StereoProcessing](../../StereoProcessing/README.md). Select at most caller capacity, uniformly including endpoints (capacity one selects newest). Nonfinite samples map to origin. No allocations, scaling, clipping, smoothing or graphics. GPU persistence/point rendering remains separate. [Tests](../tests/test.cpp).
+[goniometerPoint](../include/Goniometer/Goniometer.h) turns one sample pair into display coordinates, using [StereoProcessing](../../StereoProcessing/README.md). An invalid pair lies in the centre. It does not scale, clip or keep points. [AnalyzerScene](../../../platform/MPC/SDKAdapter/include/SDKAdapter/AnalyzerScene.h) keeps every fourth sample pair of the last 4096 and the zoom level, and [AnalyzerModes](../../../platform/MPC/SDKAdapter/include/SDKAdapter/AnalyzerModes.h) draws them for the Analyzer and Stereo pages.

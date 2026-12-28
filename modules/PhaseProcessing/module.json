@@ -1,8 +1,8 @@
 {
   "name": "PhaseProcessing",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "maturity": 3,
-  "status": "symmetric linear-phase FIR and causal cepstral Natural Phase candidate; full matrix/quality/target performance pending",
+  "status": "linear-phase FIR up to 16383 taps and two-stage partitioned stereo convolution with filter exchange; target performance pending",
   "dependencies": [
     {
       "name": "FFT",

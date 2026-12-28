@@ -7,5 +7,5 @@
 - [research](research.md)
 - [ssot](ssot.md)
 
-- [Host validation evidence](host-validation.md)
 
+- [EQ reference: methods of today, this engine, targets](eq-reference.md)

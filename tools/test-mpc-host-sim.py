@@ -10,7 +10,7 @@ PARAMETERS = ROOT / "platform/MPC/SDKAdapter/params.lock"
 # Momentary parameters intentionally clear on chunk load. The SDK ABI CTest
 # separately checks persisted values, immediate command suppression and reset.
 RESET_FIELDS = frozenset({
-    "selected_solo", "sidechain_listen", "out_autoGainCapture", "view_sketch",
+    "selected_solo", "sidechain_listen", "spectral_delta", "out_autoGainCapture", "view_sketch",
     "match_capture_source", "match_capture_reference", "match_generate",
     "match_apply", "match_clear",
 })

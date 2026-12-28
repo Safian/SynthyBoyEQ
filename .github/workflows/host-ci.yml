@@ -5,6 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python3 tools/check-keys.py
       - run: python3 tools/test-package-mpc.py
       - run: python3 tools/test-filmstrip-preflight.py
       - run: python3 -m unittest discover -s platform/MPC/SDKAdapter -p 'test_*.py'
@@ -38,12 +39,6 @@ jobs:
           plugin=build-mpc-host/platform/MPC/SDKAdapter/synthyboyeq_mpc.so
           python3 tools/test-mpc-host-sim-contract.py
           python3 tools/test-mpc-host-sim.py build-mpc-host/host_sim "$plugin" --seconds 2 --sr 44100 --block 128
-          build-mpc-host/host_sim "$plugin" dump > build-mpc-host/params.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mpc-host-params
-          path: build-mpc-host/params.json
-          if-no-files-found: error
   mpc-gpu:
     runs-on: ubuntu-latest
     steps:
@@ -76,12 +71,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch pinned dependencies
         run: python3 tools/fetch-mpc-dependencies.py build-sdk build-mpckit
-      - uses: actions/download-artifact@v4
-        with:
-          name: mpc-host-params
-          path: build-mpc-host
       - name: Cross-build for XL and Key 61 and validate the combined test package
-        run: bash tools/build-mpc-docker.sh both build-sdk build-mpckit build-mpc-targets dist build-mpc-host/params.json
+        run: bash tools/build-mpc-docker.sh both build-sdk build-mpckit build-mpc-targets dist
       - uses: actions/upload-artifact@v4
         with:
           name: SynthyBoyEQ-MPC-XL-Key61-test

@@ -1,4 +1,4 @@
-// Benchmark-only sparse halfband. Production continues to use Oversampling.
+// Benchmark-only sparse halfband prototype. The render comparison expects the former windowed FIR of Oversampling: check out 37f1096.
 #include <Oversampling/Oversampling.h>
 #include <algorithm>
 #include <array>

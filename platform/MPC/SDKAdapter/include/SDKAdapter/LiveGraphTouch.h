@@ -9,30 +9,36 @@
 
 namespace synthyboy::mpc {
 // The render and hit-test geometry are shared. Input is local canvas pixels.
+// The graph area of every page: scale labels left and below, the meter box right. The outer edges of the picture carry no margin of their own,
+// so the skin's spacing (generate-eq-skin.py EDGE) is the distance that is seen.
+inline mpcui::PlotRect graphPlot(int w,int h,int column=0)noexcept{return {46,1,w-150-column,h-27};}
 struct EQGraphGeometry {
  mpcui::PlotRect plot;
  mpcui::PlotRange range{-12,12};
  double high,low=20;   // the visible frequency window (zoom / pan) and the display range (+-dB) come from GraphView
+ // A finger needs about 9 mm (Android accessibility help: touch targets of at least 48 dp); Key 61 has 8.5 px per mm. Two handles that
+ // are this far apart share the space between them half and half.
+ static constexpr float handleDistance=44;
  static constexpr int grColumnWidth=44;   // Dynamic page: the gain-reduction column (scale labels + LED bar) sits between the plot and the IN / OUT meters
- explicit EQGraphGeometry(int w,int h,double hz,double lo=20,double rangeDb=12,bool grColumn=false):plot{46,10,w-150-(grColumn?grColumnWidth:0),h-58},range{-rangeDb,rangeDb},high(hz),low(lo){}
+ explicit EQGraphGeometry(int w,int h,double hz,double lo=20,double rangeDb=12,bool grColumn=false):plot(graphPlot(w,h,grColumn?grColumnWidth:0)),range{-rangeDb,rangeDb},high(hz),low(lo){}
  EQGraphGeometry(int w,int h,const DisplayTelemetry& d,bool grColumn=false):EQGraphGeometry(w,h,d.highHz,d.lowHz,d.view.rangeDb,grColumn){}
  bool visible(double hz)const noexcept{return hz>=low*.999&&hz<=high*1.001;}
  float x(double hz)const noexcept{return float(plot.x+std::clamp(std::log(hz/low)/std::log(high/low),0.,1.)*(plot.width-1));}
  float y(double db)const noexcept{return mpcui::dbToPlotRow(db,plot,range);}
  float markerX(double hz)const noexcept{return std::clamp(x(hz),float(plot.x+9),float(plot.x+plot.width-10));}
  float markerY(double db)const noexcept{return std::clamp(y(db),float(plot.y+9),float(plot.y+plot.height-10));}
- float qX(double hz)const noexcept{const float xx=markerX(hz);return xx+((xx+42<plot.x+plot.width)?32:-32);}
+ float qX(double hz)const noexcept{const float xx=markerX(hz);return xx+((xx+handleDistance+10<plot.x+plot.width)?handleDistance:-handleDistance);}
  float rangeX(double hz)const noexcept{return markerX(hz);}
  float rangeY(double db,double delta)const noexcept{
   const float base=markerY(db),end=markerY(db+delta);
-  if(std::abs(end-base)>=24)return end;
-  return base+((base+24<plot.y+plot.height-8&&delta<=0)||base-24<plot.y+8?24:-24);
+  if(std::abs(end-base)>=handleDistance)return end;
+  return base+((base+handleDistance<plot.y+plot.height-8&&delta<=0)||base-handleDistance<plot.y+8?handleDistance:-handleDistance);
  }
  bool inside(double xx,double yy)const noexcept{return high>low&&low>0&&mpcui::validPlot(plot,range)&&xx>=plot.x&&xx<plot.x+plot.width&&yy>=plot.y&&yy<plot.y+plot.height;}
  double frequency(double xx)const noexcept{return low*std::pow(high/low,std::clamp((xx-plot.x)/(plot.width-1),0.,1.));}
  double gain(double yy)const noexcept{return range.topDb-(range.topDb-range.bottomDb)*std::clamp((yy-plot.y)/(plot.height-1),0.,1.);}
 };
-enum class GraphAction {Select,Move,Q,Range,Add,ToggleStatic,ToggleDynamic,Reset,MoveSlot,MoveTo,MoveThreshold,ToggleSelect,Pan,SketchApply}; // MoveTo: a = absolute Hz (piano snap), b = gain delta; MoveThreshold (Dynamic page): a = frequency ratio, b = threshold delta dB; ToggleSelect: multi-select membership; Pan: a = fraction of the window; SketchApply: a = point count. MoveSlot: the band takes the next slot (swap when occupied) and keeps its persistent id
+enum class GraphAction {Select,Move,Q,Range,Add,ToggleStatic,ToggleDynamic,Reset,MoveSlot,MoveTo,MoveThreshold,ToggleSelect,Pan,SketchApply,ClearMeters}; // MoveTo: a = absolute Hz (piano snap), b = gain delta; MoveThreshold (Dynamic page): a = frequency ratio, b = threshold delta dB; ToggleSelect: multi-select membership; Pan: a = fraction of the window; SketchApply: a = point count. MoveSlot: the band takes the next slot (swap when occupied) and keeps its persistent id
 struct GraphEdit {
  GraphAction action=GraphAction::Select;
  std::size_t slot=0;
@@ -40,6 +46,18 @@ struct GraphEdit {
  unsigned generation=0;
  std::uint32_t band=0; // persistent id of the target band (BandConfig::id); 0 for commands without a target band
  std::uint32_t historyGroup=0; // zero for independent actions such as wheel edits
+ // Takes a later step of the same drag into this edit. In a phase mode the engine needs up to 0.4 s for an edit; the steps that arrive in
+ // the meantime must become one, or the band trails behind the finger.
+ bool absorb(const GraphEdit& next)noexcept{
+  if(!historyGroup||next.historyGroup!=historyGroup||next.action!=action||next.band!=band||next.generation!=generation)return false;
+  switch(action){
+   case GraphAction::Move:case GraphAction::MoveThreshold:a*=next.a;b+=next.b;return true;
+   case GraphAction::MoveTo:a=next.a;b+=next.b;return true;
+   case GraphAction::Q:a*=next.a;return true;
+   case GraphAction::Range:a+=next.a;return true;
+   default:return false;
+  }
+ }
 };
 // Physical frequency (Hz) and gain (dB) from the displayed viewport.
 using GraphStroke=std::array<std::pair<float,float>,128>;
@@ -71,6 +89,12 @@ public:
   if(enqueue({GraphAction::SketchApply,0,double(count),0,g}))return true;
   strokeQueued_.store(false,std::memory_order_release);return false;
  }
+ // Consumer: moves the queued steps that continue `e` into it.
+ void absorbInto(GraphEdit& e)noexcept{
+  for(auto t=tail_.load(std::memory_order_relaxed);t!=head_.load(std::memory_order_acquire)&&e.absorb(queue_[t]);){
+   t=(t+1)%capacity;tail_.store(t,std::memory_order_release);
+  }
+ }
  bool pop(GraphEdit& e,GraphStroke* stroke=nullptr)noexcept{
   const auto t=tail_.load(std::memory_order_relaxed);
   if(t==head_.load(std::memory_order_acquire))return false;
@@ -98,9 +122,11 @@ class LiveGraphTouch {
  std::array<std::pair<float,float>,128> sketch_{};unsigned sketchN_=0;bool sketchReady_=false;
  std::optional<GraphEdit> deferred_;
  int menu_=-1,menuOption_=-1;
- static constexpr double slop=5,hitRadius=24;
- static bool near(double x,double y,double a,double b,double r=hitRadius)noexcept{return std::hypot(x-a,y-b)<=r;}
+ static constexpr double slop=5,tapRadius=24;
+ static bool near(double x,double y,double a,double b,double r)noexcept{return std::hypot(x-a,y-b)<=r;}
 public:
+ static constexpr double bandRadius=36,handleRadius=30;   // reach of a finger; the nearest centre wins
+ static constexpr double directRadius=10;                 // the drawn half size of a handle: on it the handle wins over a band under it
  bool dynamicPage=false;   // Dynamic page: a drag of a dynamic band moves frequency and threshold
  enum class Event {Down,Move,Up};
  // Sketch stroke in plot pixels (canvas coordinates); `takeSketch` hands a finished stroke over once.
@@ -130,7 +156,7 @@ public:
   heldMenu_=true;menu_=int(slot_);menuBand_=band_;return true;
  }
  void abandonCapture()noexcept{down_=false;heldMenu_=false;}
- static constexpr int menuX=62,menuY=16,menuW=152,menuH=32,menuOptions=4;
+ static constexpr int menuX=56,menuY=8,menuW=152,menuH=64,menuOptions=4;
  template<class Send> bool event(Event ev,double x,double y,double now,const EQGraphGeometry& geo,const DisplayTelemetry& d,unsigned generation,Send send){
   if(!flush(generation,send))return false;
   if(!std::isfinite(x)||!std::isfinite(y)||!std::isfinite(now)||!d.eqValid){cancel();return false;}
@@ -152,16 +178,16 @@ public:
    if(d.view.sketch){target_=Target::Sketch;sketchN_=0;sketchReady_=false;addSketch(x,y);return true;}
    // A direct hit on a drawn handle takes priority over an overlapping
    // marker. Around the controls, use the nearest center.
-   double best=hitRadius;
+   double best=bandRadius;
    if(selected.present&&(selected.enabled||selected.dynamic)&&selected.frequency>0&&geo.visible(selected.frequency)){
     const auto handle=[&](double xx,double yy,Target target){
      const double distance=std::hypot(x-xx,y-yy);
-     if(distance<=12&&distance<best){best=distance;slot_=active;band_=selected.id;target_=target;}
+     if(distance<=handleRadius&&distance<best){best=distance;slot_=active;band_=selected.id;target_=target;}
     };
     if(selected.hasQ(dynamicPage))handle(geo.qX(selected.frequency),geo.markerY(selected.markerDb),Target::Q);
     if(selected.dynamic)handle(geo.rangeX(selected.frequency),geo.rangeY(selected.markerDb,selected.rangeDb),Target::Range);
    }
-   const bool directHandle=target_!=Target::Empty&&best<=6;
+   const bool directHandle=target_!=Target::Empty&&best<=directRadius;
    for(std::size_t i=0;!directHandle&&i<d.bands.size();++i){
     const auto& b=d.bands[i];
     if(!b.present||b.frequency<=0||!geo.visible(b.frequency)||(i!=active&&!b.enabled&&!b.dynamic))continue;
@@ -235,20 +261,16 @@ public:
     if(!send(edit))deferred_=edit;
    }else if(!moved_&&target_==Target::Menu&&menuOption_>=0&&now-startMs_<500){
     const GraphEdit edit{menuOption_==0?GraphAction::ToggleStatic:menuOption_==1?GraphAction::ToggleDynamic:menuOption_==2?GraphAction::Reset:GraphAction::MoveSlot,slot_,0,0,generation_,band_};
-    if(!send(edit))deferred_=edit;
+    if(menuOption_!=1||dsp::dynamicType(d.bands[slot_].type)){if(!send(edit))deferred_=edit;}
     menuOption_=-1;
    }else if(!moved_&&target_==Target::Band&&now-startMs_>=500){menu_=int(slot_);menuBand_=band_;}
    else if(!moved_&&target_==Target::Empty&&now-startMs_<500){
-    if(now>=tapMs_&&now-tapMs_<=320&&near(x,y,tapX_,tapY_,24)){
+    if(now>=tapMs_&&now-tapMs_<=320&&near(x,y,tapX_,tapY_,tapRadius)){
      const GraphEdit edit{GraphAction::Add,0,geo.frequency(x),geo.gain(y),generation_};
      if(!send(edit))deferred_=edit;
      tapMs_=-1000;
     }else{tapMs_=now;tapX_=x;tapY_=y;}
-   }else if(moved_&&target_==Target::Empty){
-    const GraphEdit edit{GraphAction::Add,0,geo.frequency(x),geo.gain(y),generation_};
-    if(!send(edit))deferred_=edit;
-    tapMs_=-1000;
-   }else tapMs_=-1000;
+   }else tapMs_=-1000;   // a drag on empty space edits nothing: a missed handle must not add a band
   }
   return true;
  }

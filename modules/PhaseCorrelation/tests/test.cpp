@@ -29,6 +29,20 @@ float a[]={1,-1,1,-1},b[]={-1,1,-1,1},c[]={1,1,-1,-1},z[]={0,0,0,0};CHECK(std::a
  CHECK(!phaseCorrelation(nullptr,r.data(),32)&&!phaseCorrelation(l.data(),r.data(),0));
  const float invalid[]={std::numeric_limits<float>::infinity()};
  CHECK(!phaseCorrelation(invalid,a,1));
+ for(double fs:{44100.,96000.})for(unsigned block:{32u,128u,1000u}){   // 50 Hz with 60 degrees between the channels reads +0.5 all the time
+  CorrelationMeter meter;double low=1,high=-1;
+  std::vector<float> x(block),y(block);
+  const unsigned blocks=unsigned(3*fs/block);
+  for(unsigned b=0;b<blocks;++b){
+   for(unsigned i=0;i<block;++i){const double t=2*std::acos(-1.)*50*(double(b)*block+i)/fs;x[i]=float(.5*std::sin(t));y[i]=float(.5*std::sin(t+std::acos(-1.)/3));}
+   CHECK(meter.push(x.data(),y.data(),block,fs));
+   if(b*double(block)>2*fs){low=std::min(low,meter.correlation());high=std::max(high,meter.correlation());}
+  }
+  CHECK(low>.48&&high<.52&&std::abs(meter.sideFraction()-.25)<.02);
+  std::fill(x.begin(),x.end(),0.f);
+  for(unsigned b=0;b<unsigned(1.1*fs/block)+1;++b)meter.push(x.data(),x.data(),block,fs);
+  CHECK(!meter.valid()&&meter.correlation()==0);
+ }
  if(argc==2&&std::string(argv[1])=="--bench"){
   std::cout<<worst<<'\n';
   volatile double sink=0;

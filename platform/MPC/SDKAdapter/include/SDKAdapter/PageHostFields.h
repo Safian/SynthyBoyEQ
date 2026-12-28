@@ -3,19 +3,18 @@
 #include <ParameterRegistry/ParameterRegistry.h>
 #include <array>
 namespace synthyboy::mpc {
-struct PageHostField {std::string_view tab,owner,key,label; unsigned qlink;};
+struct PageHostField {std::string_view tab,owner,key,label;};
 inline constexpr PageHostField pageHostFields[]={
-#define PAGE_HOST_FIELD(tab,owner,key,label,qlink) {#tab,owner,key,label,qlink},
+#define PAGE_HOST_FIELD(tab,owner,key,label) {#tab,owner,key,label},
 #include "PageHostFields.def"
 #undef PAGE_HOST_FIELD
 };
 inline constexpr std::size_t pageHostCount=sizeof(pageHostFields)/sizeof(pageHostFields[0]);
 // Host parameter 0 is reserved and harmless: the host nudges parameter 0 to 1 and back on every
-// prepare and every STOP (Open MPC SDK-PORTING.md / NOTES.md). Everything else follows, append only.
+// prepare and every STOP (Open MPC SDK-PORTING.md / NOTES.md). Everything else follows.
 inline constexpr int reservedHostParams=1;
 inline constexpr int bandHostIndex(std::size_t slot,std::size_t field) noexcept {return reservedHostParams+int(slot*plugin::bandFieldCount+field);}
 inline constexpr std::size_t pageHostBase=std::size_t(reservedHostParams)+dsp::eq_parameters::capacity*plugin::bandFieldCount;
-static_assert(pageHostBase==145,"Preserve host ABI (reserved parameter 0 + 144 band parameters)");
 using PageHostValues=std::array<float,pageHostCount>;
 inline constexpr std::size_t dynamicFieldCount=7;
 inline constexpr int dynamicExtraBase=191+reservedHostParams;
@@ -30,8 +29,7 @@ inline bool applyDynamicHost(plugin::PluginConfig& c,const DynamicHostValues& va
   auto& d=c.dynamics[slot].emplace();
   const auto& b=*c.bands[slot];
   d.frequency=b.frequency;d.q=b.q;d.placement=b.placement;
-  // Dynamic correction supports bell and shelves; other static shapes use a bell at the same frequency.
-  d.type=b.type==dsp::FilterType::LowShelf||b.type==dsp::FilterType::HighShelf?b.type:dsp::FilterType::Bell;
+  d.type=b.type;
   for(std::size_t f=0;f<dynamicFieldCount;++f){
    const auto& field=pageHostFields[f];
    if(!PageBinding::editConfig(c,field.owner,field.key,values[slot][f],slot))return false;
@@ -39,17 +37,17 @@ inline bool applyDynamicHost(plugin::PluginConfig& c,const DynamicHostValues& va
  }
  return true;
 }
-// Append-only limiter registration. All possible settings fit the declared
-// constant host latency, so no unacknowledged PDC change is needed mid-song.
+// Limiter. A setting that needs more delay than the running engine has waits for the stopped
+// transport (PresetManager::latencyPending), so the delay never changes mid-song.
 inline constexpr int limiterHostBase=dynamicProxyBase+int(dynamicFieldCount);
 inline constexpr PageHostField limiterHostFields[]={
- {"OUTPUT","Limiter","enabled","Limiter",0},
- {"OUTPUT","Limiter","thresholdDb","Threshold",3},
- {"OUTPUT","Limiter","ceilingDb","Ceiling",4},
- {"OUTPUT","Limiter","releaseMs","Release",0},
- {"OUTPUT","Limiter","lookaheadMs","Lookahead",0},
- {"OUTPUT","Limiter","mode","Mode",0},
- {"OUTPUT","Limiter","channelLink","Link",0}
+ {"OUTPUT","Limiter","enabled","Limiter"},
+ {"OUTPUT","Limiter","thresholdDb","Threshold"},
+ {"OUTPUT","Limiter","ceilingDb","Ceiling"},
+ {"OUTPUT","Limiter","releaseMs","Release"},
+ {"OUTPUT","Limiter","lookaheadMs","Lookahead"},
+ {"OUTPUT","Limiter","mode","Mode"},
+ {"OUTPUT","Limiter","channelLink","Link"}
 };
 using LimiterHostValues=std::array<float,std::size(limiterHostFields)>;
 inline bool applyLimiterHost(plugin::PluginConfig& c,const LimiterHostValues& values){
@@ -59,11 +57,7 @@ inline bool applyLimiterHost(plugin::PluginConfig& c,const LimiterHostValues& va
  }
  return true;
 }
-inline std::size_t limiterLatencyBudget(double fs){
- dsp::LimiterConfig maximum;maximum.enabled=true;maximum.mode=dsp::LimiterMode::TruePeak;
- maximum.lookaheadMs=dsp::limiter_parameters::lookaheadMax;
- return dsp::LookaheadLimiter(fs,maximum).latency();
-}
+
 inline plugin::PluginConfig pageHostDefaults(){
  plugin::PluginConfig c;c.bands[0]=dsp::BandConfig{};c.dynamics[0]=dsp::DynamicConfig{};return c;
 }

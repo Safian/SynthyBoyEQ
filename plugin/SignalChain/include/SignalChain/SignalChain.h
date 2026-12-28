@@ -5,6 +5,7 @@
 #include <CharacterProcessing/CharacterProcessing.h>
 #include <LookaheadBuffer/LookaheadBuffer.h>
 #include <ParameterRegistry/SpscQueue.h>
+#include <atomic>
 #include <memory>
 #include <vector>
 #include <optional>
@@ -19,109 +20,301 @@ namespace synthyboy::plugin {
 // gain of the strongest correction on either channel, after density smoothing.
 struct SpectralGainSnapshot {
  static constexpr std::size_t columns=96;
- static double edgeHz(std::size_t i)noexcept{return 20.*std::pow(1000.,double(i)/columns);}
+ static double edgeHz(double i)noexcept{return 20.*std::pow(1000.,i/columns);}
  std::array<float,columns> gainDb{};
  std::size_t fftSize=0; // zero until a frame is available
 };
 struct AdvancedConfig {
- // 0 selects the existing IIR bank. Odd nonzero taps select the stopped linear-phase design.
+ // 0 selects the existing IIR bank. Odd nonzero taps (up to 16383) select linear phase with taps/2 samples of delay.
  std::size_t linearPhaseTaps=0;
  std::size_t spectralFFT=0; // 0 disables spectral processing
  dsp::SpectralConfig spectral{};
  dsp::CharacterMode character=dsp::CharacterMode::Clean;
  unsigned oversampling=1;
- std::size_t naturalPhaseTaps=0; // causal analog-magnitude approximation, mutually exclusive with linear phase
+ // Natural Phase: the matched IIR sections with a correction FIR of this many taps (33 to 255) towards the analog
+ // prototype. Mutually exclusive with linear phase.
+ std::size_t naturalPhaseTaps=0;
 };
 // Owns all advanced serial stages and delay alignment. Configuration requires both endpoints stopped.
 class SignalChain {
 public:
+ static constexpr std::size_t naturalMinTaps=33,naturalMaxTaps=255,naturalMaxDelay=64;
+ static constexpr std::size_t naturalDelay(std::size_t taps)noexcept{return taps/2<naturalMaxDelay?taps/2:naturalMaxDelay;}
+ // One designed phase stage for every band, immutable once built: IIR sections and one FIR stage. Bands on one
+ // stereo basis need two filters: L and R, or M and S. Bands on both bases need the full 2x2 matrix (LL, LR, RL, RR) in
+ // the same stage, so mixed routing adds no second latency.
+ // Linear phase: the FIR carries the magnitudes. All-pass bands have no magnitude to design, so they are IIR behind it; only
+ // a one-sided all-pass among bands of the other basis changes levels by its position and is part of the matrix.
+ // Natural Phase: every band is an IIR section and the FIR behind them is the delayed ratio of the analog to the digital
+ // response.
  struct PhaseBank {
-  std::array<dsp::LinearPhaseFIR,2> linear{};
-  std::array<dsp::MinimumPhaseFIR,2> natural{};
-  bool isLinear=false;
+  std::array<dsp::FIRKernel,4> fir{};
+  dsp::FIRBasis basis=dsp::FIRBasis::LeftRight;
+  dsp::ParametricEQ::PreparedBank iir{};
+  std::size_t iirCount=0,latency=0;
+  double sampleRate=48000,scale=dsp::eq_parameters::scaleDefault;
+  bool symmetric=false;   // the filters are linear-phase designs
+  std::uint64_t serial=0;   // tells one design from the next, never reused
+  dsp::FIRFilter filter()const noexcept{
+   dsp::FIRFilter f{basis,{}};
+   for(std::size_t i=0;i<fir.size();++i)if(!fir[i].coefficients().empty())f.kernel[i]=&fir[i];
+   return f;
+  }
+  // Control thread, allocates. The response of the finished stage (IIR and FIR) at `count` frequencies in Hz, without
+  // the delay of `latency` samples. One transform per filter, interpolated between its bins, so a whole graph costs little more
+  // than one point.
+  void response(const double* hz,std::size_t count,dsp::ParametricEQ::Response* out)const{
+   using H=std::complex<double>;using Response=dsp::ParametricEQ::Response;
+   constexpr std::size_t n=65536;
+   const dsp::RealFFT fft(n);std::vector<H> packed(n/2);
+   std::array<std::vector<H>,4> spectrum;
+   for(std::size_t path=0;path<fir.size();++path){
+    const auto& h=fir[path].coefficients();if(h.empty())continue;
+    std::fill(packed.begin(),packed.end(),H{});
+    for(std::size_t i=0;i<h.size();++i)if(i&1)packed[i/2].imag(h[i]);else packed[i/2].real(h[i]);
+    spectrum[path].resize(n/2+1);fft.forward(packed.data(),spectrum[path].data());
+    for(std::size_t i=0;i<=n/2;++i)spectrum[path][i]*=std::polar(1.,2*dsp::pi*double(i*latency%n)/double(n));
+   }
+   for(std::size_t j=0;j<count;++j){
+    const double f=std::clamp(hz[j],0.,sampleRate*.5),x=f/sampleRate*double(n);
+    const std::size_t i=std::min(static_cast<std::size_t>(x),n/2-1);
+    std::array<H,4> v{};
+    // Cubic through the four nearest bins; past both ends the spectrum of a real filter mirrors.
+    const double t=x-double(i);
+    const std::array<double,4> weight{-t*(t-1)*(t-2)/6,(t+1)*(t-1)*(t-2)/2,-(t+1)*t*(t-2)/2,(t+1)*t*(t-1)/6};
+    for(std::size_t path=0;path<v.size();++path)if(!spectrum[path].empty())for(std::size_t k=0;k<weight.size();++k){
+     const auto& bins=spectrum[path];
+     v[path]+=weight[k]*(i+k==0?std::conj(bins[1]):i+k>n/2+1?std::conj(bins[n+1-i-k]):bins[i+k-1]);
+    }
+    Response sections;
+    for(const auto& plan:iir)if(const auto h=dsp::ParametricEQ::preparedResponse(plan,f);h!=H{1.})sections=dsp::ParametricEQ::cascadeResponse(sections,h,plan.placement());
+    Response stage{v[0],0,0,v[1]};
+    if(basis==dsp::FIRBasis::MidSide)stage={(v[0]+v[1])*.5,(v[0]-v[1])*.5,(v[0]-v[1])*.5,(v[0]+v[1])*.5};
+    else if(basis==dsp::FIRBasis::Matrix)stage={v[0],v[1],v[2],v[3]};
+    out[j]={stage.ll*sections.ll+stage.lr*sections.rl,stage.ll*sections.lr+stage.lr*sections.rr,
+            stage.rl*sections.ll+stage.rr*sections.rl,stage.rl*sections.lr+stage.rr*sections.rr};
+   }
+  }
  };
 private:
  bool linear_=false,natural_=false;
- std::size_t linearTaps_=0,naturalTaps_=0,fadeSamples_=0;
+ std::size_t phaseTaps_=0,fadeSamples_=0;
  std::unique_ptr<PhaseBank> activeOwner_{},pendingOwner_{};
  PhaseBank* activePhase_=nullptr,*nextPhase_=nullptr;
- std::size_t phaseWarm_=0,phaseFade_=0;
+ std::unique_ptr<dsp::PartitionedConvolver> convolver_{};
+ std::unique_ptr<dsp::ParametricEQ> sections_{};   // the running IIR part of the phase stage
+ bool sectionsPending_=false;
  SpscQueue<PhaseBank*,1> phaseSubmissions_{},phaseRetired_{};
  std::array<std::optional<dsp::SpectralDynamics>,2> spectral_{};
  SpectralGainSnapshot gains_{};
- std::array<std::size_t,SpectralGainSnapshot::columns+1> edges_{};
+ std::array<std::array<std::uint32_t,2>,SpectralGainSnapshot::columns> spans_{};   // first bin and the bin after the last of every column
  std::uint64_t capturedFrame_=0;
  std::array<dsp::CharacterProcessing,2> character_{};std::size_t characterLatency_=0;
  dsp::LookaheadBuffer dryL_{0},dryR_{0},preL_{0},preR_{0},extL_{0},extR_{0},extValid_{0},monL_{0},monR_{0};
 
- static void processBank(PhaseBank* b,double& l,double& r)noexcept{
-  if(b->isLinear){l=b->linear[0].process(l);r=b->linear[1].process(r);}
-  else{l=b->natural[0].process(l);r=b->natural[1].process(r);}
+ using Spectrum=std::vector<std::complex<double>>;
+ static bool midSidePlacement(dsp::Placement p)noexcept{return p==dsp::Placement::Mid||p==dsp::Placement::Side;}
+ static constexpr std::array<std::complex<double> dsp::ParametricEQ::Response::*,4> entries{
+  &dsp::ParametricEQ::Response::ll,&dsp::ParametricEQ::Response::lr,&dsp::ParametricEQ::Response::rl,&dsp::ParametricEQ::Response::rr};
+ static bool designLinear(double fs,const dsp::ParametricEQ& eq,std::size_t taps,PhaseBank& bank){
+  using dsp::Placement;
+  // The longest grid of the FFT class, whatever the length.
+  constexpr std::size_t n=65536,bins=n/2+1;
+  const std::size_t delay=taps/2;
+  // Neighbouring bands of one basis commute and share a run of two component magnitudes. Stereo bands commute with everything.
+  struct Run {bool midSide=false,open=false;std::array<std::vector<double>,2> magnitude;std::array<Spectrum,2> phase;};
+  bool leftRight=false,midSide=false,ordered=false;
+  for(std::size_t slot=0;slot<dsp::ParametricEQ::capacity;++slot){
+   const auto b=eq.config(slot);if(!b||!b->enabled||b->placement==Placement::Stereo)continue;
+   (midSidePlacement(b->placement)?midSide:leftRight)=true;ordered=ordered||b->type==dsp::FilterType::AllPass;
+  }
+  ordered=ordered&&leftRight&&midSide;
+  bank.symmetric=true;
+  std::vector<double> common(bins,1.);Run run;
+  std::vector<dsp::ParametricEQ::Response> product;   // filled only once both bases are in use
+  const auto open=[&](bool ms){run={ms,true,{std::vector<double>(bins,1.),std::vector<double>(bins,1.)},{}};};
+  const auto close=[&]{
+   if(product.empty())product.resize(bins);
+   for(std::size_t side=0;side<2;++side){
+    Spectrum h(run.magnitude[side].begin(),run.magnitude[side].end());
+    if(!run.phase[side].empty())for(std::size_t i=0;i<bins;++i)h[i]*=run.phase[side][i];
+    const auto placement=run.midSide?(side?Placement::Side:Placement::Mid):(side?Placement::Right:Placement::Left);
+    for(std::size_t i=0;i<bins;++i)product[i]=dsp::ParametricEQ::cascadeResponse(product[i],h[i],placement);
+   }
+  };
+  for(std::size_t slot=0;slot<dsp::ParametricEQ::capacity;++slot){
+   const auto b=eq.config(slot);if(!b||!b->enabled)continue;
+   const bool allPass=b->type==dsp::FilterType::AllPass;
+   if(allPass&&!(ordered&&b->placement!=Placement::Stereo)){
+    if(!dsp::ParametricEQ::prepareBand(fs,*b,bank.iir[slot],eq.gainScale()))return false;
+    ++bank.iirCount;continue;
+   }
+   auto* target=&common;
+   if(b->placement!=Placement::Stereo){
+    const bool ms=midSidePlacement(b->placement);
+    if(run.open&&run.midSide!=ms){close();run.open=false;}
+    if(!run.open)open(ms);
+    const std::size_t side=b->placement==Placement::Right||b->placement==Placement::Side;
+    if(allPass){
+     const auto c=dsp::allPass(fs,b->frequency,b->q);if(!c)return false;
+     auto& phase=run.phase[side];if(phase.empty())phase.assign(bins,1.);
+     for(std::size_t i=0;i<bins;++i)phase[i]*=c->response(2*dsp::pi*double(i)/double(n));
+     continue;
+    }
+    target=&run.magnitude[side];
+   }
+   for(std::size_t i=0;i<bins;++i){const auto m=eq.targetMagnitude(slot,fs*i/n);if(!m)return false;(*target)[i]*=*m;}
+  }
+  const auto design=[&](const Spectrum& target,std::size_t path,bool zeroPhase){
+   return bank.fir[path].replace(dsp::windowedImpulse(target,taps,delay,zeroPhase));
+  };
+  if(product.empty()){
+   if(!run.open)open(false);
+   auto& m=run.magnitude;
+   for(auto& component:m)for(std::size_t i=0;i<bins;++i)component[i]*=common[i];
+   bank.basis=run.midSide?dsp::FIRBasis::MidSide:dsp::FIRBasis::LeftRight;
+   if(!design(Spectrum(m[0].begin(),m[0].end()),0,true))return false;
+   if(m[1]==m[0]){bank.fir[1]=bank.fir[0];return true;}
+   return design(Spectrum(m[1].begin(),m[1].end()),1,true);
+  }
+  close();
+  for(std::size_t i=0;i<bins;++i)for(const auto entry:entries)product[i].*entry*=common[i];
+  bank.basis=dsp::FIRBasis::Matrix;bank.symmetric=!ordered;
+  Spectrum target(bins);
+  for(std::size_t path=0;path<entries.size();++path){
+   for(std::size_t i=0;i<bins;++i){const auto v=product[i].*entries[path];target[i]=bank.symmetric?v.real():v;}
+   if(!design(target,path,bank.symmetric))return false;
+  }
+  return true;
  }
+ static bool designNatural(double fs,const dsp::ParametricEQ& eq,std::size_t taps,PhaseBank& bank){
+  using H=std::complex<double>;using Response=dsp::ParametricEQ::Response;
+  constexpr std::size_t n=4096,bins=n/2+1;
+  std::array<std::size_t,dsp::ParametricEQ::capacity> used{};std::size_t count=0;
+  bool leftRight=false,midSide=false;
+  for(std::size_t slot=0;slot<dsp::ParametricEQ::capacity;++slot){
+   const auto b=eq.config(slot);if(!b)continue;
+   if(!dsp::ParametricEQ::prepareBand(fs,*b,bank.iir[slot],eq.gainScale()))return false;
+   if(!b->enabled)continue;
+   used[count++]=slot;++bank.iirCount;
+   if(b->placement!=dsp::Placement::Stereo)(midSidePlacement(b->placement)?midSide:leftRight)=true;
+  }
+  bank.basis=leftRight&&midSide?dsp::FIRBasis::Matrix:midSide?dsp::FIRBasis::MidSide:dsp::FIRBasis::LeftRight;
+  const bool matrix=bank.basis==dsp::FIRBasis::Matrix;
+  const std::size_t paths=matrix?4:2;
+  std::array<Spectrum,4> target;for(std::size_t p=0;p<paths;++p)target[p].resize(bins);
+  // Below -40 dB the correction fades out: it cannot be heard there, and a large ratio deep in a stop band would spill into
+  // the pass band of so short a filter.
+  const auto weighted=[](H correction,double level,H unity){return unity+(correction-unity)*std::min(1.,level*100);};
+  for(std::size_t i=0;i<bins;++i){
+   const double f=std::max(1.,fs*double(i)/double(n));
+   // Above 0.45 fs the phase turns to 0, as a real filter needs at Nyquist.
+   const double x=std::clamp((double(i)/double(n)-.45)/.05,0.,1.),keep=.5+.5*std::cos(dsp::pi*x);
+   const auto real=[&](H v){const double sign=v.real()<0?-1.:1.;return sign*std::polar(std::abs(v),std::arg(sign*v)*keep);};
+   Response analog,digital,ratios;std::array<H,2> side{1.,1.};std::array<double,2> level{1.,1.};
+   for(std::size_t k=0;k<count;++k){
+    const auto& plan=bank.iir[used[k]];
+    H a=dsp::ParametricEQ::analogResponse(plan,f),d=dsp::ParametricEQ::preparedResponse(plan,f),q=a/d;
+    if(!std::isfinite(std::norm(q))||std::norm(q)>256.){   // on an exact zero the limit is read next to it
+     a=dsp::ParametricEQ::analogResponse(plan,f*1.00001);d=dsp::ParametricEQ::preparedResponse(plan,f*1.00001);q=a/d;
+     if(!std::isfinite(std::norm(q))||std::norm(q)>256.){q=1.;d=a;}
+    }
+    const auto placement=plan.placement();
+    if(matrix){
+     analog=dsp::ParametricEQ::cascadeResponse(analog,a,placement);digital=dsp::ParametricEQ::cascadeResponse(digital,d,placement);
+     ratios=dsp::ParametricEQ::cascadeResponse(ratios,q,placement);
+    }else for(std::size_t c=0;c<2;++c){
+     if(placement!=dsp::Placement::Stereo&&c!=std::size_t(placement==dsp::Placement::Right||placement==dsp::Placement::Side))continue;
+     side[c]*=q;level[c]*=std::abs(a);
+    }
+   }
+   if(!matrix){for(std::size_t c=0;c<2;++c)target[c][i]=real(weighted(side[c],level[c],1.));continue;}
+   // analog * inverse(digital). Where the digital matrix is close to singular, the product of the band ratios stands in.
+   const H det=digital.ll*digital.rr-digital.lr*digital.rl;
+   Response c{(analog.ll*digital.rr-analog.lr*digital.rl)/det,(analog.lr*digital.ll-analog.ll*digital.lr)/det,
+              (analog.rl*digital.rr-analog.rr*digital.rl)/det,(analog.rr*digital.ll-analog.rl*digital.lr)/det};
+   for(const auto entry:entries)if(!std::isfinite(std::norm(c.*entry))||std::norm(c.*entry-ratios.*entry)>1.){c=ratios;break;}
+   const double first=std::hypot(std::abs(analog.ll),std::abs(analog.lr)),second=std::hypot(std::abs(analog.rl),std::abs(analog.rr));
+   for(std::size_t p=0;p<paths;++p)target[p][i]=real(weighted(c.*entries[p],p<2?first:second,p==0||p==3?1.:0.));
+  }
+  for(std::size_t p=0;p<paths;++p){
+   if(p==1&&!matrix&&target[1]==target[0]){bank.fir[1]=bank.fir[0];continue;}
+   if(!bank.fir[p].replace(dsp::windowedImpulse(target[p],taps,naturalDelay(taps))))return false;
+  }
+  return true;
+ }
+ // Control owner only. Empty when a band cannot be designed (for example a combined gain above the FIR limit).
+ static std::unique_ptr<PhaseBank> designPhase(double fs,const dsp::ParametricEQ& eq,bool linear,std::size_t taps){
+  auto bank=std::make_unique<PhaseBank>();
+  bank->sampleRate=fs;bank->scale=eq.gainScale();bank->latency=linear?taps/2:naturalDelay(taps);
+  static std::atomic<std::uint64_t> serial{0};bank->serial=1+serial.fetch_add(1,std::memory_order_relaxed);
+  bank->iir.fill(dsp::ParametricEQ::prepareRemoval(fs));
+  if(!(linear?designLinear(fs,eq,taps,*bank):designNatural(fs,eq,taps,*bank)))return {};
+  return bank;
+ }
+ void retire(PhaseBank* bank)noexcept{PhaseBank* old=activePhase_;activePhase_=bank;if(old)phaseRetired_.tryPush(old);}
 public:
  SignalChain()=default;
  SignalChain(SignalChain&& o)noexcept
-  :linear_(o.linear_),natural_(o.natural_),linearTaps_(o.linearTaps_),naturalTaps_(o.naturalTaps_),fadeSamples_(o.fadeSamples_),
+  :linear_(o.linear_),natural_(o.natural_),phaseTaps_(o.phaseTaps_),fadeSamples_(o.fadeSamples_),
    activeOwner_(std::move(o.activeOwner_)),pendingOwner_(std::move(o.pendingOwner_)),
-   activePhase_(o.activePhase_),nextPhase_(o.nextPhase_),phaseWarm_(o.phaseWarm_),phaseFade_(o.phaseFade_),
-   spectral_(std::move(o.spectral_)),gains_(o.gains_),edges_(o.edges_),capturedFrame_(o.capturedFrame_),
+   activePhase_(o.activePhase_),nextPhase_(o.nextPhase_),
+   convolver_(std::move(o.convolver_)),sections_(std::move(o.sections_)),sectionsPending_(o.sectionsPending_),
+   spectral_(std::move(o.spectral_)),gains_(o.gains_),spans_(o.spans_),capturedFrame_(o.capturedFrame_),
    character_(std::move(o.character_)),characterLatency_(o.characterLatency_),
    dryL_(std::move(o.dryL_)),dryR_(std::move(o.dryR_)),preL_(std::move(o.preL_)),preR_(std::move(o.preR_)),
    extL_(std::move(o.extL_)),extR_(std::move(o.extR_)),extValid_(std::move(o.extValid_)),
    monL_(std::move(o.monL_)),monR_(std::move(o.monR_)){
-  o.linear_=false;o.natural_=false;o.activePhase_=nullptr;o.nextPhase_=nullptr;o.phaseWarm_=0;o.phaseFade_=0;
+  o.linear_=false;o.natural_=false;o.activePhase_=nullptr;o.nextPhase_=nullptr;o.sectionsPending_=false;
  }
  SignalChain& operator=(SignalChain&& o)noexcept{
   if(this==&o)return *this;
   PhaseBank* tmp=nullptr;
   while(phaseSubmissions_.tryPop(tmp)){}
   while(phaseRetired_.tryPop(tmp)){}
-  linear_=o.linear_;natural_=o.natural_;linearTaps_=o.linearTaps_;naturalTaps_=o.naturalTaps_;fadeSamples_=o.fadeSamples_;
+  linear_=o.linear_;natural_=o.natural_;phaseTaps_=o.phaseTaps_;fadeSamples_=o.fadeSamples_;
   activeOwner_=std::move(o.activeOwner_);pendingOwner_=std::move(o.pendingOwner_);
-  activePhase_=o.activePhase_;nextPhase_=o.nextPhase_;phaseWarm_=o.phaseWarm_;phaseFade_=o.phaseFade_;
-  spectral_=std::move(o.spectral_);gains_=o.gains_;edges_=o.edges_;capturedFrame_=o.capturedFrame_;
+  activePhase_=o.activePhase_;nextPhase_=o.nextPhase_;
+  convolver_=std::move(o.convolver_);sections_=std::move(o.sections_);sectionsPending_=o.sectionsPending_;
+  spectral_=std::move(o.spectral_);gains_=o.gains_;spans_=o.spans_;capturedFrame_=o.capturedFrame_;
   character_=std::move(o.character_);characterLatency_=o.characterLatency_;
   dryL_=std::move(o.dryL_);dryR_=std::move(o.dryR_);preL_=std::move(o.preL_);preR_=std::move(o.preR_);
   extL_=std::move(o.extL_);extR_=std::move(o.extR_);extValid_=std::move(o.extValid_);
   monL_=std::move(o.monL_);monR_=std::move(o.monR_);
-  o.linear_=false;o.natural_=false;o.activePhase_=nullptr;o.nextPhase_=nullptr;o.phaseWarm_=0;o.phaseFade_=0;
+  o.linear_=false;o.natural_=false;o.activePhase_=nullptr;o.nextPhase_=nullptr;o.sectionsPending_=false;
   return *this;
  }
  bool configure(double fs,const dsp::ParametricEQ& eq,const AdvancedConfig& c) {
   if(!std::isfinite(fs)||fs<8000||fs>768000||eq.sampleRate()!=fs)return false;
   if(eq.linearDesignOnly()&&!c.linearPhaseTaps)return false;
-  if(c.naturalPhaseTaps>4095||(c.naturalPhaseTaps&&c.linearPhaseTaps))return false;
-  if(c.linearPhaseTaps>4095||(c.linearPhaseTaps&&!(c.linearPhaseTaps&1)))return false;
+  if(c.naturalPhaseTaps&&(c.naturalPhaseTaps<naturalMinTaps||c.naturalPhaseTaps>naturalMaxTaps||c.linearPhaseTaps))return false;
+  if(c.linearPhaseTaps>dsp::firMaxTaps||(c.linearPhaseTaps&&!(c.linearPhaseTaps&1)))return false;
   if(!dsp::SpectralDynamics::validConfig(c.spectral))return false;
   if(c.spectralFFT&&(c.spectralFFT<16||c.spectralFFT>8192||(c.spectralFFT&(c.spectralFFT-1))))return false;
   SignalChain next;
   next.fadeSamples_=std::max<std::size_t>(1,static_cast<std::size_t>(std::llround(fs*0.005)));
-  if(c.linearPhaseTaps){
-   // Only a diagonal stereo-common response is supported in this first integration.
-   for(std::size_t i=0;i<dsp::ParametricEQ::capacity;++i){auto b=eq.config(i);if(b&&b->enabled&&(b->placement!=dsp::Placement::Stereo||b->type==dsp::FilterType::AllPass))return false;}
-   std::size_t n=2048;while(n<=c.linearPhaseTaps*4)n*=2;
-   std::vector<double> mag(n/2+1);for(std::size_t i=0;i<mag.size();++i)mag[i]=std::abs(eq.response(fs*i/n).ll);
-   next.activeOwner_=std::make_unique<PhaseBank>();
-   next.activeOwner_->isLinear=true;
-   for(auto& f:next.activeOwner_->linear)if(!f.configure(mag,c.linearPhaseTaps))return false;
-   next.linear_=true;next.linearTaps_=c.linearPhaseTaps;next.activePhase_=next.activeOwner_.get();
-  }
-  if(c.naturalPhaseTaps){
-   std::size_t n=2048;while(n<=c.naturalPhaseTaps*4)n*=2;
-   std::vector<double> mag(n/2+1);
-   for(std::size_t i=0;i<mag.size();++i){auto m=eq.analogMagnitude(fs*i/n);if(!m)return false;mag[i]=*m;}
-   next.activeOwner_=std::make_unique<PhaseBank>();
-   next.activeOwner_->isLinear=false;
-   for(auto& f:next.activeOwner_->natural)if(!f.configure(mag,c.naturalPhaseTaps))return false;
-   next.natural_=true;next.naturalTaps_=c.naturalPhaseTaps;next.activePhase_=next.activeOwner_.get();
+  if(c.linearPhaseTaps||c.naturalPhaseTaps){
+   next.linear_=c.linearPhaseTaps!=0;next.natural_=!next.linear_;
+   next.phaseTaps_=next.linear_?c.linearPhaseTaps:c.naturalPhaseTaps;
+   next.activeOwner_=designPhase(fs,eq,next.linear_,next.phaseTaps_);
+   if(!next.activeOwner_)return false;
+   next.activePhase_=next.activeOwner_.get();
+   next.sections_=std::make_unique<dsp::ParametricEQ>();
+   if(!next.sections_->prepare(fs)||!next.sections_->applyPreparedBank(next.activePhase_->iir,0,next.activePhase_->scale))return false;
+   next.convolver_=std::make_unique<dsp::PartitionedConvolver>();
+   if(!next.convolver_->prepare(next.phaseTaps_)||!next.convolver_->set(next.activePhase_->filter()))return false;
   }
   if(c.spectralFFT){
    for(auto& f:next.spectral_){f.emplace(c.spectralFFT,fs);if(!f->configure(c.spectral))return false;}
    // Prepare the bin bounds off the audio thread. Include 20 kHz in the last interval.
-   for(std::size_t i=0;i<next.edges_.size();++i){
-    const auto bin=SpectralGainSnapshot::edgeHz(i)*c.spectralFFT/fs;
-    const auto end=i==SpectralGainSnapshot::columns?std::floor(bin)+1:std::ceil(bin);
-    next.edges_[i]=std::min(c.spectralFFT/2+1,static_cast<std::size_t>(end));
+   // A column narrower than a bin shows the bin it lies in.
+   const auto bin=[&](double column){return SpectralGainSnapshot::edgeHz(column)*c.spectralFFT/fs;};
+   const auto bins=c.spectralFFT/2+1;
+   for(std::size_t i=0;i<next.spans_.size();++i){
+    auto first=std::min(bins,static_cast<std::size_t>(std::ceil(bin(i))));
+    auto end=std::min(bins,static_cast<std::size_t>(i+1==next.spans_.size()?std::floor(bin(i+1))+1:std::ceil(bin(i+1))));
+    if(first>=end&&bin(i)<bins){first=std::min(bins-1,static_cast<std::size_t>(std::lround(bin(i+.5))));end=first+1;}
+    next.spans_[i]={static_cast<std::uint32_t>(first),static_cast<std::uint32_t>(end)};
    }
   }
   for(auto& f:next.character_)if(!f.configure(c.character,c.oversampling))return false;
@@ -139,7 +332,9 @@ public:
  bool linearPhase()const noexcept{return linear_;}
  bool naturalPhase()const noexcept{return natural_;}
  bool phaseDesigned()const noexcept{return linear_||natural_;}
- std::size_t phaseLatency()const noexcept{return linear_&&activePhase_?activePhase_->linear[0].latency():0;}
+ std::size_t phaseLatency()const noexcept{return activePhase_?activePhase_->latency:0;}
+ // Control owner only: the newest designed stage, for the graph. Valid until the next phase call on this thread.
+ const PhaseBank* phaseBank()const noexcept{return pendingOwner_?pendingOwner_.get():activeOwner_.get();}
  void reclaimPhase()noexcept{
   PhaseBank* retired=nullptr;
   while(phaseRetired_.tryPop(retired)){
@@ -150,23 +345,7 @@ public:
  bool phaseBusy()noexcept{reclaimPhase();return static_cast<bool>(pendingOwner_);}
  std::unique_ptr<PhaseBank> preparePhase(double fs,const dsp::ParametricEQ& eq)const{
   if(!phaseDesigned()||!std::isfinite(fs)||fs<8000||fs>768000||eq.sampleRate()!=fs)return {};
-  if(linear_){
-   for(std::size_t i=0;i<dsp::ParametricEQ::capacity;++i){auto b=eq.config(i);if(b&&b->enabled&&(b->placement!=dsp::Placement::Stereo||b->type==dsp::FilterType::AllPass))return {};}
-   std::size_t n=2048;while(n<=linearTaps_*4)n*=2;
-   std::vector<double> mag(n/2+1);for(std::size_t i=0;i<mag.size();++i)mag[i]=std::abs(eq.response(fs*i/n).ll);
-   auto bank=std::make_unique<PhaseBank>();bank->isLinear=true;
-   for(auto& f:bank->linear)if(!f.configure(mag,linearTaps_))return {};
-   return bank;
-  }
-  if(natural_){
-   std::size_t n=2048;while(n<=naturalTaps_*4)n*=2;
-   std::vector<double> mag(n/2+1);
-   for(std::size_t i=0;i<mag.size();++i){auto m=eq.analogMagnitude(fs*i/n);if(!m)return {};mag[i]=*m;}
-   auto bank=std::make_unique<PhaseBank>();bank->isLinear=false;
-   for(auto& f:bank->natural)if(!f.configure(mag,naturalTaps_))return {};
-   return bank;
-  }
-  return {};
+  return designPhase(fs,eq,linear_,phaseTaps_);
  }
  bool submitPhase(std::unique_ptr<PhaseBank> bank)noexcept{
   reclaimPhase();
@@ -178,6 +357,9 @@ public:
  }
  std::size_t spectralLatency()const noexcept{return spectral_[0]?spectral_[0]->latency():0;}
  std::size_t latency()const noexcept{return dryL_.latency();}
+ // Stages behind the monitor tap. The monitor path only aligns their delay, so its level can differ from the processed signal.
+ bool processesAfterMonitor()const noexcept{return spectral_[0]||characterLatency_||character_[0].mode()!=dsp::CharacterMode::Clean;}
+ std::size_t monitorLatency()const noexcept{return monL_.latency();}
  // Audio owner only. Scan at most one pair of gain arrays per block, and
  // only after a new hop. The consumer sees a value copy via EQTelemetry.
  const SpectralGainSnapshot& spectralGains()noexcept{
@@ -187,7 +369,7 @@ public:
   const auto& right=spectral_[1]->gainDb();
   for(std::size_t i=0;i<gains_.columns;++i){
    double peak=0;
-   for(std::size_t k=edges_[i];k<edges_[i+1];++k){
+   for(std::size_t k=spans_[i][0];k<spans_[i][1];++k){
     if(std::abs(left[k])>std::abs(peak))peak=left[k];
     if(std::abs(right[k])>std::abs(peak))peak=right[k];
    }
@@ -198,46 +380,29 @@ public:
  }
  void reset()noexcept{
   capturedFrame_=0;gains_={};
-  if(nextPhase_){PhaseBank* old=activePhase_;activePhase_=nextPhase_;nextPhase_=nullptr;if(old)phaseRetired_.tryPush(old);}
-  PhaseBank* queued=nullptr;
-  while(phaseSubmissions_.tryPop(queued)){PhaseBank* old=activePhase_;activePhase_=queued;if(old)phaseRetired_.tryPush(old);}
-  phaseWarm_=0;phaseFade_=0;
-  if(activePhase_){for(auto& f:activePhase_->linear)f.reset();for(auto& f:activePhase_->natural)f.reset();}
+  PhaseBank* next=nextPhase_;nextPhase_=nullptr;
+  while(phaseSubmissions_.tryPop(next)){}
+  if(sections_){
+   sections_->reset();
+   if(next){sections_->applyPreparedBank(next->iir,0,next->scale);retire(next);convolver_->set(activePhase_->filter());}
+   sections_->reset();convolver_->reset();
+  }
+  sectionsPending_=false;
   for(auto& f:spectral_)if(f)f->reset();for(auto& f:character_)f.reset();
   dryL_.reset();dryR_.reset();preL_.reset();preR_.reset();extL_.reset();extR_.reset();extValid_.reset();monL_.reset();monR_.reset();
  }
  bool staticEQ(dsp::ParametricEQ& eq,double& l,double& r)noexcept{
   if(!phaseDesigned())return eq.process(l,r);
-  if(!nextPhase_&&phaseSubmissions_.tryPop(nextPhase_)){
-   phaseWarm_=nextPhase_->isLinear?linearTaps_:naturalTaps_;
-   phaseFade_=fadeSamples_;
-  }
-  if(nextPhase_){
-   if(phaseWarm_>0){
-    double nl=l,nr=r;
-    processBank(activePhase_,l,r);
-    processBank(nextPhase_,nl,nr);
-    --phaseWarm_;
-   }else if(phaseFade_>0){
-    double nl=l,nr=r;
-    processBank(activePhase_,l,r);
-    processBank(nextPhase_,nl,nr);
-    const double mix=static_cast<double>(fadeSamples_-phaseFade_+1)/static_cast<double>(fadeSamples_);
-    l=l*(1.0-mix)+nl*mix;
-    r=r*(1.0-mix)+nr*mix;
-    --phaseFade_;
-    if(phaseFade_==0){
-     PhaseBank* old=activePhase_;
-     activePhase_=nextPhase_;
-     nextPhase_=nullptr;
-     if(old)phaseRetired_.tryPush(old);
-    }
-   }else{
-    processBank(activePhase_,l,r);
-   }
-  }else{
-   processBank(activePhase_,l,r);
-  }
+  if(!nextPhase_&&phaseSubmissions_.tryPop(nextPhase_))sectionsPending_=convolver_->exchange(nextPhase_->filter(),fadeSamples_);
+  // Sections and FIR change over the same samples. Compatible sections keep their state and glide.
+  if(sectionsPending_&&convolver_->ramping()){sections_->applyPreparedBank(nextPhase_->iir,fadeSamples_,nextPhase_->scale);sectionsPending_=false;}
+  // Natural Phase corrects what its sections put out. Linear phase has its all-pass sections behind the FIR, which leaves
+  // the long input history of the FIR independent of them; the two commute.
+  const bool sections=activePhase_->iirCount||nextPhase_;
+  if(sections&&natural_)sections_->process(l,r);
+  convolver_->process(l,r);
+  if(sections&&linear_)sections_->process(l,r);
+  if(nextPhase_&&!convolver_->exchanging()){retire(nextPhase_);nextPhase_=nullptr;}
   return true;
  }
  bool alignDetector(double& l,double& r,double& el,double& er)noexcept{const bool valid=std::isfinite(el)&&std::isfinite(er);l=preL_.process(l);r=preR_.process(r);el=extL_.process(valid?el:0);er=extR_.process(valid?er:0);return extValid_.process(valid?1.:0.)>.5;}

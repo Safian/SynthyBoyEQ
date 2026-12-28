@@ -1,5 +1,23 @@
 # Oversampling — native FIR measurements
 
+## Halfband production stages
+
+Darwin arm64, Apple M5 Pro, Apple Clang 21.0.0, `-O3`. The response row is the level of a sine through interpolation and decimation relative to 1 kHz at 44.1 kHz. The alias row is the 11 kHz cubic fixture described below, at 48 kHz over a coherent window.
+
+| Quantity | Previous windowed FIR | 2× | 4× |
+| --- | ---: | ---: | ---: |
+| 18 kHz (dB) | −1.3 | within 0.007 | within 0.007 |
+| 19 kHz (dB) | −5.2 | within 0.007 | within 0.007 |
+| 20 kHz (dB) | −13.8 | within 0.007 | within 0.007 |
+| Folded third harmonic relative to 1× (dB) | not measured with this window | −73.7 | −74.3 |
+| Delay (samples) | 32 | 47 | 53 |
+
+In one timing run of the same probe a sample cost 13.9 ns at 2× and 19.7 ns at 4×, against 19.2 and 33.9 ns for the previous filter. On Key 61 the [complete callback](../../../plugin/EQEngine/benchmarks/mpc-host.md#smoothed-limiter-and-halfband-oversampling-on-key-61) at 4× costs the same as with the previous filter within the spread of the runs. The same holds [on XL](../../../plugin/EQEngine/benchmarks/mpc-host.md#smoothed-limiter-and-halfband-oversampling-on-xl).
+
+The sections below describe the previous windowed FIR, which they call production, and the prototype that led to the current stages. Check out `37f1096` to reproduce them.
+
+## Previous windowed FIR
+
 Darwin arm64, Apple M5 Pro, Apple Clang 21.0.0, CMake Release. A mono 11 kHz, 0.9-peak sine at 48 kHz is passed through a cubic transfer at each factor. The existing complex projection measures the folded third harmonic at 15 kHz. Timing excludes configuration and input setup and includes a volatile result store per sample. Each batch processes 1024 samples, with 128 batches recorded after 16 warmups. The p99 uses nearest rank.
 
 | Factor | Alias relative to 1× (dB) | Median ns/sample | p99 ns/sample | Highest ns/sample |

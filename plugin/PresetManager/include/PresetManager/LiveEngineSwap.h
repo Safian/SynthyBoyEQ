@@ -26,7 +26,8 @@ class LiveEngineSwap {
   bool process(float* l,float* r,std::size_t n,const float* el,const float* er,EQTelemetry& t)noexcept {
    if(!engine->process(l,r,n,el,er))return false;
    for(std::size_t i=0;i<n;++i){l[i]=static_cast<float>(left.process(l[i]));r[i]=static_cast<float>(right.process(r[i]));}
-   engine->pollTelemetry(t);return true;
+   EQTelemetry next;if(engine->pollTelemetry(next))t.follow(next);
+   return true;
   }
  };
  static constexpr std::size_t chunkSize=256;
@@ -44,6 +45,7 @@ class LiveEngineSwap {
  std::size_t warm_=0,fade_=0;bool triggered_=false;
  std::uint64_t block_=0,applied_=0;
  std::array<float,chunkSize> oldL_{},oldR_{},newL_{},newR_{};
+ std::array<FilterTapSample,chunkSize> filterTap_{}; // of the active path, for the analyzer packets
  std::size_t warmup(const PluginConfig& c,std::size_t latency)const noexcept {
   return std::max({latency,fadeSamples_,c.advanced.linearPhaseTaps,c.advanced.naturalPhaseTaps,c.advanced.spectralFFT});
  }
@@ -82,6 +84,8 @@ public:
  LiveEngineSwap& operator=(const LiveEngineSwap&)=delete;
  std::size_t latency()const noexcept{return latency_.load(std::memory_order_acquire);}
  bool negotiatedLatency()const noexcept{return negotiated_;}
+ std::size_t engineLatency()const noexcept{return owner_->engine->latency();} // control owner only; without the padding
+ const SignalChain::PhaseBank* phaseBank()const noexcept{return (pendingOwner_?pendingOwner_:owner_)->engine->phaseBank();} // control owner only, valid until its next call
  std::uint32_t nextTokenSeed()const noexcept{return nextToken_;} // stopped/control owner only
  bool busy()noexcept {reclaim();return static_cast<bool>(pendingOwner_);}
  // Same effective latency: ordinary warmed crossfade. In negotiated mode no
@@ -95,9 +99,10 @@ public:
  // for compatible edits; structural edits still use a prewarmed second path.
  bool submitCompatible(const PluginConfig& c)noexcept {
   if(negotiated_||busy()||outcome_)return false;
-  if(owner_->engine->phaseDesigned())return owner_->engine->enqueuePhaseLiveTransaction(c.bands,c.output,&c.dynamics);
-  return owner_->engine->enqueueLiveTransaction(c.bands,c.output,&c.dynamics);
+  if(owner_->engine->phaseDesigned())return owner_->engine->enqueuePhaseLiveTransaction(c.bands,c.output,&c.dynamics,&c.limiter);
+  return owner_->engine->enqueueLiveTransaction(c.bands,c.output,&c.dynamics,&c.limiter);
  }
+ bool acceptsEdit()noexcept{return !busy()&&!outcome_&&owner_->engine->acceptsTransaction();}
  // Sole audio owner, with the control producer explicitly quiescent.
  // A published ordinary swap is already accepted, so reset installs it before
  // clearing histories. No allocation, destruction or host callback here.
@@ -130,7 +135,7 @@ public:
  bool listen(std::optional<std::size_t> slot)noexcept{return !busy()&&!outcome_&&owner_->engine->enqueueSidechainListen(slot);}
  void configureAnalyzerStopped(bool enabled)noexcept{analyzer_.configureStopped(enabled);analyzer_.setLatencyAudio(latency());}
  bool pollAnalyzer(AnalyzerPacket& packet)noexcept{return analyzer_.poll(packet);}
- bool pollTelemetry(EQTelemetry& result)noexcept{bool found=false;for(std::size_t i=0;i<decltype(telemetry_)::capacity;++i){EQTelemetry next;if(!telemetry_.tryPop(next))break;result=next;found=true;}return found;}
+ bool pollTelemetry(EQTelemetry& result)noexcept{return pollLatest(telemetry_,result);}
  bool process(float* l,float* r,std::size_t n,const float* el=nullptr,const float* er=nullptr)noexcept{return processImpl(l,r,n,el,er,0,0,0);}
  // The host guarantees that compensation for acknowledgedLatency is effective
  // on this exact nonempty callback. Distinct timebases are not crossfaded by
@@ -165,6 +170,7 @@ private:
    std::copy_n(l+offset,count,oldL_.data());std::copy_n(r+offset,count,oldR_.data());
    if(next_){std::copy_n(oldL_.data(),count,newL_.data());std::copy_n(oldR_.data(),count,newR_.data());}
    const auto* extL=el?el+offset:nullptr;const auto* extR=er?er+offset:nullptr;
+   active_->engine->setFilterTap(filterTap_.data());analyzer_.setFilterLatency(active_->engine->filterLatency());
    if(!active_->process(oldL_.data(),oldR_.data(),count,extL,extR,latest))return false;
    EQTelemetry newTelemetry{};
    if(next_&&!next_->process(newL_.data(),newR_.data(),count,extL,extR,newTelemetry))return false;
@@ -173,7 +179,7 @@ private:
     float x=oldL_[i],y=oldR_[i];if(next_&&!warm_&&(!next_->token||triggered_)){const double mix=static_cast<double>(fadeSamples_-fade_+i+1)/fadeSamples_;x=static_cast<float>(x+(newL_[i]-x)*mix);y=static_cast<float>(y+(newR_[i]-y)*mix);}
     const float externalSampleL=el?safe(el[j]):0.f,externalSampleR=er?safe(er[j]):0.f;
     l[j]=safe(x);r[j]=safe(y);outPeak=std::max(outPeak,std::max(std::abs(l[j]),std::abs(r[j])));
-    analyzer_.push(a,b,l[j],r[j],externalSampleL,externalSampleR,el!=nullptr);
+    analyzer_.push(a,b,l[j],r[j],externalSampleL,externalSampleR,el!=nullptr,filterTap_[i]);
    }
    if(next_){if(warm_){warm_-=count;if(!warm_&&next_->token)readyToken_.store(next_->token,std::memory_order_release);}
     else if(!next_->token||triggered_){fade_-=count;if(!fade_){latest=newTelemetry;installNext();}}}

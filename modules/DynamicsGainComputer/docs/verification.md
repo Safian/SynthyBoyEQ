@@ -1,6 +1,6 @@
 # DynamicsGainComputer — verification
 
-[Executable test](../tests/test.cpp) defines the current numeric acceptance checks. Run independently using `cmake -S . -B /tmp/DynamicsGainComputer-build && cmake --build /tmp/DynamicsGainComputer-build && ctest --test-dir /tmp/DynamicsGainComputer-build --output-on-failure`. See [integration evidence](../../../docs/engineering/host-validation.md).
+[Executable test](../tests/test.cpp) defines the current numeric acceptance checks. Run independently using `cmake -S . -B /tmp/DynamicsGainComputer-build && cmake --build /tmp/DynamicsGainComputer-build && ctest --test-dir /tmp/DynamicsGainComputer-build --output-on-failure`. See integration evidence.
 
 ## Qualification on macOS
 

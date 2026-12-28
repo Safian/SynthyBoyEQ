@@ -75,6 +75,12 @@ add_subdirectory(plugin/PluginState)
 add_subdirectory(plugin/PresetManager)
 add_executable(eq-inspect tools/eq-inspect/main.cpp)
 target_link_libraries(eq-inspect PRIVATE EQEngine)
+add_executable(eq-report tools/eq-report.cpp)
+target_link_libraries(eq-report PRIVATE PresetManager EQEngine)
+if(BUILD_TESTING)
+ # Runs the report tool; the rows themselves are judged by tools/eq-report.sh.
+ add_test(NAME EQReport COMMAND eq-report --report --section stages)
+endif()
 add_subdirectory(platform/MPC/UI/Components/GPU/EQCurveDisplay)
 
 if(BUILD_TESTING)

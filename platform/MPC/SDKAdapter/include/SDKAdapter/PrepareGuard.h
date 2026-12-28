@@ -52,7 +52,7 @@ public:
  RebuildScope(const RebuildScope&)=delete;RebuildScope& operator=(const RebuildScope&)=delete;
  bool ok()const noexcept{return ok_;}
 };
-// Value-initialises an object in place: `x={}` builds a temporary of the full size on the stack first, which a 364 KB AnalyzerFrame must never do.
+// Value-initialises an object in place: `x={}` builds a temporary of the full size on the stack first, which a 420 KB AnalyzerFrame must never do.
 template<class T> inline void resetInPlace(T& t) noexcept {
  static_assert(std::is_trivially_destructible_v<T>,"resetInPlace is for plain data");
  ::new(static_cast<void*>(&t)) T{};

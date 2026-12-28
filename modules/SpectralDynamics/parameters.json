@@ -5,8 +5,12 @@
       "min": -180,
       "max": 60,
       "default": -24,
-      "unit": "dBFS coherent bin amplitude"
-    }
+      "unit": "dBFS",
+      "bandOctaves": 0.16666666666666666,
+      "minBandBins": 3,
+      "kneeDb": 6
+    },
+    "note": "Level of the band around each bin, 1/6 octave and at least 3 bins, window noise bandwidth removed: a full-scale sine reads 0 dB at every FFT length. Soft knee."
   },
   "rangeDb": {
     "status": "baseline-provisional",
@@ -24,9 +28,9 @@
       "max": 1,
       "default": 1,
       "unit": "normalized",
-      "maxRadiusBins": 8
+      "maxSpreadOctaves": 0.5
     },
-    "note": "1 = individual bins; 0 = widest symmetric gain-neighborhood smoothing; limited to active band."
+    "note": "1 = the cut as detected; lower values widen every cut to both sides, down to half depth at maxSpreadOctaves. The depth at the peak stays."
   },
   "tilt": {
     "status": "baseline-provisional",
@@ -66,9 +70,11 @@
     "definition": {
       "min": 0,
       "max": 384000,
-      "default": 0,
-      "unit": "Hz"
-    }
+      "default": 20,
+      "unit": "Hz",
+      "edgeOctaves": 0.3333333333333333
+    },
+    "note": "Process range. Full effect inside, smooth fall over edgeOctaves outside. An end at its default is open: nothing is excluded on that side."
   },
   "highHz": {
     "status": "baseline-provisional",
@@ -97,21 +103,21 @@
     "definition": {
       "type": "boolean",
       "default": false,
-      "trackingMs": 1000,
+      "widthOctaves": 1,
       "marginDb": 6,
+      "minMarginDb": 3,
       "silenceDb": -100
     },
-    "note": "Per-bin slow coherent dB reference; margin above the reference; manual threshold remains stored."
+    "note": "Each band against the mean power of the rest of its one-octave neighbourhood in the same frame; margin plus tilt, not below minMarginDb. Manual threshold remains stored."
   },
   "autoRange": {
     "status": "baseline-provisional",
     "definition": {
       "type": "boolean",
       "default": false,
-      "trackingMs": 500,
       "headroomDb": 3
     },
-    "note": "Adaptive cap is slow mean of requested absolute correction plus headroom, bounded by the signed manual range. Never increases the manual cap."
+    "note": "Caps the correction at the excess of the band over its neighbourhood plus headroom, before attack and release. Never increases the manual cap."
   },
   "externalSidechain": {
     "status": "baseline-provisional",
@@ -120,5 +126,21 @@
       "unit": "boolean"
     },
     "note": "Explicit external detector bus. Missing or nonfinite samples invalidate detector window; unity spectral gain until a complete new window."
+  },
+  "delta": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": "Output what the stage removes: aligned dry minus processed."
+  },
+  "bypass": {
+    "status": "baseline-provisional",
+    "definition": {
+      "type": "boolean",
+      "default": false
+    },
+    "note": "No correction at the same latency; the detector keeps running."
   }
 }

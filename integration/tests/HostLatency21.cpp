@@ -31,12 +31,12 @@ int main(){
  redo=manager.requestHostRedo();CHECK(redo);const auto abortedToken=redo->token;CHECK(manager.abortHostRecallStopped()&&!manager.fullRecallBusy()&&manager.latency()==0);
  redo=manager.requestHostRedo();CHECK(redo&&redo->token!=abortedToken&&manager.abortHostRecallStopped());
  // Equal-latency structural event: starts a warmed full-engine fade at exact offset, not at a block boundary.
- auto scheduled=manager.state();scheduled.advanced.character=dsp::CharacterMode::Warm;scheduled.advanced.naturalPhaseTaps=65;auto event=manager.requestScheduledAutomation(scheduled);CHECK(event&&event->oldSamples==0&&event->newSamples==0);fill(.4f);CHECK(manager.process(l.data(),r.data(),l.size())&&manager.hostRecallReady(event->token));fill(.4f);
+ auto scheduled=manager.state();scheduled.advanced.character=dsp::CharacterMode::Warm;auto event=manager.requestScheduledAutomation(scheduled);CHECK(event&&event->oldSamples==0&&event->newSamples==0);fill(.4f);CHECK(manager.process(l.data(),r.data(),l.size())&&manager.hostRecallReady(event->token));fill(.4f);
  const auto target=dsp::CharacterProcessing::shape(.4f,dsp::CharacterMode::Warm);
  allocation_probe::start();const bool eventOK=manager.processScheduledAutomation(l.data(),r.data(),128,event->token,91,0);alloc=allocation_probe::stop();CHECK(eventOK&&!alloc.allocations&&!alloc.deallocations&&!manager.cancelHostRecall(event->token));
  for(std::size_t i=0;i<91;++i)CHECK(std::abs(l[i]-.4)<1e-7);
  CHECK(std::abs(l[91]-(.4f+(target-.4f)/240))<1e-7&&std::abs(l[127]-(.4f+(target-.4f)*37/240))<1e-7);
- fill(.4f);CHECK(manager.process(l.data(),r.data(),l.size())&&std::abs(l.back()-target)<1e-7);outcome=manager.pollHostRecall();CHECK(outcome&&outcome->applied&&manager.state().advanced.naturalPhaseTaps==65&&!manager.fullRecallBusy());
+ fill(.4f);CHECK(manager.process(l.data(),r.data(),l.size())&&std::abs(l.back()-target)<1e-7);outcome=manager.pollHostRecall();CHECK(outcome&&outcome->applied&&manager.state().advanced.character==dsp::CharacterMode::Warm&&!manager.fullRecallBusy());
  // Fixed-budget fallback also schedules structural changes exactly within its aligned timeline.
  plugin::PresetManager fixed(48000,{},512);auto targetState=fixed.state();targetState.advanced.spectralFFT=128;targetState.advanced.spectral.rangeDb=0;targetState.output.outputGainDb=6;event=fixed.requestScheduledAutomation(targetState);CHECK(event&&event->oldSamples==512&&event->newSamples==512);fill();CHECK(fixed.process(l.data(),r.data(),l.size())&&fixed.hostRecallReady(event->token));fill();CHECK(fixed.processScheduledAutomation(l.data(),r.data(),l.size(),event->token,75,512));
  for(std::size_t i=0;i<75;++i){CHECK(std::abs(l[i]-.1)<1e-7);}

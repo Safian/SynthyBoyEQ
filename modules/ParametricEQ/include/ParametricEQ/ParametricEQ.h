@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <StereoProcessing/StereoProcessing.h>
 #include <TiltShelfFilter/TiltShelfFilter.h>
+#include <Biquad/AnalogPrototype.h>
 #include <BellFilter/BellFilter.h>
 #include <LowShelfFilter/LowShelfFilter.h>
 #include <HighShelfFilter/HighShelfFilter.h>
@@ -26,20 +27,49 @@ inline std::optional<std::array<BandConfig,2>> splitStereoBand(const BandConfig&
  auto first=b,second=b;first.placement=midSide?Placement::Mid:Placement::Left;second.placement=midSide?Placement::Side:Placement::Right;
  return std::array<BandConfig,2>{first,second};
 }
+// Q shapes every band except Flat Tilt, a Brickwall cut and the one-pole 6 dB/oct cut, which has no resonance.
+inline bool usesQ(const BandConfig& b) noexcept {
+ if(b.type==FilterType::LowCut||b.type==FilterType::HighCut)return !b.brickwall&&(b.cutSlope==0||b.cutSlope>cut_parameters::step);
+ return b.type!=FilterType::FlatTilt;
+}
 class ParametricEQ {
 public: static constexpr std::size_t capacity=eq_parameters::capacity;
 private:
- static constexpr std::size_t maxSections=std::max(cutMaxSections,std::max(powerLawPairs,std::size_t{2}));
+ static constexpr std::size_t maxSections=std::max(cutMaxSections,powerLawSections);
 public:
  // Coefficients only, prepared outside audio. Runtime filter states never cross threads.
- class PreparedBand {friend class ParametricEQ;std::array<BiquadCoefficients,maxSections> coefficients_{};BandConfig config_{};bool used_=false,linearTarget_=false;std::size_t count_=0;double fs_=0,scale_=eq_parameters::scaleDefault;};
+ class PreparedBand {friend class ParametricEQ;std::array<BiquadCoefficients,maxSections> coefficients_{};BandConfig config_{};bool used_=false,linearTarget_=false;std::size_t count_=0;double fs_=0,scale_=eq_parameters::scaleDefault;public:Placement placement()const noexcept{return config_.placement;}};
 private:
  struct Slot {std::array<RoutedBiquad,maxSections> filter{};PreparedBand plan{};};
- struct Transition {Slot old{};std::size_t remaining=0,total=0;};
+ // A compatible edit glides: one filter keeps its state and its coefficients move linearly to the new set. Any other edit
+ // crossfades from the old filter to a fresh one.
+ struct Transition {Slot old{};std::size_t remaining=0,total=0;bool glide=false;};
  std::array<Slot,capacity> slots_{};std::array<Transition,capacity> transitions_{};std::array<Slot,capacity> staged_{};double fs_=48000,gainScale_=eq_parameters::scaleDefault;bool linearDesignOnly_=false;
  static void run(Slot& b,double& l,double& r) noexcept {if(b.plan.used_&&b.plan.config_.enabled)for(std::size_t i=0;i<b.plan.count_;++i)b.filter[i].process(l,r);}
  static bool instantiate(const PreparedBand& plan,Slot& out) noexcept {
   Slot fresh;fresh.plan=plan;for(std::size_t i=0;i<plan.count_;++i)if(!fresh.filter[i].configure(plan.coefficients_[i],plan.config_.placement))return false;out=fresh;return true;
+ }
+ // Order of a cut in dB/oct; 0 (the Q mode) is one second-order section. A history of another order does not fit: the
+ // first-order section and the biquad it turns into scale the same state by 1/f differently.
+ static double cutOrder(const BandConfig& b) noexcept {return b.type!=FilterType::LowCut&&b.type!=FilterType::HighCut?0:b.cutSlope==0?12:b.cutSlope;}
+ // Flat Tilt moves all its poles and zeros with the slope, so a kept history overshoots after a large change. From about
+ // 2 dB/oct on, the crossfade is the quieter one.
+ static constexpr double tiltGlide=2;
+ static double tilt(const PreparedBand& b) noexcept {return b.config_.type==FilterType::FlatTilt?b.config_.tiltSlope*b.scale_/100.:0;}
+ static bool compatible(const PreparedBand& a,const PreparedBand& b) noexcept {
+  return a.used_&&b.used_&&a.config_.enabled&&b.config_.enabled&&!a.linearTarget_&&!b.linearTarget_&&a.count_==b.count_&&
+   a.config_.type==b.config_.type&&cutOrder(a.config_)==cutOrder(b.config_)&&std::abs(tilt(a)-tilt(b))<=tiltGlide&&a.config_.placement==b.config_.placement&&sharesHistory(a.config_.frequency,b.config_.frequency);
+ }
+ // `fresh` is already instantiated from the new plan.
+ void install(std::size_t i,Slot& fresh,std::size_t fadeSamples) noexcept {
+  const bool glide=compatible(slots_[i].plan,fresh.plan);
+  if(glide)for(std::size_t k=0;k<fresh.plan.count_;++k)fresh.filter[k].adoptState(slots_[i].filter[k]);
+  if(fadeSamples)transitions_[i]={slots_[i],fadeSamples,fadeSamples,glide};
+  slots_[i]=fresh;
+ }
+ static void glide(Slot& s,const Transition& t) noexcept {
+  const double mix=static_cast<double>(t.total-t.remaining+1)/static_cast<double>(t.total);
+  for(std::size_t k=0;k<s.plan.count_;++k)s.filter[k].glide(t.remaining==1?s.plan.coefficients_[k]:blend(t.old.plan.coefficients_[k],s.plan.coefficients_[k],mix));
  }
  static bool samePlan(const PreparedBand& a,const PreparedBand& b) noexcept {
   if(a.used_!=b.used_)return false;
@@ -71,15 +101,15 @@ public:
   case FilterType::HighShelf:c=highShelf(fs,b.frequency,b.q,b.gain);break;
   case FilterType::LowCut:case FilterType::HighCut:
    if(b.brickwall||(b.cutSlope!=0&&!discreteSlope(b.cutSlope))){
-    if(!linearDesignOnly||b.placement!=Placement::Stereo)return false;
+    if(!linearDesignOnly)return false;
     fresh.linearTarget_=true;fresh.count_=0;designed=true;break;
    }
    if(!b.cutSlope)c=b.type==FilterType::LowCut?lowCut(fs,b.frequency,b.q):highCut(fs,b.frequency,b.q);
-   else {auto d=butterworthCut(fs,b.frequency,static_cast<unsigned>(b.cutSlope),b.type==FilterType::LowCut?CutDirection::HighPass:CutDirection::LowPass);if(!d)return false;fresh.count_=d->count;std::copy_n(d->coefficients.begin(),d->count,fresh.coefficients_.begin());designed=true;}break;
+   else {auto d=butterworthCut(fs,b.frequency,static_cast<unsigned>(b.cutSlope),b.type==FilterType::LowCut?CutDirection::HighPass:CutDirection::LowPass,b.q);if(!d)return false;fresh.count_=d->count;std::copy_n(d->coefficients.begin(),d->count,fresh.coefficients_.begin());designed=true;}break;
   case FilterType::Notch:c=notch(fs,b.frequency,b.q);break;
   case FilterType::BandPass:c=bandPass(fs,b.frequency,b.q);break;
   case FilterType::AllPass:c=allPass(fs,b.frequency,b.q);break;
-  case FilterType::TiltShelf:{auto t=tiltShelf(fs,b.frequency,b.q,b.gain);if(!t)return false;std::copy(t->begin(),t->end(),fresh.coefficients_.begin());fresh.count_=2;designed=true;break;}
+  case FilterType::TiltShelf:c=tiltShelf(fs,b.frequency,b.q,b.gain);break;
   case FilterType::FlatTilt:{auto t=flatTilt(fs,b.frequency,b.tiltSlope);if(!t)return false;fresh.count_=t->count;std::copy_n(t->coefficients.begin(),t->count,fresh.coefficients_.begin());designed=true;break;}
   default:return false;
   }
@@ -91,8 +121,7 @@ public:
  bool applyPrepared(std::size_t slot,const PreparedBand& prepared,std::size_t fadeSamples=0) noexcept {
   if(slot>=capacity||prepared.fs_!=fs_||(prepared.linearTarget_&&!linearDesignOnly_)||(prepared.used_&&prepared.scale_!=gainScale_)||transitions_[slot].remaining)return false;
   Slot fresh;if(!instantiate(prepared,fresh))return false;
-  if(fadeSamples)transitions_[slot]={slots_[slot],fadeSamples,fadeSamples};
-  slots_[slot]=fresh;return true;
+  install(slot,fresh,fadeSamples);return true;
  }
  using PreparedBank=std::array<PreparedBand,capacity>;
  // Called on the audio owner at a block boundary. Stage all changed slots before
@@ -102,12 +131,12 @@ public:
   for(std::size_t i=0;i<capacity;++i){const auto& p=plans[i];if(transitions_[i].remaining||p.fs_!=fs_||p.linearTarget_||(p.used_&&p.scale_!=scale))return {};}
   std::array<bool,capacity> changed{};std::size_t count=0;
   for(std::size_t i=0;i<capacity;++i){if(samePlan(slots_[i].plan,plans[i]))continue;if(!instantiate(plans[i],staged_[i]))return {};changed[i]=true;++count;}
-  for(std::size_t i=0;i<capacity;++i){if(!changed[i])continue;if(fadeSamples)transitions_[i]={slots_[i],fadeSamples,fadeSamples};slots_[i]=staged_[i];}
+  for(std::size_t i=0;i<capacity;++i){if(changed[i])install(i,staged_[i],fadeSamples);}
   gainScale_=scale;return count;
  }
  std::size_t transitionRemaining(std::size_t slot)const noexcept{return slot<capacity?transitions_[slot].remaining:0;}
  bool transitioning(std::size_t slot) const noexcept {return slot<capacity&&transitions_[slot].remaining!=0;}
- bool configure(std::size_t slot,BandConfig b) noexcept {PreparedBand p;return slot<capacity&&prepareBand(fs_,b,p,gainScale_,linearDesignOnly_)&&applyPrepared(slot,p);}
+ bool configure(std::size_t slot,BandConfig b) noexcept {PreparedBand p;if(slot>=capacity||!prepareBand(fs_,b,p,gainScale_,linearDesignOnly_)||!applyPrepared(slot,p))return false;for(auto& f:slots_[slot].filter)f.reset();return true;} // stopped edit, starts from silence
  // Stopped-only transactional re-design, preserving unscaled band configurations.
  bool setGainScaleStopped(double scale) noexcept {
   if(!validGainScale(scale))return false;
@@ -127,19 +156,59 @@ public:
   PreparedBand a,c;Slot sa,sc;if(!prepareBand(fs_,(*pair)[0],a,gainScale_)||!prepareBand(fs_,(*pair)[1],c,gainScale_)||!instantiate(a,sa)||!instantiate(c,sc))return false;
   slots_[source]=sa;slots_[destination]=sc;return true;
  }
- void reset() noexcept {for(auto& b:slots_)for(auto& f:b.filter)f.reset();transitions_={};}
- bool process(double& l,double& r) noexcept {if(linearDesignOnly_)return false;for(std::size_t slot=0;slot<capacity;++slot){auto& t=transitions_[slot];if(!t.remaining){run(slots_[slot],l,r);continue;}double oldL=l,oldR=r;run(t.old,oldL,oldR);run(slots_[slot],l,r);const double mix=static_cast<double>(t.total-t.remaining+1)/static_cast<double>(t.total);l=oldL+(l-oldL)*mix;r=oldR+(r-oldR)*mix;--t.remaining;}return true;}
- // Analog-frequency magnitude target for the causal phase-design backend. Map each
- // band's analog frequency ratio back into its original prewarped digital prototype.
- std::optional<double> analogMagnitude(double f) const noexcept {
-  if(!std::isfinite(f)||f<0||f>fs_*.5||linearDesignOnly_)return {};
-  double magnitude=1;
-  for(const auto& slot:slots_){const auto& b=slot.plan;if(!b.used_||!b.config_.enabled)continue;
-   if(b.linearTarget_||b.config_.placement!=Placement::Stereo||b.config_.type==FilterType::AllPass)return {};
-   const double fc=b.config_.frequency;
-   const double angle=2*std::atan((f/fc)*std::tan(pi*fc/fs_));
-   for(std::size_t i=0;i<b.count_;++i)magnitude*=std::abs(b.coefficients_[i].response(angle));
+ void reset() noexcept {for(std::size_t i=0;i<capacity;++i){auto& t=transitions_[i];if(t.remaining&&t.glide){t.remaining=1;glide(slots_[i],t);}for(auto& f:slots_[i].filter)f.reset();}transitions_={};}
+ bool process(double& l,double& r) noexcept {if(linearDesignOnly_)return false;for(std::size_t slot=0;slot<capacity;++slot){auto& t=transitions_[slot];if(!t.remaining){run(slots_[slot],l,r);continue;}if(t.glide){glide(slots_[slot],t);run(slots_[slot],l,r);--t.remaining;continue;}double oldL=l,oldR=r;run(t.old,oldL,oldR);run(slots_[slot],l,r);const double mix=static_cast<double>(t.total-t.remaining+1)/static_cast<double>(t.total);l=oldL+(l-oldL)*mix;r=oldR+(r-oldR)*mix;--t.remaining;}return true;}
+ // Analog magnitude of one band in its affected component. The phase modes build this, so they need no detour over the
+ // digital sections, which stop at Nyquist.
+ static double analogMagnitude(const PreparedBand& b,double f) noexcept {
+  if(!b.used_||!b.config_.enabled)return 1.;
+  const auto& c=b.config_;const double r=f/c.frequency,gain=c.gain*b.scale_/100.;
+  switch(c.type){
+  case FilterType::Bell:return std::sqrt(analog::bell(r,c.q,gain));
+  case FilterType::LowShelf:return std::sqrt(analog::lowShelf(r,c.q,gain));
+  case FilterType::HighShelf:return std::sqrt(analog::highShelf(r,c.q,gain));
+  case FilterType::TiltShelf:return std::sqrt(analog::highShelf(r,c.q,gain))*std::pow(10.,-gain/40);
+  case FilterType::LowCut:case FilterType::HighCut:
+   return cutMagnitudeTarget(b.fs_,c.frequency,std::clamp(f,0.,b.fs_*.5),c.cutSlope!=0?c.cutSlope:2*cut_parameters::step,c.type==FilterType::LowCut?CutDirection::HighPass:CutDirection::LowPass,c.brickwall,c.q).value_or(0.);
+  case FilterType::Notch:return std::sqrt(analog::notch(r,c.q));
+  case FilterType::BandPass:return std::sqrt(analog::bandPass(r,c.q));
+  case FilterType::FlatTilt:return std::pow(10.,c.tiltSlope*b.scale_/100.*std::log2(std::max(f,tilt_parameters::lowHz)/c.frequency)/20);
+  case FilterType::AllPass:return 1.;
   }
+  return 1.;
+ }
+ // The analog prototype of analogMagnitude with its phase, in the affected component. Natural Phase aims at this. Fraction and
+ // Brickwall cuts have no prototype with a phase and return their magnitude. A Flat Tilt is the minimum-phase power law,
+ // which the prepared sections match below the audio top, so their phase is taken there.
+ static std::complex<double> analogResponse(const PreparedBand& b,double f) noexcept {
+  if(!b.used_||!b.config_.enabled)return 1.;
+  using H=std::complex<double>;
+  const auto& c=b.config_;const double r=f/c.frequency,u=1-r*r,a=std::pow(10.,c.gain*b.scale_/4000.);
+  switch(c.type){
+  case FilterType::Bell:return H{u,r*a/c.q}/H{u,r/(a*c.q)};
+  case FilterType::LowShelf:{const double damping=r*std::sqrt(a)/c.q;return a*H{a-r*r,damping}/H{1-a*r*r,damping};}
+  case FilterType::HighShelf:case FilterType::TiltShelf:{const double damping=r*std::sqrt(a)/c.q;return (c.type==FilterType::HighShelf?a:1.)*H{1-a*r*r,damping}/H{a-r*r,damping};}
+  case FilterType::Notch:return u/H{u,r/c.q};
+  case FilterType::BandPass:return H{0,r/c.q}/H{u,r/c.q};
+  case FilterType::AllPass:return H{u,-r/c.q}/H{u,r/c.q};
+  case FilterType::LowCut:case FilterType::HighCut:{
+   if(b.linearTarget_)return analogMagnitude(b,f);
+   const unsigned order=c.cutSlope!=0?static_cast<unsigned>(c.cutSlope)/cut_parameters::step:2;
+   const bool lowPass=c.type==FilterType::HighCut;H h=1;
+   if(order%2)h*=(lowPass?H{1}:H{0,r})/H{1,r};
+   for(unsigned k=order/2;k>0;--k){const double q=(k==1?c.q/butterworthQ:1.)/(2*std::sin((2*k-1)*pi/(2*order)));h*=(lowPass?1.:-r*r)/H{u,r/q};}
+   return h;
+  }
+  case FilterType::FlatTilt:{
+   const double e=c.tiltSlope*b.scale_/100./(20*std::log10(2.)),x=std::clamp(std::log2(std::max(f,1.)/500.)/2,0.,1.),w=x*x*(3-2*x);
+   return std::polar(analogMagnitude(b,f),w*e*pi/2+(1-w)*std::arg(preparedResponse(b,f)));
+  }
+  }
+  return 1.;
+ }
+ std::optional<double> targetMagnitude(std::size_t slot,double f) const noexcept {
+  if(slot>=capacity||!std::isfinite(f)||f<0||f>fs_*.5)return {};
+  const double magnitude=analogMagnitude(slots_[slot].plan,f);
   return std::isfinite(magnitude)?std::optional<double>{magnitude}:std::nullopt;
  }
  // Target transfer response (not the instantaneous crossfade). Query only while stopped or on a separate control-owned model.
@@ -147,11 +216,20 @@ public:
  // Scalar response in the band's affected component (L/R/M/S or stereo).
  // Expose the prepared coefficients, not a second filter design.
  static std::complex<double> preparedResponse(const PreparedBand& b,double f) noexcept {
+  return !b.used_||!b.config_.enabled?1.:preparedResponse(b,f,std::polar(1.,-2*pi*f/b.fs_));
+ }
+ // z1 = exp(-j w) at f, for a caller with many bands.
+ static std::complex<double> preparedResponse(const PreparedBand& b,double f,std::complex<double> z1) noexcept {
   if(!b.used_||!b.config_.enabled)return 1.;
-  if(b.linearTarget_){const auto& c=b.config_;return cutMagnitudeTarget(b.fs_,c.frequency,std::clamp(f,0.,b.fs_*.5),c.cutSlope,c.type==FilterType::LowCut?CutDirection::HighPass:CutDirection::LowPass,c.brickwall).value_or(0.);}
+  if(b.linearTarget_)return analogMagnitude(b,f);
   std::complex<double> h=1;
-  for(std::size_t i=0;i<b.count_;++i)h*=b.coefficients_[i].response(2*pi*f/b.fs_);
+  for(std::size_t i=0;i<b.count_;++i)h*=b.coefficients_[i].response(z1);
   return h;
+ }
+ // What a phase mode aims at for this band: linear phase takes the analog magnitude, Natural Phase the analog response with its phase.
+ static std::complex<double> phaseModeResponse(const PreparedBand& b,double f,bool linear) noexcept {
+  if(!linear)return analogResponse(b,f);
+  return !b.used_||!b.config_.enabled||b.config_.type==FilterType::AllPass?preparedResponse(b,f):analogMagnitude(b,f);
  }
  static Response cascadeResponse(Response out,std::complex<double> h,Placement placement) noexcept {
   Response m;
@@ -159,7 +237,7 @@ public:
   return {m.ll*out.ll+m.lr*out.rl,m.ll*out.lr+m.lr*out.rr,m.rl*out.ll+m.rr*out.rl,m.rl*out.lr+m.rr*out.rr};
  }
  Response response(double f) const noexcept {
-  Response out;for(const auto& slot:slots_){const auto& b=slot.plan;if(b.used_&&b.config_.enabled)out=cascadeResponse(out,preparedResponse(b,f),b.config_.placement);}
+  Response out;for(const auto& slot:slots_){const auto& b=slot.plan;if(b.used_&&b.config_.enabled)out=cascadeResponse(out,linearDesignOnly_?phaseModeResponse(b,f,true):preparedResponse(b,f),b.config_.placement);}
   return out;
  }
 };

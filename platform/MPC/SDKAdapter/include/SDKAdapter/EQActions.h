@@ -42,7 +42,7 @@ public:
    case CutMode::LegacyQ:b.cutSlope=0;b.brickwall=false;break;
    case CutMode::Butterworth:if(!b.cutSlope)b.cutSlope=dsp::cut_parameters::minSlope;b.brickwall=false;break;
    case CutMode::Brickwall:
-    if(!stopped||!s.advanced.linearPhaseTaps||b.placement!=dsp::Placement::Stereo)return false;
+    if(!stopped||!s.advanced.linearPhaseTaps)return false;
     b.brickwall=true;break;
    default:return false;
   }

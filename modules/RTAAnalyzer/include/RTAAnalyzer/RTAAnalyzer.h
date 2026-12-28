@@ -6,6 +6,8 @@
 #include <stdexcept>
 namespace synthyboy::dsp {
 struct RTABand {double centerHz,lowHz,highHz;};
+// A band level on the dBFS scale of AES17, where a full-scale sine reads 0 dB although its mean square is one half.
+inline double rtaLevelDb(double meanSquare) noexcept {return powerToDb(2*meanSquare);}
 class RTAAnalyzer {
  struct Weight {std::size_t bin;double fraction;};
  struct Mapping {RTABand band;std::vector<Weight> weights;};

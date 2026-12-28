@@ -5,4 +5,3 @@
 - [Component catalog](Components/README.md)
 - [Screens](Screens/README.md)
 - [Component Gallery](ComponentGallery/README.md)
-- [SDK compatibility](Compatibility/README.md)

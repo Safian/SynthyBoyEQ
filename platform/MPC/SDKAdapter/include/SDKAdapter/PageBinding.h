@@ -5,6 +5,9 @@
 #include <type_traits>
 
 namespace synthyboy::mpc {
+// Times and ratios are logarithmic, so that the short and low values get most of the travel. The engine also takes 0 ms, which a
+// logarithmic dial cannot have: these are the lowest values of the dials.
+inline constexpr double attackDialMin=.1,releaseDialMin=1;
 // One binding dispatch for reads and edits. Reads never copy PluginConfig.
 class PageBinding {
  using Config=plugin::PluginConfig;
@@ -18,6 +21,10 @@ class PageBinding {
    if constexpr(mutableState)if(write)value=lo+*write*(hi-lo);
    return (value-lo)/(hi-lo);
   };
+  auto logarithmic=[&](auto& value,double lo,double hi)->std::optional<double>{
+   if constexpr(mutableState)if(write)value=*write<=0?lo:*write>=1?hi:lo*std::pow(hi/lo,*write);
+   return value<=lo?0.:std::log(value/lo)/std::log(hi/lo);
+  };
   auto choice=[&](auto& value,auto off,auto on)->std::optional<double>{
    if constexpr(mutableState)if(write)value=*write>=.5?on:off;
    if(value==off)return 0.;
@@ -25,18 +32,19 @@ class PageBinding {
    return {};
   };
 #define NUM(o,k,v,l,h) if(owner==o&&key==k){return number(v,l,h);}
+#define LOG(o,k,v,l,h) if(owner==o&&key==k){return logarithmic(v,l,h);}
 #define BOOL(o,k,v) if(owner==o&&key==k)return choice(v,false,true);
 #define CHOICE(o,k,v,a,b) if(owner==o&&key==k)return choice(v,a,b);
   NUM("ParametricEQ","gainScale",s.staticGainScale,eq_parameters::scaleMin,eq_parameters::scaleMax)
   NUM("Limiter","thresholdDb",s.limiter.thresholdDb,limiter_parameters::thresholdMin,limiter_parameters::thresholdMax)
   NUM("Limiter","ceilingDb",s.limiter.ceilingDb,limiter_parameters::ceilingMin,limiter_parameters::ceilingMax)
-  NUM("Limiter","releaseMs",s.limiter.releaseMs,limiter_parameters::releaseMin,limiter_parameters::releaseMax)
+  LOG("Limiter","releaseMs",s.limiter.releaseMs,releaseDialMin,limiter_parameters::releaseMax)
   NUM("Limiter","lookaheadMs",s.limiter.lookaheadMs,limiter_parameters::lookaheadMin,limiter_parameters::lookaheadMax)
   NUM("Limiter","channelLink",s.limiter.channelLink,limiter_parameters::linkMin,limiter_parameters::linkMax)
   NUM("SpectralDynamics","thresholdDb",s.advanced.spectral.thresholdDb,spectral_parameters::thresholdDb_min,spectral_parameters::thresholdDb_max)
   NUM("SpectralDynamics","rangeDb",s.advanced.spectral.rangeDb,spectral_parameters::rangeDb_min,spectral_parameters::rangeDb_max)
-  NUM("SpectralDynamics","attackMs",s.advanced.spectral.attackMs,spectral_parameters::attackMs_min,spectral_parameters::attackMs_max)
-  NUM("SpectralDynamics","releaseMs",s.advanced.spectral.releaseMs,spectral_parameters::releaseMs_min,spectral_parameters::releaseMs_max)
+  LOG("SpectralDynamics","attackMs",s.advanced.spectral.attackMs,attackDialMin,spectral_parameters::attackMs_max)
+  LOG("SpectralDynamics","releaseMs",s.advanced.spectral.releaseMs,releaseDialMin,spectral_parameters::releaseMs_max)
   NUM("SpectralDynamics","density",s.advanced.spectral.density,spectral_parameters::density_min,spectral_parameters::density_max)
   NUM("SpectralDynamics","tilt",s.advanced.spectral.tiltDbPerOct,spectral_parameters::tilt_min,spectral_parameters::tilt_max)
   NUM("OutputProcessing","inputGainDb",s.output.inputGainDb,output_parameters::inputGainMin,output_parameters::inputGainMax)
@@ -64,10 +72,10 @@ class PageBinding {
   if(!d)return {};
   NUM("DynamicEQ","rangeDb",d->rangeDb,dynamic_parameters::rangeMin,dynamic_parameters::rangeMax)
   NUM("DynamicsGainComputer","thresholdDb",d->thresholdDb,dynamics_parameters::thresholdMin,dynamics_parameters::thresholdMax)
-  NUM("DynamicsGainComputer","ratio",d->ratio,dynamics_parameters::ratioMin,dynamics_parameters::ratioMax)
+  LOG("DynamicsGainComputer","ratio",d->ratio,dynamics_parameters::ratioMin,dynamics_parameters::ratioMax)
   NUM("DynamicsGainComputer","kneeDb",d->kneeDb,dynamics_parameters::kneeMin,dynamics_parameters::kneeMax)
-  NUM("EnvelopeFollower","attackMs",d->attackMs,envelope_parameters::attackMin,envelope_parameters::attackMax)
-  NUM("EnvelopeFollower","releaseMs",d->releaseMs,envelope_parameters::releaseMin,envelope_parameters::releaseMax)
+  LOG("EnvelopeFollower","attackMs",d->attackMs,attackDialMin,envelope_parameters::attackMax)
+  LOG("EnvelopeFollower","releaseMs",d->releaseMs,releaseDialMin,envelope_parameters::releaseMax)
   BOOL("DynamicEQ","enabled",d->enabled)
   BOOL("DynamicEQ","autoThreshold",d->autoThreshold)
   BOOL("EnvelopeFollower","autoTiming",d->autoTiming)
@@ -76,6 +84,7 @@ class PageBinding {
   CHOICE("DynamicsGainComputer","mode",d->mode,DynamicsMode::CompressAbove,DynamicsMode::ExpandBelow)
   CHOICE("EnvelopeFollower","detector",d->detector,DetectorMode::Peak,DetectorMode::RMS)
 #undef NUM
+#undef LOG
 #undef BOOL
 #undef CHOICE
   return {};

@@ -12,9 +12,8 @@
   "designBand": {
     "status": "baseline-provisional",
     "definition": {
-      "lowHz": 5,
-      "highHz": 30000,
-      "highSampleRateFraction": 0.48
+      "lowHz": 2,
+      "highSampleRateFraction": 1
     }
   }
 }

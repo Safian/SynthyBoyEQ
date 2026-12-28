@@ -43,6 +43,15 @@ int main(int argc,char**){using namespace synthyboy::dsp;OutputProcessing o;CHEC
    CHECK(v.left==(j==chain.latency()?.75:0)&&v.right==(j==chain.latency()?-.5:0));
   }
  }
+ // Dither pauses after 0.7 s of silence on both channels and is back with the first sample of a signal.
+ {
+  OutputProcessing chain;CHECK(chain.prepare(48000)&&chain.configureDither(16));
+  OutputProcessing::PreparedOutput flat;CHECK(OutputProcessing::prepareOutput({},flat));chain.applyPrepared(flat,0);
+  const auto noise=[&](int samples,double l,double r){double sum=0;for(int i=0;i<samples;++i){const auto v=chain.finish(l,r,0,0);sum+=std::abs(v.left)+std::abs(v.right);}return sum;};
+  CHECK(noise(33000,0,1e-12)>0);
+  CHECK(noise(48000,0,0)>0&&noise(48000,1e-12,0)==0);
+  CHECK(noise(48000,0,2e-9)>0&&noise(48000,0,0)>0&&noise(1000,0,0)==0);
+ }
  if(argc>1){
   OutputProcessing chain;CHECK(chain.prepare(48000)&&chain.configureLimiter(l)&&chain.configureDither(24));
   std::array<double,1001> times{};double sum=0;

@@ -1,8 +1,8 @@
 #pragma once
-// Measured auto gain: integrated loudness (LoudnessMeter, BS.1770 gating) of the EQ input and output over a capture, compared by the AutoGain
-// module. The analyzer packets carry the post-signal delayed by the engine latency; the pre-signal is delayed by the same amount before it is
-// compared. The result is the loudness the output stage must give back (pre minus post); the caller adds the output gain and the
-// compensation that were active during the capture. Control thread only.
+// Measured auto gain: the loudness directly before and directly after the filters over a capture (LoudnessMeter blocks, one gate for both),
+// compared by the AutoGain module. The analyzer packets carry the output tap later by filterLatency samples; the input tap is delayed by the
+// same amount. Bypass, balance, width, output gain, limiter and the old compensation are behind the taps, so the result is the
+// compensation itself. Control thread only.
 #include <AutoGain/AutoGain.h>
 #include <EQEngine/AnalyzerTap.h>
 #include <optional>
@@ -16,12 +16,12 @@ public:
  void stop()noexcept{active_=false;}
  bool active()const noexcept{return active_;}
  void consume(const plugin::AnalyzerPacket& p){
-  if(!active_||!p.latencyKnown)return;
-  if(delayL_.size()!=p.latencySamples){delayL_.assign(p.latencySamples,0.f);delayR_.assign(p.latencySamples,0.f);pos_=0;}
+  if(!active_)return;
+  if(delayL_.size()!=p.filterLatency){delayL_.assign(p.filterLatency,0.f);delayR_.assign(p.filterLatency,0.f);pos_=0;}
   for(std::size_t i=0;i<plugin::AnalyzerPacket::frames;++i){
-   float l=p.preL[i],r=p.preR[i];
+   float l=p.filterInL[i],r=p.filterInR[i];
    if(!delayL_.empty()){std::swap(l,delayL_[pos_]);std::swap(r,delayR_[pos_]);pos_=(pos_+1)%delayL_.size();}
-   capture_.process(l,r,p.postL[i],p.postR[i]);
+   capture_.process(l,r,p.filterOutL[i],p.filterOutR[i]);
   }
  }
  std::optional<double> compensationDb()const noexcept{return capture_.compensationDb();}

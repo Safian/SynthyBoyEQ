@@ -8,6 +8,7 @@ class Dither {std::uint64_t state_;int bits_=0;
 public:
  explicit Dither(std::uint64_t seed=1) noexcept:state_(seed?seed:1){}
  static bool validBits(int bits)noexcept{return bits==0||bits==16||bits==24;}
+ int bits()const noexcept{return bits_;}
  bool configure(int bits) noexcept {if(!validBits(bits))return false;bits_=bits;return true;}
  // TPDF noise and rounding total at most 1.5 LSB inside full scale.
  static constexpr double maximumSampleError()noexcept{return 1.5/(std::uint32_t{1}<<15);}

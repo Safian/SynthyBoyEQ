@@ -1,6 +1,6 @@
 {
   "name": "ParametricEQ",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "maturity": 3,
   "status": "host static bank, split and all ten audition shapes (three full-band)",
   "dependencies": [

@@ -1,6 +1,6 @@
 # UI bindings (proposed)
 
-Each row references the canonical parameter owner. Exact host IDs, defaults, ranges and Q-Link assignment are unresolved; action parameters are provisional IDs.
+Each row references the canonical parameter owner. Host IDs: [params.lock](../../../SDKAdapter/params.lock); Q-Links: [manual](../../../../../usermanual.md#q-link-knobs).
 
 | Control / contract key | Owner | Contract |
 |---|---|---|

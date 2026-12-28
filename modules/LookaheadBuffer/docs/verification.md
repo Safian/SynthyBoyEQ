@@ -1,6 +1,6 @@
 # LookaheadBuffer — verification
 
-[Executable test](../tests/test.cpp) defines the current numeric acceptance checks. Run independently using `cmake -S . -B /tmp/LookaheadBuffer-build && cmake --build /tmp/LookaheadBuffer-build && ctest --test-dir /tmp/LookaheadBuffer-build --output-on-failure`. See [integration evidence](../../../docs/engineering/host-validation.md).
+[Executable test](../tests/test.cpp) defines the current numeric acceptance checks. Run independently using `cmake -S . -B /tmp/LookaheadBuffer-build && cmake --build /tmp/LookaheadBuffer-build && ctest --test-dir /tmp/LookaheadBuffer-build --output-on-failure`. See integration evidence.
 
 ## Qualification on macOS
 

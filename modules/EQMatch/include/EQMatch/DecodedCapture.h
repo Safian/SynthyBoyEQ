@@ -30,7 +30,7 @@ public:
  CaptureTransaction(const MatchCaptureSession& session,CaptureRole role,std::size_t fft,std::size_t hop,WindowFunction window):staged_(session),stream_(fft,hop,window){if(!validRequest(session,role,fft,hop)||!staged_.start(role))throw std::invalid_argument("capture request");}
  bool push(const float* pcm,std::size_t count){
   if(failed_)return false;
-  bool accepted=true;if(!stream_.push(pcm,count,position_,[&](std::uint64_t end,const double* amplitude,const double*,std::size_t bins){accepted=staged_.addFrame(end,amplitude,bins)&&accepted;})||!accepted){failed_=true;return false;}position_+=count;return true;
+  bool accepted=true;if(!stream_.push(pcm,count,position_,[&](std::uint64_t end,const double* amplitude,const double* power,std::size_t bins){double meanSquare=0;for(std::size_t k=0;k<bins;++k)meanSquare+=power[k];accepted=staged_.addFrame(end,amplitude,bins,meanSquare)&&accepted;})||!accepted){failed_=true;return false;}position_+=count;return true;
  }
  bool finish(MatchCaptureSession& session){if(failed_||!staged_.stop())return false;session=std::move(staged_);return true;}
 };

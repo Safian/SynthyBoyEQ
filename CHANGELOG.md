@@ -1,16 +1,115 @@
 # Changelog
 
-## Unreleased MPC validation build
+## 0.5.0 beta
 
+- Leaving the EQ page during playback interrupts the sound for a moment less often than before. It can still happen.
+- Natural Phase is exact in the bass and follows the analog curve in level and phase. A 12 dB bell at 30 Hz used to reach 9.7 dB, and a low cut there was 20 dB off. It now has 1.5 ms of delay.
+- Linear Phase has filters of 1023 to 16383 taps instead of 255 to 2047, so bass bands reach their gain. Medium (4095) is the default. The setting is called Linear Quality, as Natural Phase does not need it.
+- In both phase modes the white curve of the graph is the response of the filters that run. It used to show the setting, up to 6 dB off in the bass.
+- Dynamic bands move their own Gain and keep the shape of the filter. A dynamic cut used to be narrower than a static one, and Gain and Range did not cancel. Tilt Shelf has dynamics too; for types without them the page says so.
+- Attack and Release are the times of the gain, whatever the level. RMS uses a window of 10 ms and reads a sine 3 dB below its peak, as it should; it used to read almost the peak.
+- Spectral Dynamics compares each frequency with its surroundings, so a steady resonance stays under control. It used to be let go after about a second. The result no longer depends on the FFT size, and Density widens a cut without changing its depth. Auto Threshold is on by default.
+- Spectral Dynamics has a frequency range, From and To, and a Delta button that plays what is taken out. Switching it off works at once. The host gets three new parameters, and the numbers of the ones after them move up by three.
+- EQ Match uses the full spectrum of both channels, skips silence, stays between 30 Hz and 16 kHz and corrects by at most 12 dB. The Analyzer page shows what has been recorded and what comes next.
+- Measured Auto Gain compares the loudness directly before and after the filters and works over any length. Bypass, balance and the limiter used to count, and after 10 minutes there was no result.
+- 25 factory programs in the PRESET selector of the MPC. Eleven of them divide the spectrum between the tracks of a mix: sub, mid and reese bass, kick, ghost kick, snare, hats, vocal, pad and lead, reverb return and master. A program is one Undo step and takes effect during playback.
+- A preset that belongs to the other A/B side no longer overwrites the settings of the side in use, and a preset that is loaded during playback is one Undo step.
+- The dials and the lines under the band buttons follow a program or preset at once. They used to show the old values until another band was selected.
+- The engine takes in a loaded preset in whole. In rare cases it could see half of one and take values back.
+- The graph says when the selected band has little effect because a cut of another band has already taken its range away. It is a note only; the sound stays as it is.
+- Sketch adds bands in free slots and leaves the others alone. It used to replace all bands, and refused without a word when one was dynamic. The graph shows how many bands are free.
+- The handles in the graph are larger and farther apart, and the band menu has larger fields. A drag on an empty place no longer adds a band; double-tap does.
+- A group of bands keeps its intervals and gain differences when one of them reaches a limit.
+- The drawn curve goes through the exact peak of every band. A bell with Q 20 used to be drawn up to 5 dB short.
+- A character runs with 2x oversampling unless you choose otherwise. It used to be off.
+- Dither pauses after 0.7 s of silence.
+- Bells, shelves, cuts, band pass and notch keep their shape up to 20 kHz. They used to get narrower or steeper near the top: a 12 dB bell was up to 8 dB off its analog curve and is now within 1 dB for bands up to 16 kHz. All phase modes and the graph use the same curves.
+- Flat Tilt is a straight line from 20 Hz to 20 kHz, within 0.3 dB. At 6 dB/oct it used to be 12.8 dB off at the top.
+- Q works on cuts of 9 dB/oct and more: 0.71 is the plain cut, more adds a resonance at the corner, and in the graph a cut can be dragged up and down. Q used to do nothing once a slope was chosen.
+- Tilt Shelf counts its resonance once. High Q used to act twice.
+- The slopes between the 6 dB/oct steps fall as steeply as their number says close to 20 kHz.
+- Turning a dial or running automation keeps the level of low and narrow boosts and the gain reduction of dynamic bands. Edits used to restart the filter and the detector.
+- Linear and Natural Phase accept Left, Right, Mid, Side and All-Pass bands. An edit the engine cannot realise is taken back and shown as Rejected instead of blocking every later edit.
+- Attack, Release, Ratio and the limiter's Release are logarithmic dials: short times and low ratios have most of the travel. One Q-Link step used to be 39 ms of Attack, so nothing between 0 and 39 ms could be set.
+- The Dynamic modes are called Above and Below, after the side of the threshold they work on. Compress and Expand named the opposite with a positive Range.
+- SC HPF and SC LPF reach from 20 Hz to 20 kHz.
+- A frequency setting means the same at every sample rate.
+- Settings that take effect at STOP can no longer be automated. Their lanes did nothing during playback.
+- The data wheel turns the dial you touched last, and a frame marks it. The wheel used to stay on the last list, so after touching a dial it could change Taps without notice. It now follows the selected band and leaves a dial that a page view hides.
+- New Q-Link assignment on every page. A knob always turns the control that stands at its place in the shown view, also in Spectral Dynamics, Per-Band, Advanced and the analyzer modes, and the MPC shows the name and value of that control. Lists and choices have knobs too. Until now the Analyzer page had none, and the other pages kept turning controls that were hidden.
+- Buttons, choices, lists and dials can all be reached with the cursor keys, from the power button at the top left to the right and down. Only dials, lists and a few switches could be selected before.
+- The panels read from the left: buttons, dials, then lists and choices. Band is a dial on the EQ page, and the Per-Band view of Stereo has the band's Freq, Gain and Q dials. The host gets 84 new UI parameters after the existing ones.
+- The data wheel and the Q-Links no longer change the hidden Q of a Flat Tilt band, or the hidden tilt slope of another type.
+- Pressing the data wheel or double-tapping a dial opens a large value editor.
+- Lists open in the window of the MPC, with a title, a tick on the current choice and pages for long lists. A choice closes the list. On the closed field the data wheel steps through the choices, and a press opens the list. The host gets 37 UI parameters for the lists after the existing ones.
+- The Spectral Dynamics view shows its own gain reduction. The column and the number used to show the band of the Dynamic EQ.
+- A factory program leaves the output monitor, Linear Quality and Oversampling as they are.
+- Spectral Dynamics and 24 dynamic bands take less of the processor. With an FFT of 8192 the effect used to need more time than an MPC Key 61 has for a block.
+- Drawing the moving curves takes much less of the processor: with 24 dynamic bands about a seventh of what it took on an MPC Key 61.
+- A band follows the finger in Linear and Natural Phase. Quick drags used to lag behind and could lose their last part, so the next touch missed the band.
+- The manual says what the delay of an effect means on the MPC: other tracks are not moved to match it. Measured on Key 61.
+- Toolbar button text no longer touches the button border.
+- The Tilt Shelf and Flat Tilt icons were swapped. Each now shows the shape of its own curve.
+- MPC automation records list choices, graph drags and Q-Link turns of the selected band. They used to move the control without being recorded. Checked on Key 61.
+- Undo and Redo of a band move take the selection along.
+- Undo of Add, Duplicate or Split selects the band it came from, and Redo selects the new band again. The selection used to stay on the empty band. With Multi on, Undo and Redo keep the group.
+- After you drag a dial of the selected band, the data wheel goes on from the new value. It used to start from the value before the drag, so one click could jump back.
+- The point of a band that is switched off follows its Gain in the graph. It used to stay on the 0 dB line.
+- The readout in the graph shows the same gain as the dial. It used to show the level at the marker, about half the gain for a shelf. For cuts, Notch and tilt it shows only the values that the filter uses.
+- A new Spectral on/off, FFT, phase or oversampling choice made during playback shows Pending until STOP. It used to look applied unless another control moved too.
+- The sidechain LPF keeps working when the HPF is set above it. It used to switch off while its dial still showed a frequency. The end positions of both dials read Off.
+- Listen switches itself off for a band whose dynamics are bypassed. It used to mute the output.
+- The gain column of the Dynamic page covers the full 30 dB of Range and counts up for a band with a positive Range. It used to stop at 24 dB and stay empty for a boost.
+- The spectral threshold line follows Tilt and gives way to a note when Adaptive sets the threshold. The gain bars of a short FFT have no gaps at low frequencies.
+- An edit the engine cannot realise no longer drops other changes that arrive at the same moment, for example a second automation lane. Rejected stays readable beside running automation.
+- Changing the slope of a low or high cut no longer bursts. A step from 6 to 12 dB/oct could jump by 37 dB at the cutoff.
+- Solo keeps sounding while you edit the band. Every edit used to restart its filter.
+- The True Peak limiter leaves low frequencies below the threshold alone. It used to turn down a loud bass up to 7.7 dB below the threshold.
+- Auto Threshold waits for the level to settle and ignores pauses. After silence it used to cut by the full Range for up to a second.
+- Auto Timing recovers with the set Release after a short hit and slower after a sustained level. It used to be slowest after short hits.
+- Undo works during automation. A running lane used to fill the history and to clear Redo.
+- A and B can hold different phase modes, spectral, character and oversampling settings, and Undo brings these back. They used to take over the last setting after STOP.
+- A new buffer size keeps Undo and the A/B slots.
+- The output fades out and in when a phase mode or another setting with a new delay takes effect after STOP.
+- The goniometer draws left to the upper left and right to the upper right, with L, R, M and S at the axes. It used to be mirrored.
+- The level meters fall by 15 dB per second, hold the peak and keep the clip lamp and the highest value until you tap them or start playback. They used to fall four times as fast, and a single over was usually never shown.
+- RMS, Phase Correlation and the Mid/Side levels are averaged over 0.3 s. They used to jump on bass.
+- The limiter shows every short reduction and the deepest one. Short ones could go unseen.
+- The analyzer shows both channels. It used to show only the left one, so a signal or a band on the right stayed invisible.
+- Narrow tones keep their level in Spectrum, Spectrogram and Waterfall. A tone between two points of the curve used to be drawn too low, at 10 kHz by more than 50 dB.
+- The spectrum is tilted by 4.5 dB/oct around 1 kHz by default, so that a balanced mix looks about level. New instances only; Tilt 0 gives the old view.
+- RTA reads a full-scale sine as 0 dB, as Spectrum does. It used to read 3 dB less.
+- The Compare reference follows Tilt.
+- The frequency curve of the Stereo page covers all frequencies between its points and leaves a gap where there is no signal. It used to show a width for silence.
+- The reported delay counts only the active stages: 0 with the default settings. It used to be 914 samples (20.7 ms) even with the limiter off. A limiter change that needs a longer delay now waits for STOP and shows Pending.
+- Undo, Redo and the other A/B slot survive the changes applied at STOP. They used to be cleared.
+- The delay is a small readout and no longer looks like a control.
+- New layout on all five pages: the same toolbar, graph and control panel in the same place, with equal spacing everywhere. The graphs are larger. The power button is on every page, and the applied state and the delay are at the right end of every toolbar.
+- Moved controls: Balance is on the Stereo page only, Freeze and Peak Hold are in the Analyzer toolbar, and the limiter link is a dial. The Dynamic page has one power button for the band instead of Bypass and On. Slope and Brickwall appear for Low Cut and High Cut only.
+- The automation and Q-Link lists show the choice by name: Low Cut, Left or On. They used to show numbers such as 0.333. The dynamic values of band 1 carry the name of the band like those of the other bands.
+- A control that appears on several pages looks the same and has the same caption. The filter length has one name everywhere.
+- Every parameter has a full name of its own in the value editor and in the automation list, for example "Band 1 Dynamic Attack" instead of "D1 Attack". Threshold, Range, Release and Tilt used to be the names of several parameters. Saved projects and automation keep working, because the order is unchanged.
+- After an internal error of the control worker, the next edit is an Undo step of its own again.
+- One dial or Q-Link turn is one Undo step.
+- The limiter lowers its gain smoothly over the lookahead instead of in one sample.
+- Limiter threshold, ceiling, release and link are edited in place, without preparing a second engine.
+- 2x and 4x oversampling keep the treble up to 20 kHz at 44.1 kHz. The character stage now delays by 47 samples at 2x and 53 at 4x (previously 32).
+- EQ Match ignores the level difference between source and reference.
+- Short taps on toolbar buttons are no longer lost while the plug-in is busy. The control worker restarts after an internal error.
+- Every numeric value shows its unit. The EQ page shows the reported delay.
+- The Stereo page shows the real Mid and Side levels. It used to show each one's share of the energy, so a quiet signal read close to 0 dB.
+- The limiter switch sits in the top left corner of its panel. It used to stick out of the frame on the right.
+- Square goniometer with fading dots, a 1.5 s waveform, and about 2 s of spectrogram and waterfall history. The Stereo page labels no longer overlap.
+- Switching Solo or Sidechain Listen off no longer clicks while a spectral or character stage is active.
 - Added a Flat Tilt slope dial with a dB/oct readout. The original host parameter indices are preserved. The static Q handle is hidden where Q has no effect.
 - Graph drags keep their live feedback and use one Undo step per gesture. Selecting a band asks the MPC host to refresh its readouts.
 - Choosing the current filter type closes its list. Changing bands refreshes the filter and dial values for the newly selected band.
 - Updated the Studio skin and the [manual captures from MPC XL and Key 61](usermanual.md#eq).
-- SDK state loading validates the entire chunk, resets serialized momentary actions before parameter callbacks, and restores the default slope when older projects omit the new parameters.
+- SDK state loading validates the entire chunk, resets serialized momentary actions before parameter callbacks.
 - The control worker reads the DSP inputs whose host values were written. Offline SDK tests verified two independent Gain lanes, saved-state recall and unchanged measured latency.
 - Reduced broadband True Peak overshoot with a longer reconstruction filter and headroom for dither and float rounding. True Peak adds 16 samples of latency.
 - The combined ARM64 and ARM32 test archive retains executable modes and has deterministic ZIP metadata.
 
 Active spectral processing under redraw can exceed the 2.90 ms callback interval at 44.1 kHz/128 on both models. See the [measured workloads](plugin/EQEngine/benchmarks/mpc-host.md#deferred-spectral-synthesis) and the remaining native XRUN and timing checks in the release plan.
 
-See the [host validation](docs/engineering/host-validation.md) and release plan.
+

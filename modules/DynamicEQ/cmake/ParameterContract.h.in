@@ -6,4 +6,5 @@ inline constexpr double rangeDefault=@RANGE_DEFAULT@;
 inline constexpr double autoTrackingMs=@autoTrackingMs@;
 inline constexpr double autoMarginDb=@autoMarginDb@;
 inline constexpr double autoSilenceDb=@autoSilenceDb@;
+inline constexpr double autoGateDb=@autoGateDb@,autoHoldMs=@autoHoldMs@,autoSettleMs=@autoSettleMs@,autoSettleFactor=@autoSettleFactor@;
 }

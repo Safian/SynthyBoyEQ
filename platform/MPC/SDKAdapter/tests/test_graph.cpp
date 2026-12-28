@@ -73,12 +73,25 @@ int main(){
   CHECK(owner.commit(moved));focus.reconcile(owner.state().bands);
   CHECK(focus.primary()==1&&mpc::resolveGraphEdit(drag,owner.state().bands)->slot==1);
   CHECK(mpc::bandHostIndex(0,0)==automation&&mpc::bandHostIndex(*focus.primary(),0)!=automation);
+  // Undo puts the band back, redo moves it again: the selection goes along both times. A slot without the band keeps the focus.
+  {const auto after=owner.state().bands;CHECK(owner.undo());const auto undone=owner.state().bands;
+   CHECK(mpc::followedSlot(after,undone,1)==0);CHECK(owner.redo()&&mpc::followedSlot(undone,owner.state().bands,0)==1);
+   auto gone=undone;gone[0].reset();CHECK(mpc::followedSlot(undone,gone,0)==0&&mpc::followedSlot(undone,undone,5)==5);}
   auto reused=owner.state();reused.bands[1]->id=0;CHECK(owner.commit(reused));
   focus.reconcile(owner.state().bands);CHECK(focus.empty()&&!mpc::resolveGraphEdit(drag,owner.state().bands));
   CHECK(owner.recallAB(0));queue.invalidate();CHECK(owner.state().bands[0]->id==id&&!queue.push(drag));
   drag.generation=queue.generation();CHECK(owner.decodeAndCommit(*bytes));queue.invalidate();
   CHECK(owner.state().bands[0]->id==id&&!queue.push(drag));}
  // Two strokes cannot overwrite one another while the worker is awaiting a host transaction.
+ {   // The queued steps of one drag become one edit; another action, drag or band starts a new one.
+  using A=mpc::GraphAction;
+  mpc::GraphEditQueue q;const auto g=q.generation();mpc::GraphEdit e;
+  const auto step=[&](A action,double a,double b,std::uint32_t group,std::uint32_t band=5){return q.push({action,2,a,b,g,band,group});};
+  CHECK(step(A::Move,2,1,7)&&step(A::Move,1.5,-3,7)&&step(A::Move,.5,.5,7)&&step(A::Q,2,0,7)&&step(A::Q,2,0,7)&&step(A::Range,1,0,8)&&step(A::Range,1.5,0,8)&&step(A::Range,1,0,9)&&
+   step(A::MoveTo,440,1,9)&&step(A::MoveTo,880,1,9)&&step(A::MoveTo,220,1,9,6)&&step(A::Pan,.1,0,0)&&step(A::Pan,.1,0,0));
+  const auto next=[&](A action,double a,double b){if(!q.pop(e))return false;q.absorbInto(e);return e.action==action&&std::abs(e.a-a)<1e-12&&std::abs(e.b-b)<1e-12;};
+  CHECK(next(A::Move,1.5,-1.5)&&next(A::Q,4,0)&&next(A::Range,2.5,0)&&next(A::Range,1,0)&&next(A::MoveTo,880,2)&&next(A::MoveTo,220,1)&&next(A::Pan,.1,0)&&next(A::Pan,.1,0)&&!q.pop(e));
+ }
  {mpc::GraphEditQueue q;mpc::GraphStroke first{},second{},pending{};mpc::GraphEdit e;
   first[0]={.125f,.5f};second[0]={.75f,.25f};
   const auto gen=q.generation();
@@ -96,13 +109,13 @@ int main(){
   for(std::size_t i=0;i<bank.bands.size();++i)mpc::hostSetFactory(bank,i,mpc::hostFactory(i));
   bank.extras[0][0]=1-bank.extras[0][0];bank.extras2[1][mpc::CutSlopeFine]=.5f;
   CHECK(mpc::hostFirstVacant(bank)==2);
-  CHECK(mpc::stageGraphEdit({mpc::GraphAction::Add,0,440,3},48000,bank.bands,bank.dynamics,&bank)==2);
+  CHECK(mpc::stageGraphEdit({mpc::GraphAction::Add,0,440,3},bank.bands,bank.dynamics,&bank)==2);
   CHECK(mpc::graphIdentityChange(mpc::GraphAction::MoveSlot)&&mpc::graphIdentityChange(mpc::GraphAction::Reset));
   CHECK(!mpc::graphIdentityChange(mpc::GraphAction::Move));}
  // A finger on the rim can start a vertical drag. A direct hit on the
  // adjacent Q grip is still a Q gesture.
  {mpc::DisplayTelemetry d;d.eqValid=true;d.bands[0].present=true;d.bands[0].enabled=true;d.bands[0].frequency=1000;d.bands[0].id=42;
-  const mpc::EQGraphGeometry geo(1240,310,20000);
+  const mpc::EQGraphGeometry geo(1256,328,20000);
   const auto x=geo.markerX(1000),y=geo.markerY(0);
   mpc::LiveGraphTouch touch;std::optional<mpc::GraphEdit> sent;
   const auto send=[&](mpc::GraphEdit e){sent=e;return true;};
@@ -119,12 +132,24 @@ int main(){
   const auto group=sent->historyGroup;CHECK(group!=0);
   CHECK(touch.event(Event::Move,x+22,y-18,275,geo,d,1,send)&&sent->action==mpc::GraphAction::MoveTo&&sent->b==0&&sent->historyGroup==group);
   CHECK(touch.event(Event::Up,x+22,y-18,280,geo,d,1,send));
+  // With a scale chosen the drag lands on its notes only: every step of a sweep is in A minor, chromatic steps are skipped.
+  d.view.scaleMask=mpc::scaleMask(2,9);
+  mpc::LiveGraphTouch scale;CHECK(scale.event(Event::Down,x,y,0,geo,d,1,send));
+  int notes=0;double before=0;
+  for(int dx=22;dx<=220;dx+=2){
+   CHECK(scale.event(Event::Move,x+dx,y,50+dx,geo,d,1,send)&&sent->action==mpc::GraphAction::MoveTo);
+   const double midi=69+12*std::log2(sent->a/440);
+   CHECK(std::abs(midi-std::round(midi))<1e-6&&mpc::inScale(d.view.scaleMask,int(std::lround(midi)))&&sent->a>=before);
+   notes+=sent->a>before;before=sent->a;
+  }
+  CHECK(notes>=7);d.view.scaleMask=0;
   mpc::LiveGraphTouch another;
   CHECK(another.event(Event::Down,x,y,300,geo,d,1,send));
   CHECK(another.event(Event::Move,x,y-18,350,geo,d,1,send)&&sent->historyGroup!=0&&sent->historyGroup!=group);}
  // Ignore the static Q handle for fixed cuts and Flat Tilt. Dynamic EQ still uses the shared Q.
- {plugin::PluginConfig c;c.bands[0]=dsp::BandConfig{};c.bands[0]->type=dsp::FilterType::LowCut;c.bands[0]->cutSlope=12.;
+ {plugin::PluginConfig c;c.bands[0]=dsp::BandConfig{};c.bands[0]->type=dsp::FilterType::LowCut;c.bands[0]->cutSlope=6.;
   mpc::DisplayTelemetry d;CHECK(d.sampleEQ(c,48000)&&!d.bands[0].hasQ(false));
+  c.bands[0]->cutSlope=12.;CHECK(d.sampleEQ(c,48000)&&d.bands[0].hasQ(false));
   c.bands[0]->cutSlope=0.;CHECK(d.sampleEQ(c,48000)&&d.bands[0].hasQ(false));
   c.bands[0]->type=dsp::FilterType::FlatTilt;c.dynamics[0]=dsp::DynamicConfig{};c.dynamics[0]->enabled=true;
   CHECK(d.sampleEQ(c,48000)&&!d.bands[0].hasQ(false)&&d.bands[0].hasQ(true));
@@ -149,7 +174,20 @@ int main(){
   CHECK(live.event(E::Down,px,py,0,geo,e,1,send));
   CHECK(live.event(E::Move,px+40,py+30,50,geo,e,1,send));
   CHECK(live.event(E::Up,px+40,py+30,100,geo,e,1,send));
+  CHECK(!sent);   // a drag on empty space is a missed handle, two taps add a band
+  for(double at:{200.,400.}){CHECK(live.event(E::Down,px,py,at,geo,e,1,send));CHECK(live.event(E::Up,px,py,at+50,geo,e,1,send));}
   CHECK(sent&&sent->action==mpc::GraphAction::Add);
+  // The handles of the selected band can be grabbed 30 px from their centre; between two of them the nearer one is taken.
+  e.bands[0].present=e.bands[0].enabled=e.bands[0].dynamic=true;e.bands[0].frequency=1000;e.bands[0].id=7;e.bands[0].rangeDb=-1;e.dynamicSlot=0;
+  const double bx=geo.markerX(1000),by=geo.markerY(0),qx=geo.qX(1000),ry=geo.rangeY(0,-1);
+  CHECK(std::abs(qx-bx)>=44&&std::abs(ry-by)>=44);
+  const auto grabbed=[&](double x,double y,double dx,double dy){
+   mpc::LiveGraphTouch finger;sent.reset();
+   if(!finger.event(E::Down,x,y,0,geo,e,1,send)||!finger.event(E::Move,x+dx,y+dy,50,geo,e,1,send))return mpc::GraphAction::Add;
+   return sent?sent->action:mpc::GraphAction::Add;
+  };
+  CHECK(grabbed(qx+28,by,9,0)==mpc::GraphAction::Q&&grabbed(bx+24,by,9,0)==mpc::GraphAction::Q);
+  CHECK(grabbed(bx,ry+28,0,9)==mpc::GraphAction::Range&&grabbed(bx+18,by,9,0)==mpc::GraphAction::Move&&grabbed(bx-34,by,9,0)==mpc::GraphAction::Move);
  }
  // The same vertical step moves the Bell and shelf markers equally at the applied gain scale.
  {using Type=dsp::FilterType;
@@ -158,43 +196,88 @@ int main(){
   for(const auto type:{Type::Bell,Type::LowShelf,Type::HighShelf}){
    dsp::BandConfig original;original.type=type;original.frequency=1000;original.gain=-6;
    mpc::GraphStaticValues bank{};mpc::DynamicHostValues dynamics{};
-   for(const auto& item:plugin::bandFields)bank[0][std::size_t(item.field)]=float(*mpc::BandBinding::read(original,item.field,fs));
-   CHECK(mpc::stageGraphEdit({mpc::GraphAction::Move,0,1,step},fs,bank,dynamics,nullptr,&original,scale));
-   const auto edited=mpc::BandBinding::decode(original,bank[0],fs);
+   for(const auto& item:plugin::bandFields)bank[0][std::size_t(item.field)]=float(*mpc::BandBinding::read(original,item.field));
+   CHECK(mpc::stageGraphEdit({mpc::GraphAction::Move,0,1,step},bank,dynamics,nullptr,&original,scale));
+   const auto edited=mpc::BandBinding::decode(original,bank[0]);
    dsp::ParametricEQ::PreparedBand before,after;
    CHECK(edited&&dsp::ParametricEQ::prepareBand(fs,original,before,scale)&&dsp::ParametricEQ::prepareBand(fs,*edited,after,scale));
    const auto response=[&](const auto& plan){return std::abs(dsp::ParametricEQ::preparedResponse(plan,original.frequency));};
    CHECK(std::abs(20*std::log10(response(after)/response(before))-step)<1e-5);
    const auto gain=bank[0][std::size_t(Field::Gain)];
-   CHECK(mpc::stageGraphEdit({mpc::GraphAction::Move,0,1,step},fs,bank,dynamics,nullptr,&original,0));
+   CHECK(mpc::stageGraphEdit({mpc::GraphAction::Move,0,1,step},bank,dynamics,nullptr,&original,0));
    CHECK(bank[0][std::size_t(Field::Gain)]==gain);
   }
  }
- // A vertical change on a cut in Q mode changes the actual transfer
+ // A vertical change on a cut with resonance changes the actual transfer
  // response, keeping the dormant gain and snapped frequency untouched.
  {using Field=plugin::BandParameter;
   const auto check=[&](dsp::FilterType type,double slope,mpc::GraphAction action){
    dsp::BandConfig cut;cut.type=type;cut.frequency=1000;cut.q=1;cut.gain=-15;cut.cutSlope=slope;
    mpc::GraphStaticValues v{};mpc::DynamicHostValues dyn{};
-   for(const auto& field:plugin::bandFields)v[0][std::size_t(field.field)]=float(*mpc::BandBinding::read(cut,field.field,48000));
+   for(const auto& field:plugin::bandFields)v[0][std::size_t(field.field)]=float(*mpc::BandBinding::read(cut,field.field));
    const auto before=v[0];
-   if(!mpc::stageGraphEdit({action,0,action==mpc::GraphAction::MoveTo?1000.:1.,6},48000,v,dyn,nullptr,&cut))return false;
-   const auto edited=mpc::BandBinding::decode(cut,v[0],48000);
+   if(!mpc::stageGraphEdit({action,0,action==mpc::GraphAction::MoveTo?1000.:1.,6},v,dyn,nullptr,&cut))return false;
+   const auto edited=mpc::BandBinding::decode(cut,v[0]);
    if(!edited||v[0][std::size_t(Field::Gain)]!=before[std::size_t(Field::Gain)]||std::abs(edited->frequency-cut.frequency)>.001)return false;
-   if(slope!=0)return v[0]==before;
+   if(slope==6)return v[0]==before;
    dsp::ParametricEQ::PreparedBand plan;
    return std::abs(edited->q-std::pow(10.,.3))<1e-6&&dsp::ParametricEQ::prepareBand(48000,*edited,plan)&&
-     std::abs(20*std::log10(std::abs(dsp::ParametricEQ::preparedResponse(plan,1000)))-6)<1e-5;
+     std::abs(20*std::log10(std::abs(dsp::ParametricEQ::preparedResponse(plan,1000)))-6)<1e-4;
   };
   CHECK(check(dsp::FilterType::LowCut,0,mpc::GraphAction::Move));
   CHECK(check(dsp::FilterType::HighCut,0,mpc::GraphAction::MoveTo));
-  CHECK(check(dsp::FilterType::LowCut,24,mpc::GraphAction::Move));}
+  CHECK(check(dsp::FilterType::LowCut,24,mpc::GraphAction::Move));
+  CHECK(check(dsp::FilterType::HighCut,6,mpc::GraphAction::Move));}
  // A drag of a bypassed band (a Move or a MoveTo) switches it on, so that its gain and curve show.
  {mpc::GraphStaticValues v{};mpc::DynamicHostValues dyn{};
-  for(std::size_t i=0;i<v.size();++i)CHECK(mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::Reset,i},48000,v,dyn));
+  for(std::size_t i=0;i<v.size();++i)CHECK(mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::Reset,i},v,dyn));
   const auto en=std::size_t(plugin::BandParameter::Enabled);
-  CHECK(v[0][en]<.5f&&mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::Move,0,1.5,3},48000,v,dyn)&&v[0][en]>=.5f);
-  CHECK(mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::Reset,1},48000,v,dyn)&&v[1][en]<.5f&&mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::MoveTo,1,440,2},48000,v,dyn)&&v[1][en]>=.5f);}
+  CHECK(v[0][en]<.5f&&mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::Move,0,1.5,3},v,dyn)&&v[0][en]>=.5f);
+  CHECK(mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::Reset,1},v,dyn)&&v[1][en]<.5f&&mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::MoveTo,1,440,2},v,dyn)&&v[1][en]>=.5f);}
+ // Selected bands move together: the same interval and gain step, each on its own note with piano snap, the others stay.
+ {using Field=plugin::BandParameter;constexpr double fs=48000;
+  dsp::BandState bands{};mpc::GraphStaticValues last{};mpc::DynamicHostValues dyn{};
+  for(std::size_t s=0;s<last.size();++s){
+   bands[s]=dsp::BandConfig{};bands[s]->frequency=s==0?440:s==1?880:300;
+   for(const auto& item:plugin::bandFields)last[s][std::size_t(item.field)]=float(*mpc::BandBinding::read(*bands[s],item.field));
+  }
+  const auto plain=[&](const auto& v,std::size_t s,Field f){return *plugin::ParameterRegistry::fromNormalized(f,v[s][std::size_t(f)]);};
+  const auto members=[](std::size_t s){return s<2;};
+  auto moved=last;
+  mpc::stageGroupMove({mpc::GraphAction::Move,0,1.5,3},members,last,bands,100,0,moved,dyn);
+  CHECK(moved[0]==last[0]&&moved[2]==last[2]&&std::abs(plain(moved,1,Field::Frequency)-1320)<.1&&std::abs(plain(moved,1,Field::Gain)-3)<1e-4);
+  const auto mask=mpc::scaleMask(2,9);const double b4=440*std::pow(2.,2/12.);
+  moved=last;mpc::stageGroupMove({mpc::GraphAction::MoveTo,0,b4,0},members,last,bands,100,mask,moved,dyn);
+  CHECK(std::abs(plain(moved,1,Field::Frequency)-2*b4)<.1&&moved[2]==last[2]);
+  // D moved by a semitone would be D#, which is not in A minor: the band goes to a neighbouring note of the scale.
+  auto off=last;auto offBands=bands;offBands[1]->frequency=440*std::pow(2.,5/12.);
+  off[1][std::size_t(Field::Frequency)]=float(*mpc::BandBinding::read(*offBands[1],Field::Frequency));
+  moved=off;mpc::stageGroupMove({mpc::GraphAction::MoveTo,0,440*std::pow(2.,1/12.),0},members,off,offBands,100,mask,moved,dyn);
+  const double midi=69+12*std::log2(plain(moved,1,Field::Frequency)/440);
+  CHECK(std::abs(midi-std::round(midi))<1e-2&&mpc::inScale(mask,int(std::lround(midi))));}
+ // A group stops when its first band reaches a limit; the distances stay, also on the way back and with piano snap.
+ {using Field=plugin::BandParameter;
+  dsp::BandState bands{};mpc::GraphStaticValues at{};mpc::DynamicHostValues dyn{};
+  for(std::size_t s=0;s<at.size();++s){
+   bands[s]=dsp::BandConfig{};bands[s]->frequency=s==0?1000:15000;bands[s]->gain=s==0?0:27;
+   for(const auto& item:plugin::bandFields)at[s][std::size_t(item.field)]=float(*mpc::BandBinding::read(*bands[s],item.field));
+  }
+  const auto member=[](std::size_t s){return s<2;};
+  const auto plain=[&](std::size_t s,Field f){return *plugin::ParameterRegistry::fromNormalized(f,at[s][std::size_t(f)]);};
+  const auto drag=[&](mpc::GraphEdit e,std::uint16_t mask){
+   e=mpc::limitGroupEdit(e,member,at,dyn,bands,100,mask);
+   auto next=at;(void)mpc::stageGraphEdit(e,next,dyn,nullptr,&*bands[0]);mpc::stageGroupMove(e,member,at,bands,100,mask,next,dyn);at=next;
+  };
+  for(int i=0;i<20;++i)drag({mpc::GraphAction::Move,0,1.2,1},0);
+  CHECK(std::abs(plain(1,Field::Frequency)-30000)<1&&std::abs(plain(0,Field::Frequency)-2000)<1);
+  CHECK(std::abs(plain(1,Field::Gain)-30)<1e-3&&std::abs(plain(0,Field::Gain)-3)<1e-3);
+  for(int i=0;i<4;++i)drag({mpc::GraphAction::Move,0,1/1.2,-1},0);
+  CHECK(std::abs(plain(1,Field::Frequency)/plain(0,Field::Frequency)-15)<.01&&std::abs(plain(1,Field::Gain)-plain(0,Field::Gain)-27)<1e-3);
+  drag({mpc::GraphAction::MoveTo,0,440,0},0);
+  const double ratio=plain(1,Field::Frequency)/plain(0,Field::Frequency);
+  drag({mpc::GraphAction::MoveTo,0,7040,0},0);   // three octaves would put the other band above 30 kHz
+  CHECK(plain(0,Field::Frequency)>1700&&plain(1,Field::Frequency)<=30000&&std::abs(plain(1,Field::Frequency)/plain(0,Field::Frequency)/ratio-1)<1e-3);
+ }
  // Note scales: A natural minor = A B C D E F G; the piano snap lands on the nearest note of the scale (every semitone when Off).
  {
   const auto mask=mpc::scaleMask(2,9);
@@ -209,11 +292,31 @@ int main(){
  }
  // Slot move from the live menu: the whole slot goes to the next slot (wrapping), the ids go along.
  {mpc::GraphStaticValues v{};mpc::DynamicHostValues dyn{};v[2][0]=.25f;v[3][0]=.75f;dyn[2][1]=.5f;
-  const auto to=mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::MoveSlot,2},48000,v,dyn);
+  const auto to=mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::MoveSlot,2},v,dyn);
   CHECK(to&&*to==3&&v[3][0]==.25f&&v[2][0]==.75f&&dyn[3][1]==.5f&&dyn[2][1]==0);
-  const auto wrap=mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::MoveSlot,dsp::eq_parameters::capacity-1},48000,v,dyn);CHECK(wrap&&*wrap==0);
+  const auto wrap=mpc::stageGraphEdit(mpc::GraphEdit{mpc::GraphAction::MoveSlot,dsp::eq_parameters::capacity-1},v,dyn);CHECK(wrap&&*wrap==0);
   dsp::BandState before{};before[2]=dsp::BandConfig{};before[2]->id=11;before[3]=dsp::BandConfig{};before[3]->id=12;auto next=before;
   mpc::GraphEdit mv;mv.action=mpc::GraphAction::MoveSlot;mv.slot=2;mpc::carryMovedIds(next,before,mv,3);CHECK(next[3]->id==11&&next[2]->id==12);
   next=before;mv.action=mpc::GraphAction::Move;mpc::carryMovedIds(next,before,mv,3);CHECK(next[3]->id==12&&next[2]->id==11);} // other actions keep the ids
+ {   // Undo of a new band goes back to the band it came from, Redo to the new one. The group of Multi stays together.
+  dsp::BandState before,after;
+  for(std::size_t s=0;s<4;++s){dsp::BandConfig b;b.id=std::uint32_t(s+1);before[s]=b;}
+  after=before;after[2]->id=9;   // slot 2 took a new band, made from the one in slot 0
+  mpc::NewBands added;added.added(after,2,1);
+  CHECK(added.selected(after,before,2,true)==0&&added.selected(before,after,0,false)==2);
+  CHECK(added.selected(after,before,3,true)==3);   // another band was selected meanwhile
+  CHECK(added.selected(before,after,0,true)==0);   // Undo of a sketch brings bands back without a jump
+  auto moved=before;std::swap(moved[0],moved[1]);
+  CHECK(added.selected(before,moved,0,true)==1);
+  dsp::BandSelection group;
+  CHECK(group.select(after,1)&&group.select(after,2,true)&&group.select(after,3,true));
+  const auto bits=group.bits();group.invalidateAll(before);
+  mpc::reselectGroup(group,bits,after,before,3);
+  CHECK(group.bits().count()==2&&group.contains(1)&&group.contains(3)&&group.primary()==3);
+  mpc::reselectGroup(group,bits,after,before,0);
+  CHECK(group.bits().count()==2&&!group.contains(0));   // selected, but not in the group
+  mpc::reselectGroup(group,dsp::BandSelection::Bits{}.set(2),after,before,0);
+  CHECK(group.bits().count()==1&&group.contains(0));
+ }
  return EXIT_SUCCESS;
 }

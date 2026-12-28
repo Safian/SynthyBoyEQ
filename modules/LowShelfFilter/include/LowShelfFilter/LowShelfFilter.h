@@ -1,9 +1,11 @@
 #pragma once
-#include <Biquad/Biquad.h>
+#include <Biquad/ShelfDesign.h>
 namespace synthyboy::dsp {
+// The opposite high shelf, raised by the full gain.
 inline std::optional<BiquadCoefficients> lowShelf(double fs,double f,double q,double g) noexcept {
  if(!validFrequency(fs,f)||!std::isfinite(q)||q<=0||!std::isfinite(g)) return {};
- double w=2*pi*f/fs,c=std::cos(w),a=std::sin(w)/(2*q);
- double A=std::pow(10.0,g/40), v=2*std::sqrt(A)*a;return normalize(A*((A+1)-(A-1)*c+v),2*A*((A-1)-(A+1)*c),A*((A+1)-(A-1)*c-v),(A+1)+(A-1)*c+v,-2*((A-1)+(A+1)*c),(A+1)+(A-1)*c-v);
+ auto c=matched::highShelf(fs,f,q,-g);if(!c)return {};
+ const double level=std::pow(10.0,g/20);c->b0*=level;c->b1*=level;c->b2*=level;
+ return c->valid()?c:std::nullopt;
 }
 }

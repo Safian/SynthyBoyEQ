@@ -4,11 +4,11 @@
 namespace synthyboy::dsp {
 // Value comparison for keeping detector/filter histories on unchanged slots.
 inline bool sameDynamicConfig(const DynamicConfig& a,const DynamicConfig& b)noexcept {
- auto fields=[](const DynamicConfig& c){return std::tie(c.type,c.placement,c.frequency,c.q,c.rangeDb,c.thresholdDb,c.ratio,c.kneeDb,c.attackMs,c.releaseMs,c.highPassHz,c.lowPassHz,c.mode,c.detector,c.source,c.trigger,c.enabled,c.autoThreshold,c.autoTiming);};
+ auto fields=[](const DynamicConfig& c){return std::tie(c.type,c.placement,c.frequency,c.q,c.staticGainDb,c.rangeDb,c.thresholdDb,c.ratio,c.kneeDb,c.attackMs,c.releaseMs,c.highPassHz,c.lowPassHz,c.mode,c.detector,c.source,c.trigger,c.enabled,c.autoThreshold,c.autoTiming);};
  return fields(a)==fields(b);
 }
-// Coefficients and initial state are prepared by the control owner. No dynamic
-// allocation or coefficient design in apply/process. Runtime states never
+// Coefficients are prepared by the control owner. The running level, gain and filter
+// histories are taken over on the audio owner. No dynamic allocation or coefficient design in apply/process. Runtime states never
 // travel back from the audio owner to the control owner.
 class DynamicTransition {
  DynamicEQ current_{},old_{};
@@ -21,7 +21,7 @@ public:
  bool applyPrepared(const DynamicEQ& next,std::size_t fade)noexcept{
   if(transitioning())return false;
   if(sameDynamicConfig(current_.config(),next.config()))return true;
-  old_=current_;current_=next;remaining_=total_=(old_.enabled()||current_.enabled())?fade:0;
+  old_=current_;current_=next;current_.adoptState(old_);remaining_=total_=(old_.enabled()||current_.enabled())?fade:0;
   // A zero-length swap must not expose the previous detector before the next sample.
   if(!remaining_)listen_=current_.listenStereo();
   return true;

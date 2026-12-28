@@ -47,13 +47,15 @@ int main(){
  a=l;b=r;const auto input=l;events={*scale,*later};
  allocation_probe::start();const bool scaleOK=engine->processAutomated(l.data(),r.data(),n,events.data(),2);alloc=allocation_probe::stop();CHECK(scaleOK&&!alloc.allocations&&!alloc.deallocations);
  events={*scale2,*later2};CHECK(other->processAutomated(a.data(),b.data(),64,nullptr,0)&&other->processAutomated(a.data()+64,b.data()+64,n-64,events.data(),2));
- for(std::size_t i=0;i<n;++i){CHECK(l[i]==a[i]&&r[i]==b[i]);if(i>=128)CHECK(std::abs(l[i]-input[i])<1e-7);}
+ // The band becomes flat at the offset. Its filter keeps its state, so the difference continues from the last sample and rings out within 4 ms.
+ for(std::size_t i=0;i<n;++i){CHECK(l[i]==a[i]&&r[i]==b[i]);if(i>=128+192)CHECK(std::abs(l[i]-input[i])<1e-7);}
+ CHECK(std::abs((l[128]-input[128])-(l[127]-input[127]))<.04);
  auto readback=engine->prepareBandAutomation(0,0,band,0);CHECK(readback&&engine->processAutomated(l.data(),r.data(),n,&*readback,1));
  // Spectral targets are scheduled at input offsets, but only become active at a frame boundary.
  dsp::SpectralDynamics spectral(128,fs);dsp::SpectralConfig base;base.rangeDb=0;base.thresholdDb=-40;base.ratio=10;base.attackMs=base.releaseMs=0;CHECK(spectral.configure(base));auto spectralConfig=base;spectralConfig.rangeDb=-12;
  auto specPlan=spectral.prepareConfig(spectralConfig);CHECK(specPlan);for(std::size_t i=0;i<70;++i)spectral.process(.2*std::cos(2*dsp::pi*8*i/128.));CHECK(spectral.schedule(*specPlan));
- for(std::size_t i=70;i<127;++i){spectral.process(.2*std::cos(2*dsp::pi*8*i/128.));CHECK(spectral.gainDb()[8]==0);}
- spectral.process(.2*std::cos(2*dsp::pi*8*127/128.));CHECK(spectral.gainDb()[8]<-10);
+ for(std::size_t i=70;i<95;++i){spectral.process(.2*std::cos(2*dsp::pi*8*i/128.));CHECK(spectral.gainDb()[8]==0);}
+ spectral.process(.2*std::cos(2*dsp::pi*8*95/128.));CHECK(spectral.gainDb()[8]<-10);
  CHECK(engine->prepare(fs)&&other->prepare(fs));plugin::AdvancedConfig advanced;advanced.spectralFFT=128;advanced.spectral=base;CHECK(engine->configureAdvanced(advanced)&&other->configureAdvanced(advanced));
  auto se=engine->prepareSpectralAutomation(70,spectralConfig),se2=other->prepareSpectralAutomation(25,spectralConfig);CHECK(se&&se2);for(std::size_t i=0;i<n;++i){l[i]=r[i]=static_cast<float>(.2*std::cos(2*dsp::pi*8*i/128.));}
  a=l;b=r;

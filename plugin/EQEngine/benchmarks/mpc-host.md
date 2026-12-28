@@ -1,6 +1,6 @@
 # MPC callback workload
 
-[Benchmark policy](../../../docs/engineering/benchmarks.md) · [SDK pin](../../../platform/MPC/SDKAdapter/sdk-pin.json) · [Hardware qualification](../../../platform/MPC/UI/Compatibility/README.md)
+[Benchmark policy](../../../docs/engineering/benchmarks.md) · [SDK pin](../../../platform/MPC/SDKAdapter/sdk-pin.json) · Hardware qualification
 
 `mpc-host.cpp` uses the pinned SDK host-sim VST lifecycle to load the actual device binary. Build on a Debian 12 cross-compilation host with the `g++-arm-linux-gnueabihf` or `g++-aarch64-linux-gnu` package and the pinned SDK checked out.
 
@@ -26,17 +26,20 @@ MPCKIT_TMP_DIR="$PWD" SYNTHYBOYEQ_LOG="$PWD/eq.log" \
 | `baseline` | Default instance |
 | `limiter` | 24 enabled bell bands at the default frequency distribution, alternating ±6 dB, True Peak at −6 dB threshold and ceiling, and 16-bit dither |
 | `oversampled` | Limiter workload plus Warm and 4× oversampling |
-| `fir` | Limiter workload plus linear phase and 2047 taps |
+| `fir` | Limiter workload plus linear phase and 16383 taps (2047 in the results before 2026-12-27) |
 | `spectral` | Limiter workload plus 8192-point spectral dynamics |
 | `combined` | Oversampled workload plus both linear phase and spectral dynamics |
 | `churn` | Oversampled workload with 30 Hz gain automation and twice-per-second VST chunk recall per instance |
 | `spectral-active`, `combined-active` | Corresponding spectral and combined workloads at −52 dB spectral threshold |
 | `limiter-automation`, `oversampled-automation`, `fir-automation`, `spectral-automation`, `combined-automation` | Corresponding workloads with H2/H32 changes at approximately 30 Hz and no chunk recall. Spectral cases use −52 dB threshold |
+| `limiter-edit` | Limiter workload with threshold changes at approximately 30 Hz |
 | `spectral-fir-automation`, `spectral-oversampled-automation` | Active spectrum with only one of the two additional stages from `combined-automation`, with the same Gain writes |
 
-The fixture checks the enabled bands, the requested structural values and the exact host-reported total delay before playing. This comparison pins the reserved maximum-limiter latency and the three advanced latency contributions to the measured implementation. The input is deterministic stereo broadband with peaks near +3.5 dBFS. Every test warms up for approximately one second, then records every callback over the requested duration. The benchmark paces callbacks on an ordinary POSIX thread and avoids catch-up bursts after an overrun. Two instances run serially on one callback thread with independent stereo input. The live MPC scheduler can place instances on different audio workers.
+A suffix changes a workload: `@1023`, `@4095`, `@8191` or `@16383` chooses Linear Phase with that many taps and `@natural` Natural Phase, `+matrix` puts the bands on Left and Mid so that the linear stage runs four filters, and `+dynamics` gives every band a dynamic part at the lowest threshold.
 
-Wall time includes preemption and waits. Thread CPU time measures time spent executing on the callback thread. The reported process CPU includes workers and the warm-up. `callback_over` counts callback durations exceeding the audio block interval, and `schedule_over` also includes wake-up lateness. `cpu_over` counts durations that exceed the interval in thread CPU time. The spectral workload reports maximum CPU time on expected FFT hop callbacks and on the intervening callbacks. Peak RSS is the test process high-water mark including workers and startup. The guarded 128 KiB thread uses a sentinel watermark to estimate the maximum touched stack, including thread startup and shutdown. It may undercount untouched gaps and it covers the test thread only. Use the separate MPC application playback probe for driver behavior and redraw.
+The fixture checks the enabled bands, the requested structural values and the exact host-reported total delay before playing. This comparison pins the latency of the active limiter, the phase mode, the spectral stage and the oversampling to the measured implementation. The input is deterministic stereo broadband with peaks near +3.5 dBFS. Every test warms up for approximately one second, then records every callback over the requested duration. The benchmark paces callbacks on an ordinary POSIX thread and avoids catch-up bursts after an overrun. Two instances run serially on one callback thread with independent stereo input. The live MPC scheduler can place instances on different audio workers.
+
+Wall time includes preemption and waits. Thread CPU time measures time spent executing on the callback thread. The reported process CPU includes workers and the warm-up. `audio_cpu_pct` is the share of the callback thread in it, so the difference is mostly the control worker. `rss_early_kib` and `rss_end_kib` are the resident memory after a tenth of the callbacks and at the end. Blocks of 32 to 1024 frames are accepted; the host announces at least 128, as the MPC does. `callback_over` counts callback durations exceeding the audio block interval, and `schedule_over` also includes wake-up lateness. `cpu_over` counts durations that exceed the interval in thread CPU time. The spectral workload reports maximum CPU time on expected FFT hop callbacks and on the intervening callbacks. Peak RSS is the test process high-water mark including workers and startup. The guarded 128 KiB thread uses a sentinel watermark to estimate the maximum touched stack, including thread startup and shutdown. It may undercount untouched gaps and it covers the test thread only. Use the separate MPC application playback probe for driver behavior and redraw.
 
 For a small candidate effect, repeat the matched reference and candidate runs in alternating order and report the run-to-run range alongside p99, the maximum and overrun counts. Pair timing with a deterministic PCM and delay comparison. SynthyBoy's m-1154 through m-1161 used this method. Its pinned-core figures describe isolated scheduling. Final EQ acceptance uses native scheduling with active redraw.
 
@@ -134,7 +137,7 @@ The measured archive SHA-256 is `d51622d2dc07fbea28bdd7e69d31d41ff6d865f64c2c3dd
 
 ### CPU spectral hop without extra latency
 
-The candidate prepares compact peak-envelope state, performs windowed FFT packing in bit-reversed order and applies the synthesis window as output becomes due. See the [SpectralDynamics implementation](../../../modules/SpectralDynamics/docs/implementation.md#packed-fft-execution). A host thread-CPU A/B/B/A attribution fixture used stereo 8192-sample frames at −52 dB, with 120 measured active inverse hops per leg. The baseline p99 total frame work was 134–138 µs and the candidate p99 was 99–106 µs. The corresponding whole-hop p99, including sample processing between frame boundaries, was 155–163 µs and 127–137 µs. These are native macOS diagnostics, separate from the paced 128-frame MPC measurements.
+The candidate prepares compact peak-envelope state, performs windowed FFT packing in bit-reversed order and applies the synthesis window as output becomes due. See the [SpectralDynamics implementation](../../../modules/SpectralDynamics/docs/implementation.md#real-time-work). A host thread-CPU A/B/B/A attribution fixture used stereo 8192-sample frames at −52 dB, with 120 measured active inverse hops per leg. The baseline p99 total frame work was 134–138 µs and the candidate p99 was 99–106 µs. The corresponding whole-hop p99, including sample processing between frame boundaries, was 155–163 µs and 127–137 µs. These are native macOS diagnostics, separate from the paced 128-frame MPC measurements.
 
 The transparent-output check preserved 8192 samples of latency. Nine stereo comparisons against `598dc92` processed 1,064,960 samples each. The largest absolute sample difference was 8.89 × 10⁻¹⁵. The comparisons exercised active and ordinary internal detection, linked and independent channels, sidechain, adaptive modes, boost, and hop-boundary range automation. The independent direct DFT, FFT, envelope and EQ engine host tests also passed.
 
@@ -147,7 +150,7 @@ The candidate exceeded the 2.90 ms callback limit on both devices in the separat
 
 ### Staged double-precision FFT at the same latency
 
-The next candidate [stages forward groups and inverse columns](../../../modules/SpectralDynamics/docs/implementation.md#packed-fft-execution) around the original spectral hop. It uses the original double-precision radix-four operations, prepared buffers and 8192-sample latency. A native macOS A/B/B/A fixture with 128-sample blocks and zero or 64 samples of alignment offset reduced overall callback p99 from 97.6–101.3 µs to 79.5–82.0 µs for deterministic stereo at an active −52 dB threshold. In the 64-sample checks the aligned second candidate leg improved and the first did not. The 32-sample offset improved in both legs. Work shifted to some intervening callbacks. These runs measure isolated spectral DSP and do not determine the device budget.
+The next candidate [stages forward groups and inverse columns](../../../modules/SpectralDynamics/docs/implementation.md#real-time-work) around the original spectral hop. It uses the original double-precision radix-four operations, prepared buffers and 8192-sample latency. A native macOS A/B/B/A fixture with 128-sample blocks and zero or 64 samples of alignment offset reduced overall callback p99 from 97.6–101.3 µs to 79.5–82.0 µs for deterministic stereo at an active −52 dB threshold. In the 64-sample checks the aligned second candidate leg improved and the first did not. The 32-sample offset improved in both legs. Work shifted to some intervening callbacks. These runs measure isolated spectral DSP and do not determine the device budget.
 
 The nine active and ordinary output fixtures each compared 1,064,960 samples with the previous CPU hop candidate. They exercised stereo linking, external and internal detection, adaptive modes, boost and automation. Internal FP64 output was bit-identical on macOS and Linux ARM32 (the latter under QEMU). Linux AArch64 GCC differed by at most 5.33 × 10⁻¹⁵ in FP64. All fixtures on both Linux architectures agreed bit for bit at the plugin's FP32 buffer precision. The inverse regression compares every finished column with the unsliced inverse in every output row after editing the spectrum.
 
@@ -242,3 +245,114 @@ The separate SDK ABI benchmark (`mpc-host.cpp`, `44.1 kHz`, `128` frames, `budge
 | XL | `combined-automation` | 3857.3 / 3869.3 | 2046.6 | 2093.0 | 12 / 12 → 0 |
 
 This separate ABI probe recorded `cpu_over = 0` across all 6 single-instance 44.1 kHz/128 workloads on both devices. Native playback XRUNs under active GPU redraw, multi-rate matrices, and 2-instance runs remain to be qualified.
+
+### Smoothed limiter and halfband oversampling on Key 61
+
+Commit `365c278` (ARM32 `.so` SHA-256 `73b1f81bfd1d7fd6e4a28929377810fc13eadfbdf32d667b573974ae5e84a77f`) against the installed 0.1.0 (`76e0b8fbb09fe84c8b98c4b77ba234b3330624773b4d672c9504ab4ed95eae15`), one interleaved A/B/A round per workload on 2026-12-26: 44.1 kHz, 128 frames, 2902.49 µs budget, one instance, 3 s per run, overlay off, MPC application open and stopped. The 0.1.0 harness was compiled with `-DOVERSAMPLING_DELAY=32`.
+
+| Workload | 0.1.0 A / A2 `cpu_p99` (µs) | `365c278` `cpu_p99` (µs) | 0.1.0 A / A2 `cpu_max` (µs) | `365c278` `cpu_max` (µs) | `cpu_over` (A / A2 → B) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `limiter` | 593.8 / 589.8 | 653.0 | 686.9 / 651.9 | 797.1 | 0 / 0 → 0 |
+| `limiter-edit` | 1055.5 / 1065.8 | 643.1 | 1222.1 / 1137.2 | 810.8 | 0 / 0 → 0 |
+| `oversampled` | 755.4 / 779.0 | 758.3 | 875.3 / 901.0 | 964.2 | 0 / 0 → 0 |
+| `spectral-active` | 2173.2 / 2168.0 | 2235.9 | 2408.3 / 2379.1 | 2342.7 | 0 / 0 → 0 |
+| `combined-active` | 2269.2 / 2254.3 | 2304.5 | 2424.9 / 2429.0 | 2547.7 | 0 / 0 → 0 |
+| `fir-automation` | 705.8 / 720.1 | 843.2 | 1072.5 / 826.6 | 1029.0 | 0 / 0 → 0 |
+| `combined-automation` | 2291.6 / 2344.7 | 2353.2 | 2514.5 / 2481.8 | 2672.8 | 0 / 0 → 0 |
+
+No run exceeded the budget in CPU time and every output was finite. The `limiter` and `fir-automation` p99 rose by about 60 and 130 µs. Threshold changes during playback now cost little more than the resting limiter, because they no longer prepare a second engine. The highest single callback leaves 230 µs of the period. Runs with the spectral stage exceeded the period in wall time in 12 to 21 of 1035 callbacks with both builds, since the MPC application shares the processor.
+
+### Phase modes, dynamic bands and spectral points on Key 61
+
+Measured on 2026-12-27 on MPC OS 3.11.0.12 at 44.1 kHz with 128 frames (period 2902.49 µs): one instance, 3 s per run, overlay off, MPC application open and stopped. All values are thread CPU time in µs. Commit `36f0199` is the first build with the long two-stage filters and Natural Phase as filter sections.
+
+| Workload at `36f0199` | p50 | p99 | Max |
+| --- | ---: | ---: | ---: |
+| `limiter` | 494 | 574 | 593 |
+| `limiter@natural` | 593 | 695 | 755 |
+| `limiter@1023` | 360 | 487 | 529 |
+| `limiter@4095` | 408 | 525 | 572 |
+| `limiter@8191` | 432 | 563 | 599 |
+| `limiter@16383` | 462 | 613 | 656 |
+| `limiter@16383+matrix` | 571 | 716 | 800 |
+| `limiter-automation@natural` | 570 | 765 | 816 |
+| `limiter-automation@16383` | 432 | 727 | 810 |
+| `limiter-automation@16383+matrix` | 597 | 950 | 1213 |
+| `limiter+dynamics` | 1761 | 1967 | 2021 |
+| `limiter@natural+dynamics` | 1884 | 2105 | 2137 |
+| `limiter@16383+dynamics` | 1705 | 1980 | 2008 |
+| `spectral-active` | 605 | 3411 | 3484 |
+
+`spectral-active` exceeded the period in CPU time in 65 callbacks. Peak memory of the test process was 18.7 to 26.2 MB, and the callback thread touched 19.6 KB of its stack.
+
+Commit `a364a58` evaluates the spectral gain law on points and runs the dynamic bands one after the other in sections of 32 samples. Its engine output is bit-identical for the second change.
+
+| Workload | p50 / p99 before | p50 / p99 at `a364a58` |
+| --- | ---: | ---: |
+| `limiter` | 494 / 574 | 457 / 528 |
+| `limiter+dynamics` | 1761 / 1967 | 1352 / 1501 |
+| `spectral-active` | 605 / 3411 | 588 / 1562 |
+| `spectral-active+dynamics` | max 4923 | 1452 / 2529 |
+| `combined-active@16383+matrix+dynamics` | max 4886 | 1432 / 2522 |
+| `combined-automation@16383` | not measured | 657 / 1622 |
+
+No callback exceeded the period in CPU time at `a364a58`. In wall time the two heaviest workloads exceeded it in 2 and 8 of about 1035 callbacks, since the MPC application shares the processor. They run every stage at once: 24 dynamic bands, an 8192-point spectral stage, the limiter and, in the second one, the four-filter matrix and oversampling.
+
+### Buffer sizes, two instances and the control worker on Key 61
+
+Measured on 2026-12-27 with the settings of the previous section, 2 to 3 s per run. Every output was finite. The first two tables are commit `5933fe5`, with thread CPU time in µs.
+
+Every stage on (`combined-active@16383+matrix+dynamics`), one instance:
+
+| Frames | Period | p50 | p99 | Max | Over the period |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 | 726 | 408 | 1414 | 1585 | 80 of 2758 |
+| 64 | 1451 | 784 | 1838 | 1961 | 43 of 1380 |
+| 96 | 2177 | 1155 | 2696 | 3005 | 38 of 920 |
+| 128 | 2902 | 1546 | 2662 | 2789 | 0 of 690 |
+| 192 | 4354 | 2240 | 3907 | 4074 | 0 |
+| 256 | 5805 | 3074 | 4229 | 4305 | 0 |
+| 512 | 11610 | 6200 | 7542 | 7577 | 0 |
+
+Below 128 frames the 8192-point spectral hop does not fit into one callback. `limiter+dynamics` fits at 32 frames (p99 464, max 500) and at 64 frames (857 / 915).
+
+Two instances one after the other on one thread, 128 frames:
+
+| Workload | p50 | p99 | Max | Over the period |
+| --- | ---: | ---: | ---: | ---: |
+| `limiter` | 991 | 1124 | 1225 | 0 |
+| `limiter@16383` | 1049 | 1257 | 1372 | 0 |
+| `limiter@16383+matrix+dynamics` | 2606 | 2900 | 3087 | 6 of 690 |
+| `limiter+dynamics` | 2926 | 3228 | 3334 | 401 of 690 |
+| `spectral-active` | 1191 | 3422 | 3502 | 43 of 690 |
+| `combined-active@16383+matrix+dynamics` | 3262 | 4409 | 4551 | 671 of 690 |
+
+Two instances with 24 bands and the limiter fit. Two with 24 dynamic bands or an 8192-point spectral stage each do not fit on one thread. `churn` for 15 s (a chunk recall twice per second) kept the resident memory at 18.8 MB (+64 KiB).
+
+[`control-worker.cpp`](../../../platform/MPC/SDKAdapter/benchmarks/control-worker.cpp) measures what the control worker does for the display. Before, it sampled all curves again for each movement of a dynamic gain. Now the filter responses are kept and only the bands whose gain moved are redrawn, at the pace of the display.
+
+| Work on Key 61, share of one core | `5933fe5` | Kept responses |
+| --- | ---: | ---: |
+| Analyzer stream, FFT 2048 / 8192 | 7.3 / 30.2 % | 6.2 / 26.3 % |
+| Published frame, FFT 2048 / 8192 | 5.6 / 12.8 % | 2.0 / 4.4 % |
+| Curves with 24 moving bands | 53.3 % (17.8 ms each) | 7.6 % (2.5 ms each) |
+
+In the plug-in with `limiter+dynamics`, process CPU without the callback thread fell from 74 to 32 % of a core. The benchmark workloads set the analyzer to 8192 points; its default is 2048. The callback itself is unchanged (p99 1499 µs). Two such instances still exceed the period in CPU time in 208 callbacks.
+
+Native check in the MPC application, one insert at 44.1 kHz with a period of 128 and a buffer of 384 frames: Bass Tamer program (one dynamic band), Linear Phase with 8191 taps, Spectral Dynamics on, chords playing, and a band dragged in the live graph during the sound. Over two runs of 40 and 30 s the PCM stayed `RUNNING` and its trigger time did not change, so there was no XRUN. The busiest audio worker used 48 to 49 % of a core for the whole project and the overlay 11 to 12 %.
+
+### Smoothed limiter and halfband oversampling on XL
+
+Commit `8b3ede7` (ARM64 `.so` SHA-256 `4f805ccb2866f57bd3952c62a6cae0299218ef6934118962bc42f79e11bf8ef5`) against the installed 0.1.0 (`feda8a0687b73397f6873125cda9ce050625e24e282933923bde41609705df49`), measured on 2026-12-26 with the settings and the A/B/A order of the [Key 61 round](#smoothed-limiter-and-halfband-oversampling-on-key-61).
+
+| Workload | 0.1.0 A / A2 `cpu_p99` (µs) | `8b3ede7` `cpu_p99` (µs) | 0.1.0 A / A2 `cpu_max` (µs) | `8b3ede7` `cpu_max` (µs) |
+| --- | ---: | ---: | ---: | ---: |
+| `limiter` | 492.6 / 502.0 | 530.8 | 510.7 / 520.0 | 556.5 |
+| `limiter-edit` | 959.6 / 961.0 | 557.7 | 972.7 / 978.2 | 565.5 |
+| `oversampled` | 702.6 / 701.8 | 695.0 | 712.0 / 731.8 | 714.0 |
+| `spectral-active` | 1890.3 / 1896.4 | 1937.0 | 1924.4 / 1924.4 | 1960.9 |
+| `combined-active` | 1926.5 / 1927.0 | 1900.5 | 1963.5 / 1958.0 | 1951.2 |
+| `fir-automation` | 509.5 / 509.8 | 541.3 | 570.2 / 579.0 | 587.1 |
+| `combined-automation` | 1958.2 / 2079.0 | 1912.8 | 2119.0 / 2139.1 | 2032.6 |
+
+No callback of either build exceeded the 2902.49 µs period in CPU or wall time, and every output was finite. The `limiter` and `fir-automation` p99 rose by about 30 µs each, and threshold changes during playback cost about 400 µs less. The highest single callback leaves 870 µs of the period. The median CPU time varies between runs of the same build, since the kernel may place the thread on a faster or slower core.

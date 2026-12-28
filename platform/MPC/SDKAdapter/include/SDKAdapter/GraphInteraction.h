@@ -78,8 +78,8 @@ public:
  }
 };
 
-// The existing EQMatch fitter runs off audio thread; a sketch is an explicit
-// replacement proposal. Points use the viewport shown when they were drawn.
+// The existing EQMatch fitter runs off audio thread. Points use the viewport
+// shown when they were drawn.
 class Sketch {
  std::vector<dsp::MatchPoint> points_;
 public:
@@ -88,13 +88,14 @@ public:
   auto f=view.frequency(x),g=view.gain(y);if(!f||!g)return false;
   return appendPoint(*f,*g);
  }
- bool appendPoint(double frequency,double gainDb){
-  if(!(frequency>0)||!std::isfinite(frequency)||!std::isfinite(gainDb))return false;
+ // presentDb: the level of the present curve there; the fit gives the difference.
+ bool appendPoint(double frequency,double gainDb,double presentDb=0){
+  if(!(frequency>0)||!std::isfinite(frequency)||!std::isfinite(gainDb)||!std::isfinite(presentDb))return false;
   auto it=std::lower_bound(points_.begin(),points_.end(),frequency,
    [](const auto& p,double v){return p.frequency<v;});
   if(it!=points_.end()&&it->frequency==frequency){it->referenceDb=gainDb;return true;}
   if(points_.size()>=maxPoints)return false;
-  points_.insert(it,{frequency,0,gainDb});return true;
+  points_.insert(it,{frequency,presentDb,gainDb});return true;
  }
  void clear()noexcept{points_.clear();}
  std::optional<dsp::MatchResult> fit(double fs,std::size_t maxBands)const{

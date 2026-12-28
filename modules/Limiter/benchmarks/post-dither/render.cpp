@@ -24,7 +24,8 @@ int main(int argc,char** argv){
  std::array<float,block> left{},right{};
  std::array<float,2*block> interleaved{};
  std::uint32_t random=2026;
- for(int start=0;start<rate*2;start+=block){
+ // Two seconds of signal and 100 ms of silence, so that the delayed end is not cut off at full level.
+ for(int start=0;start<rate*2+rate/10;start+=block){
   for(std::size_t i=0;i<block;++i){
    const auto sample=start+i;
    const double time=sample/double(rate);

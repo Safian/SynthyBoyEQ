@@ -4,6 +4,10 @@ Hermitian real magnitude samples, inverse DFT, centered truncation and symmetric
 
 [References](references.md) · [Implementation](implementation.md)
 
-## Causal cepstral approximation
+## Delayed window design
 
-For an even FFT grid N, form an even log magnitude L[k] = ln(max(10⁻⁸, M[k])) and c[n] = IDFT(L). Construct a causal real cepstrum c_min by retaining c[0] and c[N/2], doubling c[n] for 0 < n < N/2, and setting the remaining coefficients to zero. Reconstruct H[k] = exp(DFT(c_min)), then h[n] = IDFT(H). Keep the first T causal impulse taps. This approximates the minimum-phase solution implied by the log-magnitude/phase relation, subject to sampled-cepstrum circular aliasing, floor, and finite truncation error; truncation need not preserve strict minimum-phase zero locations. It has no explicit centered impulse delay, but the phase and group delay are frequency-dependent. See [references](references.md). The analog-magnitude target itself is described by [ParametricEQ mathematics](../../ParametricEQ/docs/mathematics.md).
+For a spectrum T[k] on k = 0..N/2 with Hermitian extension, c[n] = IDFT(T). The filter with delay D and length L is h[i] = c[(i - D) mod N] w(i), with w(i) = 0.5 + 0.5 cos(pi |i - D| / R), R = D + 1 before the delay and L - D from it on. A real T and D = (L - 1)/2 give the linear-phase case.
+
+## Partitioned overlap-save
+
+With B-sample blocks, H_p = DFT_2B of the taps [o + pB, o + (p + 1)B) followed by B zeros, and X_b = DFT_2B of input blocks b-1 and b. The last B samples of IDFT(sum_p H_p X_(b-p)) equal the direct convolution with those taps, delayed by o, over block b. See [references](references.md).

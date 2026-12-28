@@ -25,7 +25,7 @@ int main(){
  std::thread t([&]{RebuildScope s(g);done=s.ok();});
  std::this_thread::sleep_for(std::chrono::milliseconds(30));
  CHECK(!done);g.leave();t.join();CHECK(done&&!g.rebuilding());
- // In-place reset and slot write build no 364 KB temporary: the mailbox hands out its slot.
+ // In-place reset and slot write build no 420 KB temporary: the mailbox hands out its slot.
  auto mailbox=std::make_unique<AnalyzerMailbox>();
  auto& slot=mailbox->beginWrite();slot.sequence=7;slot.valid=true;mailbox->commit();
  auto out=std::make_unique<AnalyzerFrame>();

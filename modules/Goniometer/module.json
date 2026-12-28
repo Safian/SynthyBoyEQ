@@ -2,7 +2,7 @@
   "name": "Goniometer",
   "version": "0.1.0",
   "maturity": 3,
-  "status": "bounded M/S vectorscope point sampling baseline; GPU drawing and persistence pending",
+  "status": "point mapping used by the Analyzer and Stereo pages",
   "dependencies": [
     {
       "name": "StereoProcessing",

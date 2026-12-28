@@ -6,7 +6,7 @@ Clean is exact finite-input identity and zero delay; oversampled constant input 
 
 The Release test compares the settled Subtle and Warm outputs at seven input levels from −4 to +4 against the exponential form of the transfer function for 1×, 2× and 4×. Absolute error stays below 1e-5. A 48 kHz, 0.9-amplitude, 11 kHz Warm tone uses coherent spectral projection after 480 warm-up samples. At 2× and 4× the 15 kHz alias is below one tenth of the 1× amplitude, and the 11 kHz fundamental stays within 1% of the 1× amplitude. The live-mode check rejects a change to Clean at 4× and confirms retained history when switching from Subtle to Warm.
 
-[Executable test](../tests/test.cpp) · [Executed host evidence](../../../docs/engineering/host-validation.md).
+[Executable test](../tests/test.cpp) · Executed host evidence.
 
 ## Production acceptance
 

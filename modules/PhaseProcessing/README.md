@@ -17,4 +17,4 @@ See [manifest](module.json) for versioned dependency contracts.
 
 ## Baseline public API
 
-[Header](include/PhaseProcessing/PhaseProcessing.h) · [Standalone build](CMakeLists.txt) · [Tests](tests/test.cpp). Dependencies: [manifest](module.json).
+[Design header](include/PhaseProcessing/PhaseProcessing.h) · [Convolution header](include/PhaseProcessing/Convolution.h) · [Standalone build](CMakeLists.txt) · [Tests](tests/test.cpp). Dependencies: [manifest](module.json).

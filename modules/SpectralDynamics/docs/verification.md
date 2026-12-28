@@ -1,21 +1,18 @@
 # SpectralDynamics — verification
 
-## Targeted baseline checks
+## Targeted checks
 
-Zero range reconstructs a deterministic multitone stream delayed by N with error below 1e-11; impulses at several FFT lengths reconstruct within 1e-12; reset clears output; a coherent tone is attenuated and per-bin reduction is reported; invalid ratio rejected.
+[Executable test](../tests/test.cpp):
 
-[Executable test](../tests/test.cpp) · [Executed host evidence](../../../docs/engineering/host-validation.md).
+- Idle reconstruction below −120 dB at 512 and 8192 points with overlap 2 and 4; impulse delay at several lengths.
+- An offline direct DFT, an independent band-level and soft-knee calculation and overlap-add match every frame gain and output sample at 64 and 256 points, 44.1 and 96 kHz, overlap 2 and 4.
+- Adaptive: a steady resonance stays within 1 dB for 10 s after silence, without a start-up burst; plain noise is left alone.
+- The absolute threshold reads a tone and noise within 1 dB at 1024 and 8192 points.
+- Density widens a cut at constant peak depth; the knee value at the threshold; Auto Range adds no attack and limits the depth on noise.
+- Low and High edges; delta equals aligned dry minus processed; delta and bypass switch without a click.
+- Non-finite and very large samples leave no lasting damage, mono and stereo.
+- Stereo linking, external detector, automatic timing, gain conversion tables.
 
 ## Production acceptance
 
-See remaining tasks, [benchmark plan](benchmarks.md) and [global verification policy](../../../docs/engineering/verification.md). The targeted tests do not establish production accuracy, target performance or real-time deadlines.
-
-Density tests compare narrow and wide suppression on a coherent tone, verify signed bounds and zero correction outside the mask, reject invalid values, and verify exact zero-range reconstruction at several density settings.
-
-Linked test verifies a constant stereo amplitude ratio under active suppression, equal gain arrays, and zero output after pair reset. See [current evidence](../../../docs/engineering/host-validation.md).
-
-The adaptive timing test compares first-frame gain with manual timing for a strong onset. Integrated allocation and partition checks enable automatic timing in the composed chain.
-
-Auto threshold tests cover steady reference, abrupt rise and silence after reset; auto range tests cover initial cap, sustained convergence and zero-range reconstruction. Integrated linked auto-mode processing is exercised in the allocation and block-partition test. [Current evidence](../../../docs/engineering/host-validation.md).
-
-An offline direct DFT and inverse DFT compare the actual overlap-add output and every reported gain bin with an independent hard-knee calculation. The oracle checks 64- and 256-sample FFTs at 44.1 and 96 kHz, includes tone onset and trailing silence, and proves that gains change only on completed frames. Output and frame-gain absolute error stay below 1e-10. Target display delivery is outside this standalone check.
+See remaining tasks, [benchmark plan](benchmarks.md) and [global verification policy](../../../docs/engineering/verification.md). The targeted tests do not establish listening quality, target performance or real-time deadlines.

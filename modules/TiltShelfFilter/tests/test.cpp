@@ -5,29 +5,25 @@
 #define CHECK(x) do { if(!(x)) {std::cerr << __LINE__ << ": " << #x << "\n"; return EXIT_FAILURE;} } while(false)
 #include <TiltShelfFilter/TiltShelfFilter.h>
 using namespace synthyboy::dsp;
+static double db(const BiquadCoefficients& c,double w){return 20*std::log10(std::max(1e-15,std::abs(c.response(w))));}
+// Largest distance in dB from the analog magnitude `squared(ratio)` between 20 Hz and 20 kHz (at 44.1 kHz), where that is above `floor`.
+template<class F> double distance(const BiquadCoefficients& c,double fs,double f,double floor,F squared,double top=0){
+ double worst=0;if(top==0)top=fs*(20000./44100);
+ for(int i=0;i<=300;++i){const double hz=20*std::pow(top/20,i/300.),want=10*std::log10(std::max(1e-30,squared(hz/f)));if(want>floor)worst=std::max(worst,std::abs(db(c,2*pi*hz/fs)-want));}
+ return worst;
+}
 int main(){
-auto c=tiltShelf(48000,1000,.707,12);CHECK(c);auto H=[&](double w){return (*c)[0].response(w)*(*c)[1].response(w);};CHECK(std::abs(std::abs(H(0))-std::pow(10.,-6./20))<1e-10);CHECK(std::abs(std::abs(H(pi))-std::pow(10.,6./20))<1e-10);CHECK(std::abs(std::abs(H(2*pi*1000/48000))-1)<1e-10);
-
  CHECK(!tiltShelf(48000,24000,1,6)&&!tiltShelf(48000,1000,0,6));
- double symmetry=0,shapeDifference=0;
- for(double fs:{44100.,48000.,96000.,192000.})for(double f:{10.,100.,1000.,.49*fs})for(double q:{.1,.707,2.,20.})for(double gain:{-30.,-6.,0.,6.,30.}){
-  auto h=tiltShelf(fs,f,q,gain); CHECK(h);
-  auto composite=[&](double w){return std::abs((*h)[0].response(w)*(*h)[1].response(w));};
-  const double a=std::pow(10.,gain/40);
-  CHECK(std::abs(composite(0)*a-1)<1e-7 && std::abs(composite(pi)/a-1)<1e-7);
-  CHECK(std::abs(composite(2*pi*f/fs)-1)<1e-6);
-  // Dedicated reciprocal second-order prototype with the same pivot and endpoints.
-  auto dedicated=[&](double x){return std::hypot(1-a*x*x,std::sqrt(a)*x/q)/std::hypot(a-x*x,std::sqrt(a)*x/q);};
-  CHECK(std::abs(dedicated(0)*a-1)<1e-12 && dedicated(1)==1 && std::abs(dedicated(1e9)/a-1)<1e-12);
-  auto warped=[&](double x){return composite(2*std::atan(x*std::tan(pi*f/fs)));};
-  for(double x:{.1,.25,.5,.75,1.}){
-   const double error=std::abs(warped(x)*warped(1/x)-1);
-   CHECK(error<1e-6 && std::abs(dedicated(x)*dedicated(1/x)-1)<1e-12);
-   symmetry=std::max(symmetry,error);
-   shapeDifference=std::max(shapeDifference,std::abs(20*std::log10(warped(x)/dedicated(x))));
-  }
+ double worst=0,sharp=0;
+ for(double fs:{44100.,48000.,96000.,192000.})for(double f:{10.,100.,1000.,.1*fs,.3*fs,.49*fs})for(double q:{.1,.707,1.,20.})for(double gain:{-30.,-6.,0.,6.,30.}){
+  const auto h=tiltShelf(fs,f,q,gain);CHECK(h);Biquad b;CHECK(b.configure(*h));
+  CHECK(std::abs(db(*h,0)+gain/2)<1e-6);
+  auto& far=q<=1?worst:sharp;far=std::max(far,distance(*h,fs,f,-200,[&](double r){return analog::highShelf(r,q,gain)*std::pow(10.,-gain/20);}));
  }
- CHECK(shapeDifference>1.);
- std::cout<<"symmetry "<<symmetry<<" dB difference "<<shapeDifference<<'\n';
+ std::cout<<"distance dB "<<worst<<" above Q 1 "<<sharp<<'\n';
+ CHECK(worst<.6&&sharp<6);
+ // Far below Nyquist the filter is the analog one, so a wrong Q or gain shows.
+ double low=0;for(double q:{.3,1.,8.})low=std::max(low,distance(*tiltShelf(48000,500,q,12),48000,500,-40,[&](double r){return analog::highShelf(r,q,12)*std::pow(10.,-.6);},2000));
+ std::cout<<"500 Hz dB "<<low<<'\n';CHECK(low<.02);
 return EXIT_SUCCESS;
 }

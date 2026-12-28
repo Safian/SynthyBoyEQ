@@ -13,12 +13,22 @@ inline std::optional<double> estimatedAutoGain(const ParametricEQ& eq,double fs,
  if(!std::isfinite(power)||power<=0)return {};
  return clampCompensation(-10*std::log10(power/points));
 }
+// Loudness before minus loudness after, over the same gate blocks: the input decides the gate for both, so a cut that pushes a passage
+// under the gate does not remove it from the output side only. Fixed size, any capture length.
 class AutoGainCapture {
- LoudnessMeter before_,after_;
+ LoudnessMeter before_,after_;GatedBlocks pairs_;
 public:
- explicit AutoGainCapture(double fs,std::size_t maxBlocks=6000):before_(fs,maxBlocks),after_(fs,maxBlocks){}
- void reset()noexcept{before_.reset();after_.reset();}
- bool process(float inL,float inR,float outL,float outR)noexcept{bool a=before_.process(inL,inR),b=after_.process(outL,outR);return a&&b;}
- std::optional<double> compensationDb()const noexcept{auto a=before_.integrated(),b=after_.integrated();if(!a||!b||before_.blocks()!=after_.blocks())return {};return clampCompensation(*a-*b);}
+ explicit AutoGainCapture(double fs):before_(fs),after_(fs){}
+ void reset()noexcept{before_.reset();after_.reset();pairs_.reset();}
+ bool process(float inL,float inR,float outL,float outR)noexcept{
+  const bool a=before_.process(inL,inR),b=after_.process(outL,outR);
+  if(a&&b&&before_.newBlock())pairs_.add(before_.blockEnergy(),after_.blockEnergy());
+  return a&&b;
+ }
+ std::optional<double> compensationDb()const noexcept{
+  if(!before_.validCapture()||!after_.validCapture())return {};
+  const auto m=pairs_.means();if(!m||!((*m)[1]>0))return {};
+  return clampCompensation(10*std::log10((*m)[0]/(*m)[1]));
+ }
 };
 }

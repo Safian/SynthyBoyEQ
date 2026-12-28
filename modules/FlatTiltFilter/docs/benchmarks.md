@@ -1,6 +1,6 @@
 # FlatTiltFilter section cost
 
-On 2026-12-20 the [runner](../../../tools/bench-filter-sections.cpp) used the public headers from `a8ae74e` with Apple Clang 21.0.0 on Apple M5 Pro, macOS 27.3. Static 1000 Hz pivot, +3 dB/oct. One mono 48 kHz filter, 128 samples per block, repeated three-cycle sine at amplitude 0.5, 128 warmup blocks then 1000 timed blocks. Each timed loop includes a checksum. The two paths add no buffering latency.
+Measured before the matched design. The filter had four sections then and has five now. On 2026-12-20 the [runner](../../../tools/bench-filter-sections.cpp) used the public headers from `a8ae74e` with Apple Clang 21.0.0 on Apple M5 Pro, macOS 27.3. Static 1000 Hz pivot, +3 dB/oct. One mono 48 kHz filter, 128 samples per block, repeated three-cycle sine at amplitude 0.5, 128 warmup blocks then 1000 timed blocks. Each timed loop includes a checksum. The two paths add no buffering latency.
 
 | Path | Median ns/block | p99 | Maximum | State with coefficients |
 |---|---:|---:|---:|---:|

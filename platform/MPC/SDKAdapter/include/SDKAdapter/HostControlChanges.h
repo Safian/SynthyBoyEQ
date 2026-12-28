@@ -1,10 +1,12 @@
 #pragma once
 
 #include <SDKAdapter/HostBank.h>
+#include <SDKAdapter/HostView.h>
 #include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <vector>
 
 namespace synthyboy::mpc {
 // A worker-owned view of the persistent DSP inputs. Slot zero shares its
@@ -41,6 +43,44 @@ class HostControlChanges {
  static_assert(std::atomic<std::uint32_t>::is_always_lock_free);
 
  public:
+ struct Difference {int index;float accepted,requested;};
+ // DSP inputs that differ between two snapshots. Structural choices count when they have an effect; display and edge parameters never.
+ static std::vector<Difference> differences(HostSnapshot accepted,HostSnapshot requested) {
+  std::vector<Difference> result;
+  std::array<float,completeHostParamTotal> before{};
+  visit(accepted,[&](int index,float& value){before[std::size_t(index)]=value;});
+  const bool structural=structuralFrom(accepted.adv)!=structuralFrom(requested.adv);
+  visit(requested,[&](int index,float& value){
+   if(before[std::size_t(index)]==value)return;
+   if(index>=advBase&&index<advBase+AdvCount){
+    const char role=advFields[index-advBase].role;
+    if(role!='L'&&!(role=='S'&&structural))return;
+   }
+   result.push_back({index,before[std::size_t(index)],value});
+  });
+  return result;
+ }
+ // Parts of a change set that are valid or invalid on their own: 0 is everything outside the bands, s+1 is band s.
+ static constexpr std::size_t parts=dsp::eq_parameters::capacity+1;
+ // Reduces requested to one part. False: that part has no change.
+ static bool keepPart(const HostSnapshot& accepted,HostSnapshot& requested,std::size_t part) {
+  auto kept=accepted;
+  if(part==0){
+   kept.pages=requested.pages;kept.limiter=requested.limiter;kept.adv=requested.adv;
+   std::copy_n(accepted.pages.begin(),dynamicFieldCount,kept.pages.begin());   // the dynamic fields of the first band
+  }else{
+   const auto s=part-1;
+   kept.bands[s]=requested.bands[s];kept.dynamics[s]=requested.dynamics[s];kept.extras[s]=requested.extras[s];kept.extras2[s]=requested.extras2[s];
+   if(s==0)std::copy_n(requested.pages.begin(),dynamicFieldCount,kept.pages.begin());
+  }
+  requested=kept;
+  return !differences(accepted,requested).empty();
+ }
+ static std::size_t changedParts(const HostSnapshot& accepted,const HostSnapshot& requested) {
+  std::size_t count=0;
+  for(std::size_t part=0;part<parts;++part){auto one=requested;count+=keepPart(accepted,one,part);}
+  return count;
+ }
  // The SDK calls parameterChanged after storing the normalized value, even
  // for internal writes, state loading and documented host re-entry.
  void mark(int index) noexcept {

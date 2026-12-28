@@ -5,7 +5,7 @@
       "type": "boolean",
       "default": false
     },
-    "note": "Capture pre-EQ left input while active."
+    "note": "Capture the pre-EQ input (mean power of left and right) while active."
   },
   "captureReference": {
     "status": "baseline-provisional",
@@ -13,7 +13,47 @@
       "type": "boolean",
       "default": false
     },
-    "note": "Capture the selected reference input while active. Available inputs are pre-EQ left, post-EQ left and pre-EQ right."
+    "note": "Capture the selected reference input while active. Available inputs are pre-EQ (left and right), post-EQ (left and right) and pre-EQ right only."
+  },
+  "lowFrequency": {
+    "status": "developer-api-baseline",
+    "definition": {
+      "min": 10,
+      "max": 30000,
+      "default": 30,
+      "unit": "Hz"
+    },
+    "note": "MatchLimits.lowHz, below highFrequency. Not yet bound to the host."
+  },
+  "highFrequency": {
+    "status": "developer-api-baseline",
+    "definition": {
+      "min": 10,
+      "max": 30000,
+      "default": 16000,
+      "unit": "Hz"
+    },
+    "note": "MatchLimits.highHz. Not yet bound to the host."
+  },
+  "maxBoost": {
+    "status": "developer-api-baseline",
+    "definition": {
+      "min": 0,
+      "max": 30,
+      "default": 12,
+      "unit": "dB"
+    },
+    "note": "MatchLimits.maxBoostDb, soft limit of the target and hard limit of each band. Not yet bound to the host."
+  },
+  "maxCut": {
+    "status": "developer-api-baseline",
+    "definition": {
+      "min": 0,
+      "max": 30,
+      "default": 12,
+      "unit": "dB"
+    },
+    "note": "MatchLimits.maxCutDb, as a positive number. Not yet bound to the host."
   },
   "generate": {
     "status": "developer-api-baseline",

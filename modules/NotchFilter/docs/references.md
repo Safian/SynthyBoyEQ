@@ -1,3 +1,5 @@
 # NotchFilter references
 
-[W3C Audio EQ Cookbook](https://www.w3.org/TR/2021/NOTE-audio-eq-cookbook-20210608/), Working Group Note, 8 June 2021, adapted from Robert Bristow-Johnson. The notch equations define the numerator convention. The bilinear substitution provides the independent warped-frequency check in [verification](verification.md).
+Vicanek, [Matched Second Order Digital Filters](https://www.vicanek.de/articles/BiquadFits.pdf), 2016: poles from the impulse response and the numerator from the magnitude.
+
+The [W3C Audio EQ Cookbook](https://www.w3.org/TR/2021/NOTE-audio-eq-cookbook-20210608/), 8 June 2021, adapted from Robert Bristow-Johnson, defines the analog prototypes and the meaning of Q.

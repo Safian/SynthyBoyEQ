@@ -8,14 +8,5 @@
       "name": "ParametricEQ",
       "contract": "../../modules/ParametricEQ/README.md"
     }
-  ],
-  "agentContext": {
-    "entryPoint": "AGENTS.md",
-    "writeScope": [
-      "./"
-    ],
-    "dependencyAccess": "public-contracts",
-    "tasks": "../../TODO.md",
-    "independentBuild": "CMakeLists.txt"
-  }
+  ]
 }

@@ -1,9 +1,33 @@
 #pragma once
-// Hand-over of a rebuilt processing object (a PresetManager with a new latency) from the control worker to the audio thread.
+// Hand-over of a rebuilt processing object (a PresetManager with a new latency, holding the old one's undo history and A/B store)
+// from the control worker to the audio thread.
 // The audio thread takes the offered object only while the transport is stopped; the old one is returned to the control thread,
 // which destroys it. Single control producer, single audio consumer, no allocation or lock on the audio side.
+#include <algorithm>
 #include <atomic>
+#include <cstddef>
 namespace synthyboy::mpc {
+// Audio thread: the output around such a swap. The block before it fades out. The new object starts without a past, so its output
+// stays silent for its own latency and then fades in.
+class SwapFade {
+ static constexpr float step=1.f/256.f;
+ std::size_t hold_=0;float gain_=1.f;
+public:
+ bool down() const noexcept {return gain_==0.f;}
+ void out(float* const* channels,int count,int frames) noexcept {
+  for(int c=0;c<count;++c)if(channels[c])for(int i=0;i<frames;++i)channels[c][i]*=gain_*float(frames-1-i)/float(frames);
+  if(frames>0){gain_=0.f;hold_=0;}
+ }
+ // The new object took over.
+ void wait(std::size_t latency) noexcept {gain_=0.f;hold_=latency;}
+ void in(float* const* channels,int count,int frames) noexcept {
+  if(gain_>=1.f)return;
+  for(int i=0;i<frames;++i){
+   if(hold_)--hold_;else gain_=std::min(1.f,gain_+step);
+   for(int c=0;c<count;++c)if(channels[c])channels[c][i]*=gain_;
+  }
+ }
+};
 template<class T> class StoppedSwap {
  std::atomic<T*> active_{nullptr},pending_{nullptr},retired_{nullptr};
 public:

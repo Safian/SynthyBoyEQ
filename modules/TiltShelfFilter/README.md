@@ -14,7 +14,6 @@
 ## Baseline dependencies
 
 See [manifest](module.json) for versions and planned dependencies.
-- [LowShelfFilter](../LowShelfFilter/README.md)
 - [HighShelfFilter](../HighShelfFilter/README.md)
 
 ## Baseline public API

@@ -28,14 +28,5 @@
       "name": "SpectrumAnalyzer",
       "contract": "../../modules/SpectrumAnalyzer/README.md"
     }
-  ],
-  "agentContext": {
-    "entryPoint": "AGENTS.md",
-    "writeScope": [
-      "./"
-    ],
-    "dependencyAccess": "public-contracts",
-    "tasks": "../../TODO.md",
-    "independentBuild": "CMakeLists.txt"
-  }
+  ]
 }

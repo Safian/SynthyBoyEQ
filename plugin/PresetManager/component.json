@@ -12,14 +12,5 @@
       "name": "PresetsAutomation",
       "contract": "../../modules/PresetsAutomation/README.md"
     }
-  ],
-  "agentContext": {
-    "entryPoint": "AGENTS.md",
-    "writeScope": [
-      "./"
-    ],
-    "dependencyAccess": "public-contracts",
-    "tasks": "../../TODO.md",
-    "independentBuild": "CMakeLists.txt"
-  }
+  ]
 }

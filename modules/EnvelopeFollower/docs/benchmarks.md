@@ -1,5 +1,7 @@
 # EnvelopeFollower native benchmark
 
+The RMS path has changed since the measured revision (window mean square before attack and release); not measured again.
+
 The [production header](../include/EnvelopeFollower/EnvelopeFollower.h) at `a8ae74e` ran on Apple M5 Pro, macOS 27.3 arm64, Apple Clang 21.0.0 with `-std=c++17 -O3 -DNDEBUG`. Use the standalone CMake-generated contracts where required.
 
 Run `process(x)` on an initially reset RMS detector with 10 ms attack, 100 ms release and adaptive timing enabled. Keep the state across blocks.

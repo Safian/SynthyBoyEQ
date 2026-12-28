@@ -1,3 +1,3 @@
 # Mathematics
 
-Horizontal coordinate is the Side component; vertical coordinate is Mid, using the canonical normalization in [StereoProcessing](../../StereoProcessing/docs/mathematics.md). Mono is vertical, antiphase horizontal. Uniform time selection preserves endpoints but may alias dense trajectories; compare alternative decimation and GPU persistence later.
+x = (R − L) / 2 to the right and y = (L + R) / 2 upwards: minus Side and Mid of [StereoProcessing](../../StereoProcessing/docs/mathematics.md). Left leans to the upper left, right to the upper right, mono is vertical and antiphase horizontal.

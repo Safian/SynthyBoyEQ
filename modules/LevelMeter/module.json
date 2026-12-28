@@ -2,7 +2,7 @@
   "name": "LevelMeter",
   "version": "0.1.0",
   "maturity": 3,
-  "status": "scalar host baseline implemented; production scope incomplete",
+  "status": "block statistic and display ballistics, used by the meters of all pages",
   "dependencies": [],
   "dependencyStatus": "baseline CMake targets; additional planned dependencies separate",
   "plannedDependencies": []

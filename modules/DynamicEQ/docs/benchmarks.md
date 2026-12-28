@@ -1,5 +1,19 @@
 # DynamicEQ native benchmark
 
+## Table-driven stage
+
+Apple M5 Pro, Apple Clang, `-O3 -DNDEBUG`, 44.1 kHz. 24 enabled stereo bands (Bell and shelves, Range −12 dB, ratio 4, Peak, band linked), one 128-sample block of noise, median of 3000 blocks:
+
+| Signal against threshold | Static gain 6 dB | Static gain 0 dB | Former parallel correction |
+|---|---:|---:|---:|
+| below the knee | 55 µs | 43 µs | 34 µs |
+| reduction clamped at the Range | 55 µs | 45 µs | 35 µs |
+| inside a 48 dB knee | 71 µs | 58 µs | 36 µs |
+
+One `configure` takes about 3 µs for a Bell and 66 µs for a shelf; the former one took under 0.1 µs. `sizeof(DynamicEQ)` is 3160 bytes (880 before). No MPC measurement.
+
+## Former parallel correction
+
 The [production header](../include/DynamicEQ/DynamicEQ.h) at `a8ae74e` ran on Apple M5 Pro, macOS 27.3 arm64, Apple Clang 21.0.0 with `-std=c++17 -O3 -DNDEBUG`. Use the include flags from the standalone test build.
 
 Use one stereo Bell at 1 kHz, Q 1, −9 dB range, linked detection, both automatic options on, detector cuts at 400 and 4000 Hz and other defaults unchanged. Feed x and −x into both input pairs and accumulate left minus right. This measures a settled path, excluding transition and telemetry queries.

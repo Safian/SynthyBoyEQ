@@ -15,11 +15,20 @@ using Clock = std::chrono::steady_clock;
 using Microseconds = std::chrono::duration<double, std::micro>;
 constexpr std::size_t audioStackBytes = 128 * 1024;
 constexpr int spectralFrameSize = 8192;
+// Delay of the 4x character stage. Define as 32 to measure a build up to 37f1096.
+#ifndef OVERSAMPLING_DELAY
+#define OVERSAMPLING_DELAY 53
+#endif
 
 struct Workload {
     bool bands = false, limiter = false, oversampling = false, fir = false;
-    bool spectral = false, edits = false, activeSpectrum = false, automateOnly = false;
+    bool spectral = false, edits = false, activeSpectrum = false, automateOnly = false, limiterEdits = false;
+    // Behind the workload name: "@natural" or "@TAPS" chooses the phase mode, "+matrix" puts the bands on Left and Mid, so the linear stage
+    // runs four filters, "+dynamics" gives every band a dynamic part at the lowest threshold with a Range that moves the gain.
+    int taps = 16383;
+    bool natural = false, matrix = false, dynamics = false;
 };
+constexpr int linearTaps[]{1023, 4095, 8191, 16383};
 
 struct Buffers {
     std::array<std::vector<float>, 2> in, out;
@@ -40,6 +49,13 @@ void configure(AEffect* effect, const Workload& load) {
         for (int band = 0; band < 24; ++band) {
             setParam(effect, 2 + 6 * band, band % 2 ? .4f : .6f);
             setParam(effect, 4 + 6 * band, 1.f);
+            if (load.matrix) setParam(effect, 6 + 6 * band, band % 2 ? .25f : .75f);
+            if (load.dynamics) {
+                const int first = band ? 192 + 7 * (band - 1) : 145;
+                setParam(effect, first, 0.f);
+                setParam(effect, first + 1, band % 2 ? .7f : .3f); // Range, away from 0.
+                setParam(effect, first + 6, 1.f);
+            }
         }
         setParam(effect, 181, 1.f); // Analyzer FFT size.
     }
@@ -56,7 +72,9 @@ void configure(AEffect* effect, const Workload& load) {
     }
     if (load.fir) {
         setParam(effect, 508, 1.f); // Linear Phase.
-        setParam(effect, 509, 1.f); // 2047 taps.
+        setParam(effect, 509, float(std::find(std::begin(linearTaps), std::end(linearTaps), load.taps) - linearTaps) / 3.f);
+    } else if (load.natural) {
+        setParam(effect, 508, .5f);
     }
     if (load.spectral) {
         setParam(effect, 520, 1.f);
@@ -79,7 +97,10 @@ struct Trial {
     std::vector<double> wall, cpu;
     std::vector<std::vector<char>> chunks;
     int callbackOver = 0, cpuOver = 0, scheduleOver = 0, hopBlocks = 0, recalls = 0, automations = 0;
-    double peak = 0., controlMax = 0., hopCpuMax = 0., otherCpuMax = 0.;
+    double peak = 0., controlMax = 0., hopCpuMax = 0., otherCpuMax = 0., audioCpuUs = 0.;
+    // Resident memory after a tenth of the measured callbacks. Growth from there to the end is a leak or a queue that is not drained.
+    long residentEarly = 0;
+    long (*residentKiB)() = nullptr;
     bool finite = true;
 
     void run() {
@@ -91,6 +112,7 @@ struct Trial {
         g.playing = true;
         auto next = Clock::now();
         for (int block = -warmup; block < measured; ++block) {
+            if (block == measured / 10) residentEarly = residentKiB();
             for (auto& buffer : buffers) {
                 for (int i = 0; i < frames; ++i) {
                     random = random * 1664525u + 1013904223u;
@@ -98,10 +120,12 @@ struct Trial {
                     buffer.in[1][i] = -.73f * buffer.in[0][i];
                 }
             }
-            if (block >= 0 && (workload.edits || workload.automateOnly)) {
+            if (block >= 0 && (workload.edits || workload.automateOnly || workload.limiterEdits)) {
                 const auto before = Clock::now();
                 if (block % std::max(1, rate / frames / 30) == 0) {
-                    if (workload.automateOnly) {
+                    if (workload.limiterEdits) {
+                        for (auto& plugin : plugins) setParam(plugin.e, 361, automations % 2 ? .88f : .9f);
+                    } else if (workload.automateOnly) {
                         const float first = automations % 2 ? .46f : .54f;
                         for (auto& plugin : plugins) {
                             setParam(plugin.e, 2, first);
@@ -166,6 +190,7 @@ struct Trial {
             if (end > next) next = end;
         }
         g.playing = false;
+        audioCpuUs = threadUs();
     }
 };
 
@@ -188,9 +213,11 @@ int main(int argc, char** argv) {
     }
     const int rate = std::atoi(argv[2]), frames = std::atoi(argv[3]);
     const int instances = std::atoi(argv[5]), seconds = std::atoi(argv[6]);
-    if (rate < 44100 || rate > 96000 || frames < 64 || frames > 1024 ||
+    // The MPC offers 32 to 512 frames and announces at least 128 (SDK docs/host-contract.md).
+    const int announced = std::max(frames, 128);
+    if (rate < 44100 || rate > 96000 || frames < 32 || frames > 1024 ||
         instances < 1 || instances > 2 || seconds < 1 || seconds > 30) return 2;
-    const std::string mode = argv[4];
+    const std::string full = argv[4], mode = full.substr(0, full.find_first_of("@+"));
     Workload load;
     if (mode == "limiter") load = {true, true};
     else if (mode == "oversampled") load = {true, true, true};
@@ -200,6 +227,7 @@ int main(int argc, char** argv) {
     else if (mode == "spectral-active") load = {true, true, false, false, true, false, true};
     else if (mode == "combined-active") load = {true, true, true, true, true, false, true};
     else if (mode == "limiter-automation") load = {true, true, false, false, false, false, false, true};
+    else if (mode == "limiter-edit") load = {true, true, false, false, false, false, false, false, true};
     else if (mode == "oversampled-automation") load = {true, true, true, false, false, false, false, true};
     else if (mode == "fir-automation") load = {true, true, false, true, false, false, false, true};
     else if (mode == "spectral-fir-automation") load = {true, true, false, true, true, false, true, true};
@@ -208,6 +236,14 @@ int main(int argc, char** argv) {
     else if (mode == "combined-automation") load = {true, true, true, true, true, false, true, true};
     else if (mode == "churn") load = {true, true, true, false, false, true};
     else if (mode != "baseline") return 2;
+    load.matrix = full.find("+matrix") != std::string::npos;
+    load.dynamics = full.find("+dynamics") != std::string::npos;
+    if (const auto at = full.find('@'); at != std::string::npos) {
+        load.natural = full.compare(at + 1, 7, "natural") == 0;
+        load.fir = !load.natural;
+        if (load.fir) load.taps = std::atoi(full.c_str() + at + 1);
+        if (load.fir && std::find(std::begin(linearTaps), std::end(linearTaps), load.taps) == std::end(linearTaps)) return 2;
+    }
 
     alarm(seconds + 25);
     std::vector<Plug> plugins(instances);
@@ -221,14 +257,15 @@ int main(int argc, char** argv) {
     for (int i = 0; i < instances; ++i) {
         auto& plugin = plugins[i];
         plugin.path = argv[1];
-        if (!mpcLoad(plugin, report, rate, frames) || plugin.e->uniqueID != 1396852049 ||
+        if (!mpcLoad(plugin, report, rate, announced) || plugin.e->uniqueID != 1396852049 ||
             plugin.e->numInputs != 2 || plugin.e->numOutputs != 2) return 3;
         configure(plugin.e, load);
-        mpcPrepare(plugin, rate, frames);
+        mpcPrepare(plugin, rate, announced);
         trial.buffers[i].resize(frames);
     }
-    const int expectedDelay = static_cast<int>(std::lround(.020 * rate)) + 32 +
-                              (load.fir ? 1023 : 0) + (load.spectral ? spectralFrameSize : 0) + (load.oversampling ? 32 : 0);
+    const double lookaheadMs = std::atof(value(plugins[0].e, 364).c_str());
+    const int expectedDelay = (load.limiter ? static_cast<int>(std::lround(lookaheadMs * rate / 1000)) + 32 : 0) +
+                              (load.fir ? load.taps / 2 : load.natural ? 64 : 0) + (load.spectral ? spectralFrameSize : 0) + (load.oversampling ? OVERSAMPLING_DELAY : 0);
     for (int attempt = 0; attempt < 50; ++attempt) {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
         if (std::all_of(plugins.begin(), plugins.end(), [expectedDelay](const Plug& plugin) {
@@ -248,6 +285,7 @@ int main(int argc, char** argv) {
         if (enabled != (load.bands ? 24 : 0) || effect->initialDelay != expectedDelay ||
             (load.limiter && (getParam(effect, 360) < .5f || limiter != "True Peak")) ||
             (load.fir && value(effect, 508) != "Linear Phase") ||
+            (load.natural && value(effect, 508) != "Natural Phase") ||
             (load.spectral && value(effect, 520) != "On") ||
             (load.activeSpectrum && std::abs(std::atof(value(effect, 522).c_str()) + 52.) > .05) ||
             (load.oversampling && value(effect, 511) != "4x")) return 4;
@@ -260,6 +298,15 @@ int main(int argc, char** argv) {
         }
     }
 
+    const auto residentKiB = [] {
+        long total = 0, resident = 0;
+        if (std::FILE* file = std::fopen("/proc/self/statm", "r")) {
+            if (std::fscanf(file, "%ld %ld", &total, &resident) != 2) resident = 0;
+            std::fclose(file);
+        }
+        return resident * (sysconf(_SC_PAGESIZE) / 1024);
+    };
+    trial.residentKiB = residentKiB;
     rusage before{};
     getrusage(RUSAGE_SELF, &before);
     const auto pageSize = sysconf(_SC_PAGESIZE);
@@ -289,7 +336,7 @@ int main(int argc, char** argv) {
     munmap(mapping, mappingBytes);
     rusage after{};
     getrusage(RUSAGE_SELF, &after);
-    std::printf("RESULT rate=%d frames=%d mode=%s instances=%d blocks=%zu budget_us=%.2f", rate, frames, mode.c_str(),
+    std::printf("RESULT rate=%d frames=%d mode=%s instances=%d blocks=%zu budget_us=%.2f", rate, frames, full.c_str(),
                 instances, trial.wall.size(), 1.e6 * frames / rate);
     printTiming("wall", trial.wall);
     printTiming("cpu", trial.cpu);
@@ -298,10 +345,10 @@ int main(int argc, char** argv) {
                (usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1.e6;
     };
     std::printf(" callback_over=%d cpu_over=%d schedule_over=%d fft_hop_blocks=%d hop_cpu_max_us=%.2f regular_cpu_max_us=%.2f stack_reserved_kib=%zu stack_touched_bytes=%zu guard_kib=%zu peak_rss_kib=%ld"
-                " process_cpu_pct=%.1f control_max_us=%.2f automations=%d recalls=%d finite=%d peak=%.6f\n",
+                " rss_early_kib=%ld rss_end_kib=%ld process_cpu_pct=%.1f audio_cpu_pct=%.1f control_max_us=%.2f automations=%d recalls=%d finite=%d peak=%.6f\n",
                 trial.callbackOver, trial.cpuOver, trial.scheduleOver, trial.hopBlocks, trial.hopCpuMax, trial.otherCpuMax, audioStackBytes / 1024, stackUsed, guard / 1024,
-                after.ru_maxrss, 100 * (userAndKernel(after) - userAndKernel(before)) / duration,
-                trial.controlMax, trial.automations, trial.recalls, trial.finite ? 1 : 0, trial.peak);
+                after.ru_maxrss, trial.residentEarly, residentKiB(), 100 * (userAndKernel(after) - userAndKernel(before)) / duration,
+                trial.audioCpuUs / (duration * 1.e4), trial.controlMax, trial.automations, trial.recalls, trial.finite ? 1 : 0, trial.peak);
     for (auto& plugin : plugins) mpcClose(plugin);
     return trial.finite && trial.peak > .01 ? 0 : 7;
 }

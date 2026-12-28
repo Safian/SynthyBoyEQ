@@ -3,7 +3,9 @@
 #include <SpectrumDisplay/SpectrumDisplay.h>
 #include <array>
 #include <RTAAnalyzer/RTAAnalyzer.h>
+#include <Goniometer/Goniometer.h>
 #include <StereoAnalyzer/StereoAnalyzer.h>
+#include <WaterfallAnalyzer/WaterfallAnalyzer.h>
 #include <memory>
 #include <functional>
 #include <SDKAdapter/MatchWorkflow.h>
@@ -42,10 +44,22 @@ struct AnalyzerFrame {
  std::array<double,4097> prePeak{},postPeak{};
  std::array<float,128> rta{};
  unsigned rtaCount=0;
- std::array<float,128> left{},right{};
+ // Goniometer: every fourth post-EQ sample of the last 4096. Waveform: minimum and maximum of L and R per 128-sample packet (1.5 s at 44.1 kHz).
+ static constexpr unsigned scopePoints=1024,scopeDecimation=4,waveColumns=512,historyRows=192,historyBands=64,waterfallStep=8,widthPoints=128;
+ std::array<dsp::GoniometerPoint,scopePoints> scope{};
+ struct WaveColumn {float minL=0,maxL=0,minR=0,maxR=0;};
+ std::array<WaveColumn,waveColumns> wave{};
+ unsigned scopeCount=0,scopeWrite=0,waveCount=0,waveWrite=0;
+ float scopePeak=0;   // largest |L+R|/2 or |L-R|/2, falling slowly: the goniometer enlarges quiet signals by it
+ float scopeZoom()const noexcept{return std::clamp(.9f/std::max(scopePeak,1e-6f),1.f,16.f);}
  std::array<double,4097> sideDb{},midDb{};
- std::array<std::array<float,64>,32> history{};
- unsigned historyCount=0,historyWrite=0;
+ // Side to mid amplitude per frequency in percent, 20 Hz to 20 kHz in even log steps. Negative: no signal there, so no width either.
+ static constexpr double widthFloorDb=-90,widthMax=200;
+ std::array<float,widthPoints> width{};
+ std::array<std::array<float,historyBands>,historyRows> history{};   // newest row first
+ std::array<std::array<float,historyBands>,historyRows/waterfallStep> waterfall{};   // every eighth row, newest first, less the decay of its age
+ unsigned historyCount=0;
+ unsigned waterfallCount()const noexcept{return (historyCount+waterfallStep-1)/waterfallStep;}
  DisplayTelemetry display{};
  MatchStatus matchStatus=MatchStatus::Idle;
  unsigned matchSourceFrames=0,matchReferenceFrames=0,matchBands=0;
@@ -75,40 +89,79 @@ inline double weightingDb(unsigned kind,double hz) noexcept {
  const double rc=c4*f2/((f2+c1)*(f2+c4));return 20*std::log10(rc)+.06;
 }
 class AnalyzerScene {
+ // Both channels of one signal: one transform per frame, one smoothed spectrum per channel.
+ struct Signal {
+  dsp::SpectrumPairStream stream;dsp::SpectrumDisplayState display;
+  Signal(const AnalyzerSettings& s):stream(s.fftSize,AnalyzerSettings::hopSamples,s.window),display(s.fftSize/2+1,2){}
+  void reset()noexcept{stream.reset();display.reset();}
+ };
+ using RTAPair=std::array<std::unique_ptr<dsp::RTAAnalyzer>,2>;
  unsigned fft_=2048;
- std::unique_ptr<plugin::AnalyzerWorker> pre_,post_;
- std::array<double,4097> preDb_{},postDb_{};
- std::unique_ptr<dsp::RTAAnalyzer> rta_;
+ std::unique_ptr<Signal> pre_,post_;
+ std::array<double,4097> powerL_{},powerR_{};   // scratch of one frame
+ RTAPair rta_;
  std::unique_ptr<dsp::StereoAnalyzer> stereo_;
  std::array<dsp::StereoBin,4097> stereoBins_{};
- std::array<float,8192> stereoL_{},stereoR_{},orderedL_{},orderedR_{};
- unsigned stereoWrite_=0,stereoFilled_=0;
+ dsp::SpectrogramAnalyzer history_{AnalyzerFrame::historyBands,AnalyzerFrame::historyRows};
  AnalyzerFrame extra_{};
  std::uint64_t expected_=0,epoch_=0;
  bool seen_=false;
  AnalyzerSettings settings_{};
  MatchWorkflow match_;
  DisplayTelemetry display_{};std::function<void(const plugin::AnalyzerPacket&)> tap_;
- // Independent fixed-window capture workers keep EQ Match independent of display FFT settings.
- plugin::AnalyzerWorker matchSource_{2048,1024,plugin::AnalyzerSource::PreLeft};
- plugin::AnalyzerWorker matchReference_{2048,1024,plugin::AnalyzerSource::PreLeft};
- unsigned matchInput_=0;
+
  unsigned historyTick_=0;
 
  double fs_=0;
  bool ready_=false;
  std::uint64_t frame_=0;
+ double highHz()const noexcept{return std::min(20000.,fs_*.5);}
+ double hopMs()const noexcept{return 1000.*AnalyzerSettings::hopSamples/fs_;}
+ static RTAPair makeRta(const AnalyzerSettings& s,double fs){
+  RTAPair p;for(auto& r:p)r=std::make_unique<dsp::RTAAnalyzer>(s.fftSize,fs,s.bandsPerOctave,20,std::min(20000.,fs*.5));
+  return p;
+ }
+ using Bins=const std::complex<double>*;
+ template<class Scale> void scaled(Bins left,Bins right,std::size_t bins,Scale scale)noexcept{
+  for(std::size_t k=0;k<bins;++k){const double x=scale(k);powerL_[k]=std::norm(left[k])*x;powerR_[k]=std::norm(right[k])*x;}
+ }
+ void show(Signal& s,Bins left,Bins right,std::size_t bins)noexcept{
+  scaled(left,right,bins,[&](std::size_t k){const double a=s.stream.analyzer().amplitudeScale(k);return a*a;});
+  s.display.updatePair(powerL_.data(),powerR_.data(),bins,hopMs(),settings_.smoothing);
+ }
+ void showBands(Bins left,Bins right,std::size_t bins)noexcept{
+  scaled(left,right,bins,[&](std::size_t k){return post_->stream.analyzer().powerScale(k);});
+  if(!rta_[0]->update(powerL_.data(),bins,hopMs(),settings_.rtaAverageMs)||!rta_[1]->update(powerR_.data(),bins,hopMs(),settings_.rtaAverageMs))return;
+  extra_.rtaCount=unsigned(std::min<std::size_t>(extra_.rta.size(),rta_[0]->bands()));
+  for(unsigned i=0;i<extra_.rtaCount;++i)extra_.rta[i]=float(dsp::rtaLevelDb(std::max(rta_[0]->meanSquare()[i],rta_[1]->meanSquare()[i]))+weightingDb(settings_.rtaWeighting,rta_[0]->band(i).centerHz));
+ }
+ // Mid and Side read on the scale of the Spectrum view: the peak level of a sine.
+ double stereoOffsetDb()const noexcept{return post_->stream.analyzer().sineOffsetDb();}
+ void showStereo(Bins left,Bins right,std::size_t bins)noexcept{
+  if(!stereo_->analyzeSpectra(left,right,stereoBins_.data(),bins,hopMs(),80))return;
+  const double offset=stereoOffsetDb();
+  const dsp::LogPoints axis(bins,fs_,20,highHz(),AnalyzerFrame::widthPoints);
+  for(std::size_t i=0;i<axis.size();++i){
+   const double mid=axis.sum(i,[&](std::size_t k){return stereoBins_[k].midPower;}),side=axis.sum(i,[&](std::size_t k){return stereoBins_[k].sidePower;});
+   extra_.width[i]=dsp::powerToDb(mid+side)+offset<AnalyzerFrame::widthFloorDb?-1.f:float(std::min(AnalyzerFrame::widthMax,100*std::sqrt(side/std::max(mid,1e-30))));
+  }
+ }
+ void addHistoryRow(std::size_t bins,std::uint64_t end)noexcept{
+  std::array<double,AnalyzerFrame::historyBands> row{};
+  const dsp::LogPoints axis(bins,fs_,20,highHz(),row.size());
+  for(std::size_t i=0;i<row.size();++i)row[i]=std::sqrt(axis.peak(i,[&](std::size_t k){return post_->display.power(k);}));
+  history_.push(row.data(),row.size(),end);
+ }
 public:
  // Construct complete replacement before committing; all calls are on the
  // stopped/analysis owner, never the audio callback.
  bool rebuild(double fs,const AnalyzerSettings& s){
   if(static_cast<unsigned>(s.window)>3||!std::isfinite(fs)||fs<=40||(s.fftSize!=1024&&s.fftSize!=2048&&s.fftSize!=4096&&s.fftSize!=8192))return false;
   try {
-   auto pre=std::make_unique<plugin::AnalyzerWorker>(s.fftSize,AnalyzerSettings::hopSamples,plugin::AnalyzerSource::PreLeft,s.window);
-   auto post=std::make_unique<plugin::AnalyzerWorker>(s.fftSize,AnalyzerSettings::hopSamples,plugin::AnalyzerSource::PostLeft,s.window);
-   auto rta=std::make_unique<dsp::RTAAnalyzer>(s.fftSize,fs,s.bandsPerOctave,20,std::min(20000.,fs*.5));
+   if(!std::isfinite(s.smoothing)||s.smoothing<0)return false;
+   auto pre=std::make_unique<Signal>(s),post=std::make_unique<Signal>(s);
+   auto rta=makeRta(s,fs);
    auto stereo=std::make_unique<dsp::StereoAnalyzer>(s.fftSize,s.window);
-   if(!pre->configureDisplay(fs,s.smoothing)||!post->configureDisplay(fs,s.smoothing))return false;
    pre_=std::move(pre);post_=std::move(post);rta_=std::move(rta);stereo_=std::move(stereo);
    fft_=s.fftSize;fs_=fs;settings_=s;reset();return true;
   }catch(...){return false;}
@@ -116,31 +169,27 @@ public:
  bool configure(double fs){resetInPlace(display_);return rebuild(fs,settings_)&&match_.configure(fs);}
  DisplayTelemetry& displayTelemetry()noexcept{return display_;}
  MatchWorkflow& match()noexcept{return match_;}
- void resetMatch()noexcept{match_.clear();matchSource_.reset();matchReference_.reset();}
- void matchCapture(bool source,bool reference,unsigned input)noexcept{
-  if(input!=matchInput_){matchInput_=input;matchReference_.select(input==1?plugin::AnalyzerSource::PostLeft:input==2?plugin::AnalyzerSource::PreRight:plugin::AnalyzerSource::PreLeft);}
-  match_.capture(source,reference);
- }
+ void resetMatch()noexcept{match_.clear();}
+ void matchCapture(bool source,bool reference,unsigned input)noexcept{match_.input(input);match_.capture(source,reference);}
  void reset() noexcept {
-  if(pre_){pre_->reset();pre_->setSmoothing(settings_.smoothing);pre_->display().peakHold(settings_.peakHold);}
-  if(post_){post_->reset();post_->setSmoothing(settings_.smoothing);post_->display().peakHold(settings_.peakHold);}
-  if(rta_)rta_->reset();if(stereo_)stereo_->reset();
-  stereoWrite_=stereoFilled_=0;seen_=false;resetInPlace(extra_);historyTick_=0;ready_=false;frame_=0;
+  for(auto* s:{pre_.get(),post_.get()})if(s){s->reset();s->display.peakHold(settings_.peakHold);}
+  for(auto& r:rta_)if(r)r->reset();
+  if(stereo_)stereo_->reset();
+  history_.clear();seen_=false;resetInPlace(extra_);historyTick_=0;ready_=false;frame_=0;
  }
  bool settings(const AnalyzerSettings& s){
   if(s==settings_)return false;
   if(s.fftSize!=fft_||s.window!=settings_.window)return rebuild(fs_,s);
-  if(!pre_||!post_)return false;
+  if(!pre_||!post_||!std::isfinite(s.smoothing)||s.smoothing<0)return false;
   if(s.bandsPerOctave!=settings_.bandsPerOctave&&fs_>40){
-   try{rta_=std::make_unique<dsp::RTAAnalyzer>(fft_,fs_,s.bandsPerOctave,20,std::min(20000.,fs_*.5));}catch(...){return false;}
+   try{rta_=makeRta(s,fs_);}catch(...){return false;}
   }
   const bool unfreeze=settings_.freeze&&!s.freeze;
   // History is a uniform grid. Do not reinterpret older rows at a new cadence.
-  if(settings_.historyStride()!=s.historyStride())historyTick_=extra_.historyCount=extra_.historyWrite=0;
+  if(settings_.historyStride()!=s.historyStride()){historyTick_=0;history_.clear();}
   settings_=s;
   if(unfreeze){reset();}
-  pre_->setSmoothing(s.smoothing);post_->setSmoothing(s.smoothing);
-  pre_->display().peakHold(s.peakHold);post_->display().peakHold(s.peakHold);
+  pre_->display.peakHold(s.peakHold);post_->display.peakHold(s.peakHold);
   return true;
  }
  bool ready()const noexcept{return ready_;}
@@ -151,45 +200,46 @@ public:
   if(!pre_||!post_)return 0;
   plugin::AnalyzerPacket p;std::size_t n=0;
   while(n<budget&&source.pollAnalyzer(p)){
-   ++n;if(tap_)tap_(p);display_.packet(p);
-   if(match_.capturing()){
-    matchSource_.consume(p,[&](auto,const double* amp,const double*,auto bins){match_.feed(false,amp,bins);});
-    matchReference_.consume(p,[&](auto,const double* amp,const double*,auto bins){match_.feed(true,amp,bins);});
-   }else{matchSource_.reset();matchReference_.reset();}
+   ++n;if(tap_)tap_(p);display_.packet(p,fs_);
+   match_.consume(p);
    if(settings_.freeze)continue;
    if(seen_&&(p.firstSample!=expected_||p.timelineEpoch!=epoch_))reset();
    seen_=true;expected_=p.firstSample+p.frames;epoch_=p.timelineEpoch;
-   extra_.left=p.postL;extra_.right=p.postR;
-   for(unsigned i=0;i<p.frames;++i){stereoL_[stereoWrite_]=p.postL[i];stereoR_[stereoWrite_]=p.postR[i];++stereoWrite_;stereoFilled_=std::min<unsigned>(fft_,stereoFilled_+1);stereoWrite_%=fft_;}
-   std::uint64_t a=0,b=0;
-   bool first=pre_->consume(p,[&](auto end,const double*,const double*,auto){a=end;});
-   bool second=post_->consume(p,[&](auto end,const double*,const double* power,auto bins){b=end;if(rta_&&rta_->update(power,bins,512000./fs_,settings_.rtaAverageMs)){extra_.rtaCount=std::min<std::size_t>(extra_.rta.size(),rta_->bands());for(unsigned i=0;i<extra_.rtaCount;++i)extra_.rta[i]=float(dsp::powerToDb(rta_->meanSquare()[i])+weightingDb(settings_.rtaWeighting,rta_->band(i).centerHz));}});
-   if(!first||!second){reset();continue;}
-   if(a&&a==b){
-    ready_=pre_->display().copyDb(preDb_.data(),preDb_.size(),fs_)&&post_->display().copyDb(postDb_.data(),postDb_.size(),fs_);
-    if(ready_){
-     frame_=a;
-     if(stereoFilled_==fft_){
-      for(unsigned i=0;i<fft_;++i){orderedL_[i]=stereoL_[(stereoWrite_+i)%fft_];orderedR_[i]=stereoR_[(stereoWrite_+i)%fft_];}
-      if(stereo_->analyze(orderedL_.data(),orderedR_.data(),fft_,stereoBins_.data(),fft_/2+1,512000./fs_,80)){
-      for(unsigned i=0;i<fft_/2+1;++i){extra_.midDb[i]=dsp::powerToDb(stereoBins_[i].midPower);extra_.sideDb[i]=dsp::powerToDb(stereoBins_[i].sidePower);}
-     }
-     }
-     if(++historyTick_>=settings_.historyStride()){
-     historyTick_=0;
-     auto& row=extra_.history[extra_.historyWrite];
-     for(unsigned i=0;i<row.size();++i){const double f=20*std::pow(std::min(20000.,fs_*.5)/20,i/double(row.size()-1));const auto bin=std::min<std::size_t>(fft_/2,std::lround(f*fft_/fs_));row[i]=postDb_[bin];}
-     extra_.historyWrite=(extra_.historyWrite+1)%extra_.history.size();extra_.historyCount=std::min<unsigned>(extra_.historyCount+1,extra_.history.size());
-     }
+   {
+    AnalyzerFrame::WaveColumn column{p.postL[0],p.postL[0],p.postR[0],p.postR[0]};
+    extra_.scopePeak*=float(std::exp(-double(p.frames)/fs_));   // 1 s time constant
+    for(unsigned i=0;i<p.frames;++i){
+     const float l=p.postL[i],r=p.postR[i];
+     column={std::min(column.minL,l),std::max(column.maxL,l),std::min(column.minR,r),std::max(column.maxR,r)};
+     const auto point=dsp::goniometerPoint(l,r);
+     extra_.scopePeak=std::max({extra_.scopePeak,std::abs(point.x),std::abs(point.y)});
+     if(i%AnalyzerFrame::scopeDecimation)continue;
+     extra_.scope[extra_.scopeWrite]=point;extra_.scopeWrite=(extra_.scopeWrite+1)%AnalyzerFrame::scopePoints;extra_.scopeCount=std::min(extra_.scopeCount+1,AnalyzerFrame::scopePoints);
     }
+    extra_.wave[extra_.waveWrite]=column;extra_.waveWrite=(extra_.waveWrite+1)%AnalyzerFrame::waveColumns;extra_.waveCount=std::min(extra_.waveCount+1,AnalyzerFrame::waveColumns);
    }
+   // Both streams have the same size and hop and see the same packets, so their frames end together.
+   const bool ok=pre_->stream.push(p.preL.data(),p.preR.data(),p.frames,p.firstSample,[&](std::uint64_t,Bins left,Bins right,std::size_t bins){show(*pre_,left,right,bins);})
+    &&post_->stream.push(p.postL.data(),p.postR.data(),p.frames,p.firstSample,[&](std::uint64_t end,Bins left,Bins right,std::size_t bins){
+     show(*post_,left,right,bins);showBands(left,right,bins);showStereo(left,right,bins);
+     ready_=true;frame_=end;
+     if(++historyTick_>=settings_.historyStride()){historyTick_=0;addHistoryRow(bins,end);}
+    });
+   if(!ok)reset();
   }
   return n;
  }
- // Fills `f` in place (every field is overwritten); the destination is a mailbox slot or heap object: an AnalyzerFrame is 364 KB and never lives on a stack.
- void snapshotInto(AnalyzerFrame& f)const noexcept{f=extra_;f.pre=preDb_;f.post=postDb_;f.fs=fs_;f.sequence=frame_;f.valid=ready_;f.settings=settings_;f.bins=fft_/2+1;
- if(ready_){pre_->display().copyDb(f.pre.data(),f.pre.size(),fs_,settings_.tilt);post_->display().copyDb(f.post.data(),f.post.size(),fs_,settings_.tilt);
- if(settings_.peakHold){pre_->display().copyDb(f.prePeak.data(),f.prePeak.size(),fs_,settings_.tilt,true);post_->display().copyDb(f.postPeak.data(),f.postPeak.size(),fs_,settings_.tilt,true);}}
+ // Fills `f` in place (every field is overwritten); the destination is a mailbox slot or heap object: an AnalyzerFrame is 420 KB and never lives on a stack.
+ void snapshotInto(AnalyzerFrame& f)const noexcept{f=extra_;f.fs=fs_;f.sequence=frame_;f.valid=ready_;f.settings=settings_;f.bins=fft_/2+1;
+ if(ready_){
+ const double offset=stereoOffsetDb();
+ for(std::size_t i=0;i<f.bins;++i){f.midDb[i]=dsp::powerToDb(stereoBins_[i].midPower)+offset;f.sideDb[i]=dsp::powerToDb(stereoBins_[i].sidePower)+offset;}pre_->display.copyDb(f.pre.data(),f.pre.size(),fs_,settings_.tilt);post_->display.copyDb(f.post.data(),f.post.size(),fs_,settings_.tilt);
+ if(settings_.peakHold){pre_->display.copyDb(f.prePeak.data(),f.prePeak.size(),fs_,settings_.tilt,true);post_->display.copyDb(f.postPeak.data(),f.postPeak.size(),fs_,settings_.tilt,true);}}
+ f.historyCount=unsigned(history_.frames());
+ std::uint64_t end=0,newest=0;
+ for(unsigned age=0;age<f.historyCount;++age){history_.copyFrame(age,f.history[age].data(),f.history[age].size(),end);if(!age)newest=end;}
+ dsp::WaterfallSlice slice;
+ for(unsigned i=0;i<f.waterfallCount();++i)dsp::waterfallSlice(history_,i*AnalyzerFrame::waterfallStep,newest,fs_,settings_.decay,f.waterfall[i].data(),f.waterfall[i].size(),slice);
  f.display=display_;
  f.matchStatus=match_.status();f.matchSourceFrames=static_cast<unsigned>(std::min<std::size_t>(match_.sourceFrames(),UINT32_MAX));f.matchReferenceFrames=static_cast<unsigned>(std::min<std::size_t>(match_.referenceFrames(),UINT32_MAX));
  if(match_.result()){f.matchBands=match_.result()->bands.size();f.matchInitialRms=match_.result()->initialRms;f.matchFinalRms=match_.result()->finalRms;}
@@ -198,7 +248,7 @@ public:
   for(unsigned i=0;i<f.cmpCount;++i){f.cmpFreq[i]=float((*points)[i].frequency);f.cmpSource[i]=float((*points)[i].sourceDb);f.cmpReference[i]=float((*points)[i].referenceDb);}
  }
  }
- // Test / tool convenience only (returns the 364 KB frame by value): the plugin uses snapshotInto.
+ // Test / tool convenience only (returns the 420 KB frame by value): the plugin uses snapshotInto.
  AnalyzerFrame snapshot()const{AnalyzerFrame f;snapshotInto(f);return f;}
  template<class Scene> bool emit(Scene& scene,mpcui::PlotRect rect,std::size_t backendLimit){auto f=std::make_unique<AnalyzerFrame>();snapshotInto(*f);return f->emit(scene,rect,backendLimit);}
 };

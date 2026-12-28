@@ -1,6 +1,9 @@
 #include <SDKAdapter/MpcKitAnalyzer.h>
 #include <SDKAdapter/GraphHostEdit.h>
 #include <cstdlib>
+// The regions of the skin: the graph of the EQ page (0) and the taller picture of the pages without band chips.
+static const mpckit::Rect graph=synthyboy::mpc::AnalyzerPages{}.page(0).region;
+static const int GraphX=graph.x,GraphY=graph.y,GraphW=graph.w,GraphH=graph.h,PageH=synthyboy::mpc::AnalyzerPages{}.page(2).region.h;
 int main(){
  using namespace synthyboy;
  using namespace synthyboy::mpc;
@@ -19,50 +22,64 @@ int main(){
  std::vector<uint32_t> pixels(1240*500);
  view->render(pixels.data(),1240,500);
  if(std::all_of(pixels.begin(),pixels.end(),[&](uint32_t x){return x==pixels.front();}))return 5;
- for(int mode=1;mode<=6;++mode){frame.mode=static_cast<AnalyzerMode>(mode);frame.sequence++;frame.rtaCount=30;frame.rta.fill(-30);frame.historyCount=32;instance.mailbox.publish(frame);if(!instance.readLive(&read,sizeof read)||!view->update(input))return 8;gpu::SceneBuilder next(*data);if(!view->describe(next,0,1240,500)||next.overflow)return 9;}
- // The scope plots horizontal Side (L-R) and vertical Mid (L+R).
+ for(int mode=1;mode<=6;++mode){frame.mode=static_cast<AnalyzerMode>(mode);frame.sequence++;frame.rtaCount=30;frame.rta.fill(-30);frame.historyCount=AnalyzerFrame::historyRows;instance.mailbox.publish(frame);if(!instance.readLive(&read,sizeof read)||!view->update(input))return 8;gpu::SceneBuilder next(*data);if(!view->describe(next,0,1240,500)||next.overflow)return 9;}
+ // The scope: M upwards, S sideways, L to the upper left. A left-only signal therefore clips at the left and top edges.
  for(int page:{2,3}){
   auto scope=factory.make(pages.page(page));
   AnalyzerFrame& sample=read;
   sample.mode=AnalyzerMode::Goniometer;sample.display.stereoValid=sample.display.eqValid=true;
-  sample.left.fill(4.f);sample.right.fill(-4.f);
+  sample.scope.fill(dsp::goniometerPoint(8.f,0.f));sample.scopeCount=AnalyzerFrame::scopePoints;sample.scopePeak=4.f;
   ++sample.sequence;
   if(!scope->update(input))return 88;
   gpu::SceneBuilder axes(*data);
-  const int height=page==2?226:340;
-  if(!scope->describe(axes,page,1240,height)||axes.overflow)return 89;
+  const int height=PageH;
+  if(!scope->describe(axes,page,GraphW,height)||axes.overflow)return 89;
   unsigned labels=0,clipped=0;
   for(unsigned i=0;i<data->numOps;++i){
    const auto& op=data->ops[i];
-   if(op.op==gpu::kOpLine&&op.rgba==(page==2?studio::mint:studio::alpha(studio::mint,200))){
-    const float limit=page==2?1119.f:149.f+112.f*.9f;
-    if(std::abs(op.f[0]-limit)>.01f||std::abs(op.f[2]-limit)>.01f)return 91;
+   if(op.op==gpu::kOpRect&&op.f[2]-op.f[0]==2.f&&op.f[3]-op.f[1]==2.f&&(op.rgba>>8)==(studio::mint>>8)){
+    // Analyzer: a 346 pixel square in the middle of the 1106 x 378 plot. Stereo: a circle in the 298 pixel box. The same half side on both axes.
+    const float cx=page==2?426.f+172.5f:149.f,cy=page==2?17.f+172.5f:202.f,half=page==2?172.5f:108.f*.9f;
+    if(std::abs(op.f[0]+1-(cx-half))>.01f||std::abs(op.f[1]+1-(cy-half))>.01f)return 91;
     ++clipped;
    }
    if(op.op!=gpu::kOpText)continue;
    const auto text=gpu::textString(*data,op);
-   const float cx=page==2?585.f:149.f,cy=page==2?101.f:182.f;
-   if(text=="+M"&&op.f[1]<cy)labels|=1;
-   if(text=="-M"&&op.f[1]>cy)labels|=2;
-   if(text=="-S"&&op.f[0]<cx)labels|=4;
-   if(text=="+S"&&op.f[0]>cx)labels|=8;
+   const float cx=page==2?599.f:149.f,cy=page==2?190.f:202.f;
+   if(text=="M"&&op.f[1]<cy)labels|=1;
+   if(text=="L"&&op.f[0]<cx&&op.f[1]<cy)labels|=2;
+   if(text=="R"&&op.f[0]>cx&&op.f[1]<cy)labels|=4;
+   if(text=="S")labels|=op.f[0]<cx?8:16;
   }
-  if(labels!=15||clipped!=sample.left.size()-1)return 90;
+  if(labels!=31||clipped!=AnalyzerFrame::scopePoints)return 90;
  }
- // At 48 kHz, 32 history frames cover 341 ms at full speed or
- // 683 ms when every second 512-sample hop is published.
+ // The correlation block of the Stereo page keeps clear of the frequency labels above it and of the box edge below it.
+ {
+  auto stereo=factory.make(pages.page(3));++read.sequence;
+  if(!stereo->update(input))return 92;
+  gpu::SceneBuilder page(*data);if(!stereo->describe(page,3,GraphW,PageH)||page.overflow)return 93;
+  float labels=0,caption=0,scale=0;
+  for(unsigned i=0;i<data->numOps;++i){
+   const auto& op=data->ops[i];if(op.op!=gpu::kOpText)continue;
+   const auto text=gpu::textString(*data,op);
+   if(text=="1k")labels=op.f[1];if(text=="PHASE CORRELATION")caption=op.f[1];if(text=="+0.5")scale=op.f[1];
+  }
+  if(!labels||caption-14<labels+4||scale<caption+14||scale>PageH-4)return 94;
+ }
+ // At 48 kHz, 192 history frames cover 2.05 s at full speed or
+ // 4.10 s when every second 512-sample hop is published.
  frame.mode=AnalyzerMode::Spectrogram;
  for(double speed:{1.,.5}){
   frame.settings.speed=speed;++frame.sequence;instance.mailbox.publish(frame);
   if(!instance.readLive(&read,sizeof read)||!view->update(input))return 76;
   gpu::SceneBuilder history(*data);
-  if(!view->describe(history,2,1240,226)||history.overflow)return 77;
+  if(!view->describe(history,2,GraphW,PageH)||history.overflow)return 77;
   float oldest=-1,now=-1;
   for(unsigned i=0;i<data->numOps;++i){
    const auto& op=data->ops[i];
    if(op.op!=gpu::kOpText)continue;
    const auto text=gpu::textString(*data,op);
-   if(text==(speed==1.?"-0.341 s":"-0.683 s"))oldest=op.f[0];
+   if(text==(speed==1.?"-2.05 s":"-4.10 s"))oldest=op.f[0];
    if(text=="0 s")now=op.f[0];
   }
   if(oldest<0||now<=oldest)return 78;
@@ -88,7 +105,7 @@ int main(){
  }
  frame.display.eqValid=frame.display.meterValid=frame.display.dynamicValid=frame.display.stereoValid=true;
  frame.display.revision=1;frame.display.peaks.fill(.5f);frame.display.rms.fill(.25f);frame.display.dynamicGainDb=-6;frame.display.detectorDb=-12;
- for(int page:{0,1,3,4}){auto item=factory.make(pages.page(page));input.live=&frame;item->update(input);if(!item->valid())return 10;gpu::SceneBuilder actual(*data);if(!item->describe(actual,page,1240,310)||actual.overflow||data->numOps<3)return 11;}
+ for(int page:{0,1,3,4}){auto item=factory.make(pages.page(page));input.live=&frame;item->update(input);if(!item->valid())return 10;gpu::SceneBuilder actual(*data);if(!item->describe(actual,page,pages.page(page).region.w,pages.page(page).region.h)||actual.overflow||data->numOps<3)return 11;}
  // Worst-case EQ: all 24 dynamic bands, spectrum and independent L/R curves.
  // The actual upstream scene must remain within its protocol budgets.
  plugin::PluginConfig cfg;
@@ -108,7 +125,7 @@ int main(){
  frame.display.read(telemetry,cfg,23);
  auto eq=factory.make(pages.page(0));input.live=&frame;eq->update(input);
  gpu::SceneBuilder full(*data);
- if(!eq->describe(full,0,1240,310)||full.overflow||data->numPoints>gpu::kMaxVertices||data->numOps>gpu::kMaxOps)return 13;
+ if(!eq->describe(full,0,GraphW,GraphH)||full.overflow||data->numPoints>gpu::kMaxVertices||data->numOps>gpu::kMaxOps)return 13;
  unsigned ranges=0;for(unsigned i=0;i<data->numOps;++i)if(data->ops[i].op==gpu::kOpBand)++ranges;
  if(ranges!=24)return 14;
  // All spectral gain columns must fit alongside the 24-band dynamic scene.
@@ -120,13 +137,31 @@ int main(){
   frame.display.read(telemetry,cfg,23);
   dynamic->update(input);
   gpu::SceneBuilder measured(*data);
-  if(!dynamic->describe(measured,1,1240,310)||measured.overflow)return 81;
+  if(!dynamic->describe(measured,1,GraphW,GraphH)||measured.overflow)return 81;
   unsigned bars=0;
   for(unsigned i=0;i<data->numOps;++i){
    const auto& op=data->ops[i];
    if(op.op==gpu::kOpRect&&op.rgba==studio::alpha(live::purple,180))++bars;
   }
   if(bars!=telemetry.spectral.columns)return 82;
+  // The threshold area is drawn for a manual threshold only. The gain column fills in the direction of the band's Range.
+  const auto drawn=[&](std::uint32_t op,auto&& match){
+   dynamic->update(input);gpu::SceneBuilder s(*data);if(!dynamic->describe(s,1,GraphW,GraphH)||s.overflow)return -1;
+   int n=0;for(unsigned i=0;i<data->numOps;++i)n+=data->ops[i].op==op&&match(data->ops[i]);return n;
+  };
+  const auto area=[](const gpu::SceneOp& o){return o.rgba==studio::alpha(live::pink,34);};
+  const auto led=[](const gpu::SceneOp& o){return o.f[0]==GraphW-113.f&&o.f[2]==GraphW-106.f;};
+  if(drawn(gpu::kOpBand,area)!=1)return 88;
+  const int reduced=drawn(gpu::kOpRect,led);
+  cfg.advanced.spectral.autoThreshold=true;for(auto& d:cfg.dynamics)d->rangeDb=12;
+  frame.display.sampleEQ(cfg,48000,&telemetry);
+  frame.display.read(telemetry,cfg,23);
+  if(drawn(gpu::kOpBand,area)!=0||reduced<8||drawn(gpu::kOpRect,led)!=0)return 89;
+  for(auto& t:telemetry.dynamic)t.appliedGainDb=6;
+  frame.display.sampleEQ(cfg,48000,&telemetry);
+  frame.display.read(telemetry,cfg,23);
+  if(drawn(gpu::kOpRect,led)!=reduced)return 90;
+  cfg.advanced.spectral.autoThreshold=false;for(auto& d:cfg.dynamics)d->rangeDb=-12;for(auto& t:telemetry.dynamic)t.appliedGainDb=-6;
   cfg.advanced.spectralFFT=0;
   frame.display.sampleEQ(cfg,48000,&telemetry);
   frame.display.read(telemetry,cfg,23);
@@ -134,17 +169,17 @@ int main(){
  }
  frame.display.read(telemetry,cfg,0);
  if(!eq->update(input))return 15;
- gpu::SceneBuilder selection(*data);if(!eq->describe(selection,0,1240,310)||selection.overflow)return 16;
- std::vector<uint32_t> eqPixels(1240*310);eq->render(eqPixels.data(),1240,310);
+ gpu::SceneBuilder selection(*data);if(!eq->describe(selection,0,GraphW,GraphH)||selection.overflow)return 16;
+ std::vector<uint32_t> eqPixels(GraphW*GraphH);eq->render(eqPixels.data(),GraphW,GraphH);
  if(std::all_of(eqPixels.begin(),eqPixels.end(),[&](uint32_t x){return x==eqPixels.front();}))return 17;
  // Exercise real upstream IView entry points, absolute screen pixels and
  // the same layout used by render. The consumer sees stable slot identities.
  ov::UiStack ui;
  using Touch=ov::TouchEvent;
- EQGraphGeometry geometry(1240,310,frame.display.eqHighHz);
+ EQGraphGeometry geometry(GraphW,GraphH,frame.display.eqHighHz);
  const auto& active=frame.display.bands[0];
- const int mx=20+int(std::lround(geometry.markerX(active.frequency)));
- const int my=164+int(std::lround(geometry.markerY(active.markerDb)));
+ const int mx=GraphX+int(std::lround(geometry.markerX(active.frequency)));
+ const int my=GraphY+int(std::lround(geometry.markerY(active.markerDb)));
  auto touch=[&](Touch::Kind kind,int x,int y,int ms){return eq->onTouch({kind,x,y,uint64_t(ms)*1000},ui,instance,ms);};
  GraphEdit command;
  auto pop=[&](GraphAction action){return instance.graphEdits.pop(command)&&command.action==action;};
@@ -155,22 +190,22 @@ int main(){
  // With an isolated band, the handles are unambiguous and follow the renderer.
  auto isolated=frame;for(std::size_t i=1;i<isolated.display.bands.size();++i)isolated.display.bands[i]={};
  input.live=&isolated;eq->update(input);
- const int qx=20+int(std::lround(geometry.qX(active.frequency)));
- isolated.display.bands[1]=active;isolated.display.bands[1].frequency=geometry.frequency(qx-20);
+ const int qx=GraphX+int(std::lround(geometry.qX(active.frequency)));
+ isolated.display.bands[1]=active;isolated.display.bands[1].frequency=geometry.frequency(qx-GraphX);
  ++isolated.display.revision;eq->update(input);
  if(!touch(Touch::Down,qx,my,200)||!touch(Touch::Move,qx+20,my,230)||!pop(GraphAction::Q)||command.a<=1)return 22;
  touch(Touch::Up,qx+20,my,240);
  isolated.display.bands[1]={};++isolated.display.revision;eq->update(input);
- const int ry=164+int(std::lround(geometry.rangeY(active.markerDb,active.rangeDb)));
+ const int ry=GraphY+int(std::lround(geometry.rangeY(active.markerDb,active.rangeDb)));
  if(!touch(Touch::Down,mx,ry,250)||!touch(Touch::Move,mx,ry+8,280)||!pop(GraphAction::Range)||command.a>=0)return 23;
  touch(Touch::Up,mx,ry+8,290);
  if(!touch(Touch::Down,500,280,400)||!touch(Touch::Up,500,280,450)||!touch(Touch::Down,502,281,550)||!touch(Touch::Up,502,281,600)||!pop(GraphAction::Add)||command.a<=20)return 24;
  if(!touch(Touch::Down,mx,my,700)||!pop(GraphAction::Select))return 25;
  eq->onTick(ui,instance,1250);
  if(!touch(Touch::Up,mx,my,1300)||instance.graphEdits.pop(command))return 25;
- gpu::SceneBuilder menu(*data);if(!eq->describe(menu,0,1240,310)||menu.overflow)return 26;
- if(!touch(Touch::Down,20+LiveGraphTouch::menuX+LiveGraphTouch::menuW+8,164+LiveGraphTouch::menuY+8,1400))return 27;
- if(instance.graphEdits.pop(command)||!touch(Touch::Up,20+LiveGraphTouch::menuX+LiveGraphTouch::menuW+8,164+LiveGraphTouch::menuY+8,1450)||!pop(GraphAction::ToggleDynamic)||command.slot!=0)return 28;
+ gpu::SceneBuilder menu(*data);if(!eq->describe(menu,0,GraphW,GraphH)||menu.overflow)return 26;
+ if(!touch(Touch::Down,GraphX+LiveGraphTouch::menuX+LiveGraphTouch::menuW+8,GraphY+LiveGraphTouch::menuY+8,1400))return 27;
+ if(instance.graphEdits.pop(command)||!touch(Touch::Up,GraphX+LiveGraphTouch::menuX+LiveGraphTouch::menuW+8,GraphY+LiveGraphTouch::menuY+8,1450)||!pop(GraphAction::ToggleDynamic)||command.slot!=0)return 28;
  touch(Touch::Down,mx,my,1500);if(!pop(GraphAction::Select))return 29;
  eq->onHidden();if(eq->fingerDown()||touch(Touch::Move,mx+15,my,1550)||instance.graphEdits.pop(command))return 30;
  touch(Touch::Down,mx,my,1600);if(!pop(GraphAction::Select))return 31;
@@ -186,45 +221,26 @@ int main(){
  isolated.display.bands[0].staticQ=false;++isolated.display.revision;eq->update(input);
  if(eq->onWheel(mx,my,2,ui,instance,1801)||instance.graphEdits.pop(command))return 99;
  isolated.display.bands[0].staticQ=true;++isolated.display.revision;eq->update(input);
- // PanelSurface reports known views per instance. Marker loss alone can
- // mean the drawer is covering the page, so it must not dismiss the list.
+ // The page check reports the views to every instance. The popup of a list covers the page, and its end gives the graph back.
  {
   auto other=std::make_unique<AnalyzerOverlayInstance>();
-  const auto flagFor=[](int tab){
-   for(int i=0;i<choiceListCount;++i)if(choiceListTabs[i]==tab)return float(i+1)/(choiceListSteps-1);
-   return 0.f;
-  };
-  const float eqFlag=flagFor(0),outputFlag=flagFor(4);
-  const auto closing=[](const AnalyzerOverlayInstance& io,float flag){return io.listWatch.shouldClose([&](int){return flag;});};
-  other->nativeScreenShown(0);other->choiceListChanged(eqFlag);
+  other->nativeScreenShown(0);other->listOpened(1);
   instance.nativeScreenShown(0);
   if(!touch(Touch::Down,mx,my,1810)||!pop(GraphAction::Select))return 68;
-  instance.choiceListChanged(eqFlag);
+  instance.listOpened(1);
   if(instance.graphEdits.generation()==command.generation)return 75;
   eq->update(input);
-  if(eq->fingerDown()||touch(Touch::Down,mx,my,1820)||eq->onWheel(mx,my,1,ui,instance,1830)||instance.graphEdits.pop(command))return 69;
-  instance.nativeScreenShown(-1);instance.nativeScreenShown(0);instance.nativeScreenShown(5);
-  if(!instance.nativeChoiceListOpen()||closing(instance,eqFlag))return 70;
-  instance.nativeScreenShown(-1);instance.nativeScreenShown(1);
-  if(!closing(instance,eqFlag)||closing(*other,eqFlag))return 71;
-  // A new opener on OUTPUT reaches the SDK before the marker callback.
-  instance.choiceListChanged(0.f);instance.choiceListChanged(outputFlag);
-  instance.nativeScreenShown(4);
-  if(closing(instance,outputFlag)||!instance.nativeChoiceListOpen())return 72;
-  instance.nativeScreenShown(-2);
-  if(!closing(instance,outputFlag)||closing(*other,eqFlag))return 73;
-  instance.choiceListChanged(0.f);
-  isolated.display.graphGeneration=instance.graphEdits.generation();eq->update(input);
-  if(instance.nativeChoiceListOpen()||!eq->onWheel(mx,my,1,ui,instance,1840)||!pop(GraphAction::Q))return 74;
- }
- // Open in-page lists must hide the GPU plane; closing redraws.
- {
-  eq->update(input);
-  instance.choiceListChanged(1.f/(choiceListSteps-1));
-  eq->update(input);
   if(eq->valid())return 100;
-  instance.choiceListChanged(0.f);
+  if(eq->fingerDown()||touch(Touch::Down,mx,my,1820)||eq->onWheel(mx,my,1,ui,instance,1830)||instance.graphEdits.pop(command))return 69;
+  instance.nativeScreenShown(-1);
+  if(!instance.nativeChoiceListOpen()||instance.takeNativePopupClose())return 70;
+  instance.listSession.chosen();
+  if(!instance.takeNativePopupClose()||instance.takeNativePopupClose()||other->takeNativePopupClose())return 71;
+  instance.nativeScreenShown(5);
+  if(instance.nativeChoiceListOpen()||!other->nativeChoiceListOpen())return 72;
+  isolated.display.graphGeneration=instance.graphEdits.generation();
   if(!eq->update(input)||!eq->valid())return 101;
+  if(!eq->onWheel(mx,my,1,ui,instance,1840)||!pop(GraphAction::Q))return 74;
  }
  // A finished stroke survives a full command queue and keeps the captured
  // frequency and gain when the viewport changes before it can be published.
@@ -240,22 +256,22 @@ int main(){
   input.nowMs=2000;eq->update(input);
   GraphStroke stroke;
   if(!instance.graphEdits.pop(command,&stroke)||command.action!=GraphAction::SketchApply||
-     command.a!=2||command.generation!=generation||std::abs(stroke[0].first-geometry.frequency(280))>.001||
-     std::abs(stroke[0].second-geometry.gain(116))>.001||instance.graphEdits.pop(command))return 98;
+     command.a!=2||command.generation!=generation||std::abs(stroke[0].first-geometry.frequency(300-GraphX))>.001||
+     std::abs(stroke[0].second-geometry.gain(280-GraphY))>.001||instance.graphEdits.pop(command))return 98;
   isolated.display.highHz=frame.display.highHz;isolated.display.view.sketch=false;
  }
  // Stable normalized command staging: add never overwrites an edited bypassed
  // band; Q/range clamps; reset restores the exact factory slot.
  GraphStaticValues values{};DynamicHostValues dynamics{};
- for(std::size_t i=0;i<values.size();++i)if(!stageGraphEdit({GraphAction::Reset,i},48000,values,dynamics))return 35;
+ for(std::size_t i=0;i<values.size();++i)if(!stageGraphEdit({GraphAction::Reset,i},values,dynamics))return 35;
  const auto firstDefault=values[0],secondDefault=values[1];const auto dynamicDefault=dynamics[1];
- if(!stageGraphEdit({GraphAction::Move,0,2,3},48000,values,dynamics)||values[0]==firstDefault)return 36;
+ if(!stageGraphEdit({GraphAction::Move,0,2,3},values,dynamics)||values[0]==firstDefault)return 36;
  const auto bypassed=values[0];
- auto added=stageGraphEdit({GraphAction::Add,0,1000,8},48000,values,dynamics);
+ auto added=stageGraphEdit({GraphAction::Add,0,1000,8},values,dynamics);
  if(!added||*added!=1||values[0]!=bypassed)return 37;
- if(!stageGraphEdit({GraphAction::ToggleDynamic,1},48000,values,dynamics)||!stageGraphEdit({GraphAction::Range,1,-1000},48000,values,dynamics)||dynamics[1][1]!=0)return 38;
- if(!stageGraphEdit({GraphAction::Q,1,1e6},48000,values,dynamics)||values[1][std::size_t(plugin::BandParameter::Q)]!=1)return 39;
- if(!stageGraphEdit({GraphAction::Reset,1},48000,values,dynamics)||values[1]!=secondDefault||dynamics[1]!=dynamicDefault)return 40;
+ if(!stageGraphEdit({GraphAction::ToggleDynamic,1},values,dynamics)||!stageGraphEdit({GraphAction::Range,1,-1000},values,dynamics)||dynamics[1][1]!=0)return 38;
+ if(!stageGraphEdit({GraphAction::Q,1,1e6},values,dynamics)||values[1][std::size_t(plugin::BandParameter::Q)]!=1)return 39;
+ if(!stageGraphEdit({GraphAction::Reset,1},values,dynamics)||values[1]!=secondDefault||dynamics[1]!=dynamicDefault)return 40;
  auto queue=std::make_unique<GraphEditQueue>();GraphEdit queued{GraphAction::Select,2,0,0,queue->generation()};
  for(int i=0;i<127;++i)if(!queue->push(queued))return 41;
  if(queue->push(queued))return 42;
@@ -265,19 +281,19 @@ int main(){
  auto reject=[](GraphEdit){return false;};
  auto accept=[](GraphEdit){return true;};
  const auto& d=isolated.display;
- const auto localX=mx-20,localY=my-164;
+ const auto localX=mx-GraphX,localY=my-GraphY;
  if(!saturated.event(LiveGraphTouch::Event::Down,localX,localY,10,geometry,d,1,accept))return 46;
  if(!saturated.event(LiveGraphTouch::Event::Up,localX+16,localY-8,20,geometry,d,1,reject)||saturated.fingerDown())return 47;
  unsigned flushed=0;
  if(!saturated.flush(1,[&](GraphEdit e){++flushed;return e.action==GraphAction::Move&&e.a>1&&e.b>0;})||flushed!=1)return 48;
- // ---- graph view (agent recommendation): range, zoom window, multi-select, piano snap, sketch, pan, Dynamic-page drag, fullscreen page
+ // ---- graph view: range, zoom window, multi-select, piano snap, sketch, pan, Dynamic-page drag, fullscreen page
  {
   using Event=LiveGraphTouch::Event;
   std::vector<GraphEdit> out;auto rec=[&](GraphEdit e){out.push_back(e);return true;};
   // the visible window and the display range follow GraphView
   GraphView gv;gv.rangeDb=6;gv.zoom=2;gv.pan=1;
   if(!frame.display.sampleEQ(cfg,48000,&telemetry,&gv)||frame.display.lowHz<=20||std::abs(frame.display.highHz-frame.display.eqHighHz)>1e-6)return 50;
-  const EQGraphGeometry zoomed(1240,310,frame.display);
+  const EQGraphGeometry zoomed(GraphW,GraphH,frame.display);
   if(zoomed.range.topDb!=6||std::abs(zoomed.low-frame.display.lowHz)>1e-9||std::abs(zoomed.frequency(zoomed.plot.x)-frame.display.lowHz)>1e-6||zoomed.visible(20))return 51;
   if(!frame.display.sampleEQ(cfg,48000,&telemetry))return 52;
   // multi-select: a band outside the set is added at the touch; its release does not remove it again; a tap on a member removes it
@@ -311,12 +327,12 @@ int main(){
   if(out.empty()||out.back().action!=GraphAction::Pan||out.back().a>=0)return 60;
   // staging: MoveTo is absolute (Hz), MoveThreshold changes the threshold of an enabled dynamic band
   GraphStaticValues sv{};DynamicHostValues sd{};
-  for(std::size_t i=0;i<sv.size();++i)stageGraphEdit({GraphAction::Reset,i},48000,sv,sd);
-  stageGraphEdit({GraphAction::ToggleDynamic,3},48000,sv,sd);
+  for(std::size_t i=0;i<sv.size();++i)stageGraphEdit({GraphAction::Reset,i},sv,sd);
+  stageGraphEdit({GraphAction::ToggleDynamic,3},sv,sd);
   const float thresholdBefore=sd[3][0];
-  if(!stageGraphEdit({GraphAction::MoveThreshold,3,1.5,10},48000,sv,sd)||sd[3][0]<=thresholdBefore)return 61;
-  if(!stageGraphEdit({GraphAction::MoveTo,3,440,0},48000,sv,sd))return 62;
-  const auto hz=plugin::ParameterRegistry::fromNormalized(plugin::BandParameter::Frequency,sv[3][std::size_t(plugin::BandParameter::Frequency)],48000);
+  if(!stageGraphEdit({GraphAction::MoveThreshold,3,1.5,10},sv,sd)||sd[3][0]<=thresholdBefore)return 61;
+  if(!stageGraphEdit({GraphAction::MoveTo,3,440,0},sv,sd))return 62;
+  const auto hz=plugin::ParameterRegistry::fromNormalized(plugin::BandParameter::Frequency,sv[3][std::size_t(plugin::BandParameter::Frequency)]);
   if(!hz||std::abs(*hz-440)>.5)return 63;
   // the fullscreen page (own marker pair, larger region) draws the same graph with keyboard guides, multi-select rings and the zoomed window
   const auto& fullDef=pages.page(5);

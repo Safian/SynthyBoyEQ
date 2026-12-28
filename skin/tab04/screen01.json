@@ -26,20 +26,24 @@
           "componentData": {
             "version": 1,
             "name": "power",
-            "type": "Button",
+            "type": "focusButton_btn_header_toggle_power_40x40_on_toggle_stereo",
             "data": {
-              "version": 2,
-              "onImage": "btn_header_toggle_power_40x40_on.png",
-              "offImage": "btn_header_toggle_power_40x40_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 1,
-              "handleName": "Invert/Parameter 159",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
             "version": 1,
-            "map": []
+            "map": [
+              {
+                "key": "Data",
+                "value": "Invert/Parameter 159"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
           },
           "bounds": {
             "version": 1,
@@ -47,23 +51,31 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "20 12 40 40"
+            "bounds": "12 12 40 40"
           }
         },
         {
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "Global 0",
-            "type": "Button",
+            "name": "settings state",
+            "type": "Label",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_global_110x32_on.png",
-              "offImage": "btn_radio_global_110x32_off.png",
-              "buttonId": 0,
-              "numButtonsInGroup": 2,
-              "handleName": "Local/2/stereoView",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 22.8
+                },
+                "colour": "ff8dd9a0",
+                "justification": "right verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 513"
             }
           },
           "handle remapping": {
@@ -72,27 +84,35 @@
           },
           "bounds": {
             "version": 1,
-            "acceptsHWFocus": "Yes",
+            "acceptsHWFocus": "No",
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "100 16 110 32"
+            "bounds": "1150 12 118 20"
           }
         },
         {
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "Per-Band 1",
-            "type": "Button",
+            "name": "latency ms",
+            "type": "Label",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_per_band_120x32_on.png",
-              "offImage": "btn_radio_per_band_120x32_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 2,
-              "handleName": "Local/2/stereoView",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 19.8
+                },
+                "colour": "ffb6a891",
+                "justification": "right verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 515"
             }
           },
           "handle remapping": {
@@ -101,11 +121,87 @@
           },
           "bounds": {
             "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1150 32 76 20"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "delay",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 19.8
+                },
+                "colour": "ffb6a891",
+                "justification": "right verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "delay"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1230 32 38 20"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "view_stereo",
+            "type": "focusGroup_view_stereo",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 721"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
             "acceptsHWFocus": "Yes",
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "214 16 120 32"
+            "bounds": "64 12 224 40"
           }
         },
         {
@@ -124,12 +220,15 @@
             "map": []
           },
           "bounds": {
-            "version": 1,
+            "version": 2,
             "acceptsHWFocus": "No",
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "20 404 1240 220"
+            "bounds": "12 456 622 160",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 721"
+            ]
           }
         },
         {
@@ -148,100 +247,14 @@
             "map": []
           },
           "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "21 405 1238 218"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "title",
-            "type": "Label",
-            "data": {
-              "version": 1,
-              "textStyle": {
-                "version": 1,
-                "font": {
-                  "version": 1,
-                  "name": "Titillium Web",
-                  "style": "Bold",
-                  "height": 27.4
-                },
-                "colour": "ffb6a891",
-                "justification": "left verticallyCentred",
-                "case": "Original"
-              },
-              "type": "Text",
-              "handleName": "Data",
-              "text": "STEREO PROCESSING"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 0"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 1,
-            "acceptsHWFocus": "No",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "34 408 1212 28"
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "MODE",
-            "type": "Label",
-            "data": {
-              "version": 1,
-              "textStyle": {
-                "version": 1,
-                "font": {
-                  "version": 1,
-                  "name": "Titillium Web",
-                  "style": "Bold",
-                  "height": 21.3
-                },
-                "colour": "ffb6a891",
-                "justification": "left verticallyCentred",
-                "case": "Original"
-              },
-              "type": "Text",
-              "handleName": "Data",
-              "text": "MODE"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 0"
-              }
-            ]
-          },
-          "bounds": {
             "version": 2,
             "acceptsHWFocus": "No",
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "38 444 160 22",
+            "bounds": "13 457 620 158",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -249,16 +262,11 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "Stereo 0",
-            "type": "Button",
+            "name": "panel border",
+            "type": "nativePanelKeyline",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_stereo_80x32_on.png",
-              "offImage": "btn_radio_stereo_80x32_off.png",
-              "buttonId": 0,
-              "numButtonsInGroup": 2,
-              "handleName": "Parameter 377",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
@@ -267,13 +275,13 @@
           },
           "bounds": {
             "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "38 490 80 32",
+            "bounds": "646 456 622 160",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -281,16 +289,11 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "Mono 1",
-            "type": "Button",
+            "name": "panel fill",
+            "type": "nativePanelFill",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_mono_80x32_on.png",
-              "offImage": "btn_radio_mono_80x32_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 2,
-              "handleName": "Parameter 377",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
@@ -299,13 +302,13 @@
           },
           "bounds": {
             "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "122 490 80 32",
+            "bounds": "647 457 620 158",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -349,41 +352,9 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "270 444 140 22",
+            "bounds": "76 468 136 22",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Width dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 152"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "300 468 80 80",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -421,9 +392,45 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "270 550 140 28",
+            "bounds": "76 576 136 28",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Width dial",
+            "type": "rotaryDial_uni_136x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 152"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 771"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "76 468 136 136",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -467,41 +474,9 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "420 444 140 22",
+            "bounds": "212 468 136 22",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Balance dial",
-            "type": "rotaryDial_bi",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 153"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "450 468 80 80",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -539,9 +514,45 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "420 550 140 28",
+            "bounds": "212 576 136 28",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Balance dial",
+            "type": "rotaryDial_bi_136x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 153"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 771"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "212 468 136 136",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -585,41 +596,9 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "570 444 140 22",
+            "bounds": "348 468 136 22",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Mid gain dial",
-            "type": "rotaryDial_bi",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 154"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "600 468 80 80",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -657,9 +636,45 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "570 550 140 28",
+            "bounds": "348 576 136 28",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Mid gain dial",
+            "type": "rotaryDial_bi_136x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 154"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 771"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "348 468 136 136",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -703,41 +718,9 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "720 444 140 22",
+            "bounds": "484 468 136 22",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Side gain dial",
-            "type": "rotaryDial_bi",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 155"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "750 468 80 80",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -775,9 +758,9 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "720 550 140 28",
+            "bounds": "484 576 136 28",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -785,7 +768,43 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "STEREO TOOLS",
+            "name": "Side gain dial",
+            "type": "rotaryDial_bi_136x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 155"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 771"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "484 468 136 136",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "MODE",
             "type": "Label",
             "data": {
               "version": 1,
@@ -803,7 +822,7 @@
               },
               "type": "Text",
               "handleName": "Data",
-              "text": "STEREO TOOLS"
+              "text": "MODE"
             }
           },
           "handle remapping": {
@@ -821,9 +840,91 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "940 440 200 22",
+            "bounds": "658 468 293 22",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "stereo_mono",
+            "type": "focusGroup_stereo_mono_captioned",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 377"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 775"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "658 468 293 62",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "CHANNELS",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "left verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "CHANNELS"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "963 468 293 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -832,20 +933,24 @@
           "componentData": {
             "version": 1,
             "name": "swap",
-            "type": "Button",
+            "type": "focusButton_btn_header_toggle_swap_l_r_293x40_on_toggle_captioned",
             "data": {
-              "version": 2,
-              "onImage": "btn_header_toggle_swap_l_r_210x40_on.png",
-              "offImage": "btn_header_toggle_swap_l_r_210x40_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 1,
-              "handleName": "Parameter 156",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
             "version": 1,
-            "map": []
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 156"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 775"
+              }
+            ]
           },
           "bounds": {
             "version": 2,
@@ -853,9 +958,9 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "940 462 210 40",
+            "bounds": "963 468 293 62",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -899,9 +1004,9 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "940 512 200 22",
+            "bounds": "658 542 598 22",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/0/2/Parameter 721"
             ]
           }
         },
@@ -909,16 +1014,47 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "Off 0",
-            "type": "Button",
+            "name": "stereo_monitor",
+            "type": "focusGroup_stereo_monitor",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_off_56x32_on.png",
-              "offImage": "btn_radio_off_56x32_off.png",
-              "buttonId": 0,
-              "numButtonsInGroup": 5,
-              "handleName": "Parameter 533",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 536"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 775"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "658 564 598 40",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "panel border",
+            "type": "nativePanelKeyline",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
@@ -927,13 +1063,13 @@
           },
           "bounds": {
             "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "940 534 56 32",
+            "bounds": "12 456 622 160",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -941,16 +1077,11 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "L 1",
-            "type": "Button",
+            "name": "panel fill",
+            "type": "nativePanelFill",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_l_44x32_on.png",
-              "offImage": "btn_radio_l_44x32_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 5,
-              "handleName": "Parameter 533",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
@@ -959,13 +1090,13 @@
           },
           "bounds": {
             "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1000 534 44 32",
+            "bounds": "13 457 620 158",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -973,16 +1104,11 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "R 2",
-            "type": "Button",
+            "name": "panel border",
+            "type": "nativePanelKeyline",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_r_44x32_on.png",
-              "offImage": "btn_radio_r_44x32_off.png",
-              "buttonId": 2,
-              "numButtonsInGroup": 5,
-              "handleName": "Parameter 533",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
@@ -991,13 +1117,13 @@
           },
           "bounds": {
             "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1048 534 44 32",
+            "bounds": "646 456 622 160",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1005,16 +1131,11 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "M 3",
-            "type": "Button",
+            "name": "panel fill",
+            "type": "nativePanelFill",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_m_44x32_on.png",
-              "offImage": "btn_radio_m_44x32_off.png",
-              "buttonId": 3,
-              "numButtonsInGroup": 5,
-              "handleName": "Parameter 533",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
@@ -1023,13 +1144,13 @@
           },
           "bounds": {
             "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1096 534 44 32",
+            "bounds": "647 457 620 158",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1037,21 +1158,25 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "S 4",
-            "type": "Button",
+            "name": "band power",
+            "type": "focusButton_btn_header_toggle_power_40x40_on_toggle_stereo",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_s_44x32_on.png",
-              "offImage": "btn_radio_s_44x32_off.png",
-              "buttonId": 4,
-              "numButtonsInGroup": 5,
-              "handleName": "Parameter 533",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
             "version": 1,
-            "map": []
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 165"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
           },
           "bounds": {
             "version": 2,
@@ -1059,9 +1184,89 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1144 534 44 32",
+            "bounds": "24 468 40 40",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/0/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "solo",
+            "type": "focusButton_btn_drawn_solo__40x40_on_toggle_stereo",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 376"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "24 516 40 40",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "duplicate",
+            "type": "focusButton_btn_drawn_duplicate__40x40_on_press_stereo",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "FromGesture/Parameter 373"
+              },
+              {
+                "key": "Touch",
+                "value": "ResetOnGestureEnd/Parameter 373"
+              },
+              {
+                "key": "Press",
+                "value": "Parameter 373"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 168"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "24 564 40 40",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1105,41 +1310,9 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "32 440 120 22",
+            "bounds": "76 468 136 22",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Band dial",
-            "type": "rotaryDial_uni",
-            "data": {
-              "version": 1,
-              "handleName": "Data"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": [
-              {
-                "key": "Data",
-                "value": "Parameter 161"
-              }
-            ]
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Children",
-            "showWhenDataModelInvalid": "Show",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "60 464 64 64",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1177,9 +1350,539 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "32 530 120 28",
+            "bounds": "76 576 136 28",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Band dial",
+            "type": "rotaryDial_uni_136x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 161"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 771"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "76 468 136 136",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "FREQ",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "FREQ"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "212 468 136 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Freq value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 162"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "212 576 136 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Freq dial",
+            "type": "rotaryDial_uni_136x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 162"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 771"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "212 468 136 136",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "GAIN",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "GAIN"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "348 468 136 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Gain value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 163"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "348 576 136 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Gain dial",
+            "type": "rotaryDial_bi_136x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 163"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 771"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "348 468 136 136",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Q",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "Q"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "484 468 136 22",
+            "additionalInvalidatingHandles": [
+              "RangedEnabling/0/8/10/Parameter 166",
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Q value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 164"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "484 576 136 28",
+            "additionalInvalidatingHandles": [
+              "RangedEnabling/0/8/10/Parameter 166",
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Q dial",
+            "type": "rotaryDial_uni_136x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 164"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 771"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "484 468 136 136",
+            "additionalInvalidatingHandles": [
+              "RangedEnabling/0/8/10/Parameter 166",
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "TILT SLOPE",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "TILT SLOPE"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "484 468 136 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/9/10/Parameter 166",
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Tilt Slope value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 542"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "484 576 136 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/9/10/Parameter 166",
+              "IndexedEnabling/1/2/Parameter 721"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Tilt Slope dial",
+            "type": "rotaryDial_bi_136x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 542"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 771"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "484 468 136 136",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/9/10/Parameter 166",
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1223,9 +1926,9 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "250 440 200 22",
+            "bounds": "658 468 598 22",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1233,21 +1936,25 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "Stereo 0",
-            "type": "Button",
+            "name": "selected_placement",
+            "type": "focusGroup_selected_placement_captioned",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_stereo_90x32_on.png",
-              "offImage": "btn_radio_stereo_90x32_off.png",
-              "buttonId": 0,
-              "numButtonsInGroup": 5,
-              "handleName": "Parameter 167",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
             "version": 1,
-            "map": []
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 167"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 775"
+              }
+            ]
           },
           "bounds": {
             "version": 2,
@@ -1255,9 +1962,9 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "250 464 90 32",
+            "bounds": "658 468 598 62",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1265,135 +1972,7 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "Left 1",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_radio_left_70x32_on.png",
-              "offImage": "btn_radio_left_70x32_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 5,
-              "handleName": "Parameter 167",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "344 464 70 32",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Right 2",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_radio_right_70x32_on.png",
-              "offImage": "btn_radio_right_70x32_off.png",
-              "buttonId": 2,
-              "numButtonsInGroup": 5,
-              "handleName": "Parameter 167",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "418 464 70 32",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Mid 3",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_radio_mid_70x32_on.png",
-              "offImage": "btn_radio_mid_70x32_off.png",
-              "buttonId": 3,
-              "numButtonsInGroup": 5,
-              "handleName": "Parameter 167",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "492 464 70 32",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Side 4",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_radio_side_70x32_on.png",
-              "offImage": "btn_radio_side_70x32_off.png",
-              "buttonId": 4,
-              "numButtonsInGroup": 5,
-              "handleName": "Parameter 167",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "566 464 70 32",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
-            ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "SPLIT",
+            "name": "SPLIT INTO",
             "type": "Label",
             "data": {
               "version": 1,
@@ -1411,7 +1990,7 @@
               },
               "type": "Text",
               "handleName": "Data",
-              "text": "SPLIT"
+              "text": "SPLIT INTO"
             }
           },
           "handle remapping": {
@@ -1429,9 +2008,9 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "250 516 200 22",
+            "bounds": "658 542 232 22",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1439,21 +2018,25 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "L / R 0",
-            "type": "Button",
+            "name": "split_mode",
+            "type": "focusGroup_split_mode_stereo",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_l_r_90x32_on.png",
-              "offImage": "btn_radio_l_r_90x32_off.png",
-              "buttonId": 0,
-              "numButtonsInGroup": 2,
-              "handleName": "Parameter 375",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
             "version": 1,
-            "map": []
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 375"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 775"
+              }
+            ]
           },
           "bounds": {
             "version": 2,
@@ -1461,9 +2044,9 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "250 540 90 32",
+            "bounds": "658 564 232 40",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1471,31 +2054,45 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "M / S 1",
-            "type": "Button",
+            "name": "EDIT",
+            "type": "Label",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_m_s_90x32_on.png",
-              "offImage": "btn_radio_m_s_90x32_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 2,
-              "handleName": "Parameter 375",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "left verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "EDIT"
             }
           },
           "handle remapping": {
             "version": 1,
-            "map": []
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
           },
           "bounds": {
             "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "344 540 90 32",
+            "bounds": "902 542 110 22",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1504,20 +2101,32 @@
           "componentData": {
             "version": 1,
             "name": "split",
-            "type": "Button",
+            "type": "focusButton_btn_drawn_split_split_110x40_on_press",
             "data": {
-              "version": 2,
-              "onImage": "btn_header_toggle_split_140x40_on.png",
-              "offImage": "btn_header_toggle_split_140x40_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 1,
-              "handleName": "ResetOnGestureEnd/Parameter 374",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
             "version": 1,
-            "map": []
+            "map": [
+              {
+                "key": "Data",
+                "value": "FromGesture/Parameter 374"
+              },
+              {
+                "key": "Touch",
+                "value": "ResetOnGestureEnd/Parameter 374"
+              },
+              {
+                "key": "Press",
+                "value": "Parameter 374"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 775"
+              }
+            ]
           },
           "bounds": {
             "version": 2,
@@ -1525,9 +2134,9 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "470 540 140 40",
+            "bounds": "902 564 110 40",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1571,9 +2180,9 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "700 440 200 22",
+            "bounds": "1024 542 232 22",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1581,53 +2190,25 @@
           "version": 2,
           "componentData": {
             "version": 1,
-            "name": "Independent 0",
-            "type": "Button",
+            "name": "stereo_link",
+            "type": "focusGroup_stereo_link",
             "data": {
-              "version": 2,
-              "onImage": "btn_radio_independent_130x32_on.png",
-              "offImage": "btn_radio_independent_130x32_off.png",
-              "buttonId": 0,
-              "numButtonsInGroup": 2,
-              "handleName": "Parameter 534",
-              "gestureBehaviour": "Instant"
+              "version": 1,
+              "handleName": "Data"
             }
           },
           "handle remapping": {
             "version": 1,
-            "map": []
-          },
-          "bounds": {
-            "version": 2,
-            "acceptsHWFocus": "Yes",
-            "showWhenDataModelInvalid": "Hide",
-            "whenVisible": "Always",
-            "boundsType": "Absolute",
-            "bounds": "700 464 130 32",
-            "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 537"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 775"
+              }
             ]
-          }
-        },
-        {
-          "version": 2,
-          "componentData": {
-            "version": 1,
-            "name": "Linked 1",
-            "type": "Button",
-            "data": {
-              "version": 2,
-              "onImage": "btn_radio_linked_110x32_on.png",
-              "offImage": "btn_radio_linked_110x32_off.png",
-              "buttonId": 1,
-              "numButtonsInGroup": 2,
-              "handleName": "Parameter 534",
-              "gestureBehaviour": "Instant"
-            }
-          },
-          "handle remapping": {
-            "version": 1,
-            "map": []
           },
           "bounds": {
             "version": 2,
@@ -1635,9 +2216,9 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "834 464 110 32",
+            "bounds": "1024 564 232 40",
             "additionalInvalidatingHandles": [
-              "IndexedEnabling/1/2/Local/2/stereoView"
+              "IndexedEnabling/1/2/Parameter 721"
             ]
           }
         },
@@ -1664,7 +2245,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "24 58 6 6"
+            "bounds": "16 68 6 6"
           }
         },
         {
@@ -1690,7 +2271,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1246 58 6 6"
+            "bounds": "1254 68 6 6"
           }
         },
         {
@@ -1718,23 +2299,26 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "36 58 6 6"
+            "bounds": "28 68 6 6"
           }
         }
       ]
     },
-    "qlinkBoundsData": []
+    "qlinkBoundsData": [
+      "66 448 558 168",
+      "624 448 650 168"
+    ]
   },
   "qlinks": {
     "Bank Direction": "Row",
     "Q-Links": {
-      "Q-Link 1": 152,
-      "Q-Link 2": 153,
-      "Q-Link 3": 154,
-      "Q-Link 4": 155,
-      "Q-Link 5": -1,
-      "Q-Link 6": -1,
-      "Q-Link 7": -1,
+      "Q-Link 1": 771,
+      "Q-Link 2": 772,
+      "Q-Link 3": 773,
+      "Q-Link 4": 774,
+      "Q-Link 5": 775,
+      "Q-Link 6": 776,
+      "Q-Link 7": 777,
       "Q-Link 8": -1,
       "Q-Link 9": -1,
       "Q-Link 10": -1,

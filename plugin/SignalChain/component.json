@@ -1,6 +1,6 @@
 {
   "name": "SignalChain",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "status": "host composed signal chain with spectral external detector",
   "publicAPI": "include/SignalChain/SignalChain.h",
   "dependencies": [
@@ -24,14 +24,5 @@
       "name": "LookaheadBuffer",
       "contract": "../../modules/LookaheadBuffer/README.md"
     }
-  ],
-  "agentContext": {
-    "entryPoint": "AGENTS.md",
-    "writeScope": [
-      "./"
-    ],
-    "dependencyAccess": "public-contracts",
-    "tasks": "../../TODO.md",
-    "independentBuild": "CMakeLists.txt"
-  }
+  ]
 }

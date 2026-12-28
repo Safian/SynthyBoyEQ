@@ -1,5 +1,7 @@
-# HighCutFilter — baseline mathematics
+# HighCutFilter — mathematics
 
-RBJ bilinear-transform baseline: omega=2*pi*f/Fs, c=cos(omega), alpha=sin(omega)/(2Q). second-order low-pass; zero at Nyquist. See the coefficient equations in [W3C Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/); normalization and pole conditions are owned by [Biquad](../../Biquad/README.md).
+[Matched design](../../Biquad/docs/mathematics.md#matched-design). The numerator has unity at 0 Hz and the level Q at the corner. There is no zero at Nyquist: the analog curve has none either.
 
-The first-order variant is the bilinear transform of the analog single-pole cut, prewarped at the requested corner (−3.0103 dB). The public first-order function is the canonical implementation used by higher-order and dynamic stages.
+The one-pole form has its pole at exp(−ω) and is exact at 0 Hz and −3.0103 dB at the corner. Dynamic bands do not use these forms, see [DynamicEQ](../../DynamicEQ/docs/mathematics.md).
+
+Pole conditions are owned by [Biquad](../../Biquad/README.md).

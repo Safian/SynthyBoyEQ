@@ -17,11 +17,12 @@
 - [SidechainDetector](../SidechainDetector/README.md)
 - [EnvelopeFollower](../EnvelopeFollower/README.md)
 - [StereoProcessing](../StereoProcessing/README.md)
-- [BandPassFilter](../BandPassFilter/README.md)
-- [ParameterSmoother](../ParameterSmoother/README.md)
+- [BellFilter](../BellFilter/README.md)
+- [LowShelfFilter](../LowShelfFilter/README.md)
+- [HighShelfFilter](../HighShelfFilter/README.md)
+- [TiltShelfFilter](../TiltShelfFilter/README.md)
 
-[Public API](include/DynamicEQ/DynamicEQ.h) · [Standalone build](CMakeLists.txt) · [Tests](tests/test.cpp).
+[Public API](include/DynamicEQ/DynamicEQ.h) · [Filter of the moving gain](include/DynamicEQ/DynamicShape.h) · [Standalone build](CMakeLists.txt) · [Tests](tests/test.cpp).
 
-Additional public dependencies: [LowCutFilter](../LowCutFilter/README.md), [HighCutFilter](../HighCutFilter/README.md).
 
 [Prepared dynamic transition API](include/DynamicEQ/DynamicTransition.h).

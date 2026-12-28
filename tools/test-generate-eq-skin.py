@@ -3,10 +3,11 @@
 
 usage: test-generate-eq-skin.py --mpckit MPCKIT_DIR   (or MPCKIT=DIR in the environment)
 Checks: params.lock is the same ordered list HostParams.h registers; every generated `Parameter N` exists and is not the reserved
-index; the Overlay Instance handle is the index of overlay_instance; the Q-Link maps and band colour bars bind the right ids; marker and
-instance rectangles / pictures equal AnalyzerPages in MpcKitAnalyzer.h; only gated modal lists overlap GPU overlay rectangles; the committed
-skin/ equals the generator output.
+index; the Overlay Instance handle is the index of overlay_instance; the band colour bars bind the right ids; in every view each Q-Link turns a control that
+stands in its bank's area, and the cursor starts at the top left; marker and instance rectangles / pictures equal AnalyzerPages in MpcKitAnalyzer.h; no
+native control overlaps a GPU overlay rectangle; the committed skin/ equals the generator output.
 """
+import copy
 import importlib.util
 import itertools
 import json
@@ -49,6 +50,20 @@ def handles(value):
     return [int(n) for n in re.findall(r"Parameter (\d+)", json.dumps(strip(value)))]
 
 
+def dial_text(a, b):
+    """True when one of the two is a dial cell and the other its own caption or value, inside the cell."""
+    for (cell, box), (text, inner) in ((a, b), (b, a)):
+        dial = re.fullmatch(r"(.+) dial", cell)
+        if dial and re.fullmatch(rf"{re.escape(dial[1].upper())}|{re.escape(dial[1])} value(| band \d+)", text):
+            return box[0] <= inner[0] and box[1] <= inner[1] and inner[2] <= box[2] and inner[3] <= box[3]
+    return False
+
+
+def handle_text(handle):
+    """A handle without the wrappers that keep its parameter."""
+    return re.sub(r"^(?:Invert/|ResetOnGestureEnd/)+", "", handle or "")
+
+
 def visibility(item):
     """Allowed steps of each handle. Multiple invalidation gates must all pass."""
     allowed = {}
@@ -70,8 +85,8 @@ class HostTable(unittest.TestCase):
         host = gen.Host()
         text = gen.HOST_PARAMS_H.read_text()
         head, _, tail = text.partition("// Graph view and chip row")
-        view_ids = re.findall(r'^\s*(?:flt|norm|integer|flag|choice)\("(\w+)",', tail, re.M)
-        literals = [i for i in re.findall(r'^\s*(?:flt|norm|integer|flag|choice)\("(\w+)",', head, re.M) if i != "reserved"]
+        view_ids = re.findall(r'^\s*(?:flt|logarithmic|norm|integer|flag|choice)\("(\w+)",', tail, re.M)
+        literals = [i for i in re.findall(r'^\s*(?:flt|logarithmic|norm|integer|flag|choice)\("(\w+)",', head, re.M) if i != "reserved"]
         fields = [f["key"] for f in host.bands]
         expected = ["reserved"] + [f"b{s}_{k}" for s in range(1, 25) for k in fields]
         expected += [f"{f['tab']}_{f['key']}" for f in host.pages]
@@ -93,15 +108,15 @@ class HostTable(unittest.TestCase):
                 params.append(quoted[0])
             elif line.startswith("ADV_SLOT("):
                 slots.append((quoted[0], quoted[1], quoted[2]))
-        appended = slots.pop()
-        self.assertEqual(appended, ("selected_flatTiltSlope", "b", "flatTiltSlope"))
         expected += params + [s[0] for s in slots] + [f"{prefix}{n}_{key}" for n in range(1, 25) for _, prefix, key in slots]
-        self.assertEqual(expected, list(host.index)[:635], "params.lock differs from the HostParams.h / AdvancedHostFields.def registration order")
-        proxy, prefix, key = appended
-        self.assertEqual(expected + view_ids + [proxy] + [f"{prefix}{n}_{key}" for n in range(1, 25)], list(host.index))
-        self.assertEqual(host.index["view_range"], 635)
+        self.assertEqual(expected, list(host.index)[:663], "params.lock differs from the HostParams.h / AdvancedHostFields.def registration order")
+        list_keys = ([f"view_list_{k}" for k in range(1, gen.LIST_SLOTS + 1)] + [f"view_list_row_{r}" for r in range(1, gen.LIST_ROWS + 1)] +
+                     ["view_list_prev", "view_list_next", "view_list_page"])
+        knobs = [f"q_{tab.lower()}_{k}" for tab in gen.TABS for k in range(1, 17)]
+        self.assertEqual(expected + view_ids[:-7] + list_keys + view_ids[-4:] + knobs, list(host.index))
+        self.assertEqual(host.index["view_range"], 663)
         self.assertEqual(host.index["out_gainScale"], 503)
-        self.assertEqual(host.index["view_list"], 654)
+        self.assertEqual(host.index["view_list_1"], 682)
         self.assertFalse(any(key.endswith("_cutSlope") for key in host.index))
         self.assertEqual(host.index["act_undo"], 367)
         self.assertEqual(host.index["selected_band"], 161)
@@ -114,9 +129,41 @@ class GeneratedSkin(unittest.TestCase):
         cls.files = generated()
         cls.host = gen.Host()
         cls.pages = gen.overlay_pages()
+        cls.definitions = {d["key"]: d["value"] for d in cls.files["tui-common.json"]["pageData"]["componentDefinitions"]["localComponentDefinitions"]}
+        cls.raw = {name: cls.files[f"tab{n:02d}/screen01.json"] for n, name in enumerate(gen.TABS, 1)}
+        cls.flat = {name: cls.without_groups(screen) for name, screen in cls.raw.items()}
+
+    @classmethod
+    def without_groups(cls, screen):
+        """The tab with every stop of buttons replaced by its buttons (page coordinates, page handles, the gates of the stop and the button), and every list
+        without the strip over its caption."""
+        screen = copy.deepcopy(screen)
+        parts = []
+        for item in screen["tui"]["componentDefinition"]["componentsData"]:
+            kind = item["componentData"]["type"]
+            x, y, w, h = map(int, item["bounds"]["bounds"].split())
+            if not kind.startswith(("focusGroup_", "focusButton_")):
+                if kind.endswith(gen.CAPTIONED):
+                    item["bounds"]["bounds"] = f"{x} {y + gen.CAPTION} {w} {h - gen.CAPTION}"
+                if kind != "qLinkFrameOff" and not re.fullmatch(r"band \d+ touch", item["componentData"]["name"]):
+                    parts.append(item)
+                continue
+            mapping = {m["key"]: m["value"] for m in item["handle remapping"]["map"]}
+            children = copy.deepcopy(cls.definitions[kind]["componentsData"])
+            for button in itertools.takewhile(lambda c: c["componentData"]["type"] == "Button", children):
+                bx, by, bw, bh = map(int, button["bounds"]["bounds"].split())
+                gates = item["bounds"].get("additionalInvalidatingHandles", []) + button["bounds"].get("additionalInvalidatingHandles", [])
+                button["bounds"].update(bounds=f"{x + bx} {y + by} {bw} {bh}", additionalInvalidatingHandles=gates)
+                data = button["componentData"]["data"]
+                data["handleName"] = mapping[data["handleName"]]
+                if kind.startswith("focusButton_"):
+                    button["componentData"]["name"] = item["componentData"]["name"]
+                parts.append(button)
+        screen["tui"]["componentDefinition"]["componentsData"] = parts
+        return screen
 
     def tabs(self):
-        return {name: self.files[f"tab{n:02d}/screen01.json"] for n, name in enumerate(gen.TABS, 1)}
+        return self.flat
 
     def test_every_bound_index_exists(self):
         count = len(self.host.index)
@@ -128,7 +175,8 @@ class GeneratedSkin(unittest.TestCase):
             self.assertTrue(handles(screen["tui"]), tab)
         for entry in self.files["tui-common.json"]["pageData"]["replacementStrings"]:
             ident = list(self.host.index)[int(entry["key"].split()[1])]
-            self.assertTrue(ident.endswith(("filterType", "placement")) or ident in self.host.choices, ident)
+            self.assertTrue(ident.endswith(("filterType", "placement")) or ident == "selected_band" or ident in self.host.flags
+                            or ident in self.host.choices or re.fullmatch(r"view_list_\d+", ident), ident)
 
     def test_page_level_text_labels_resolve_their_handle(self):
         # A Text label placed directly on a tab is bound through its entry like every top-level widget (SDK ui-reference 4.4/4.5):
@@ -140,6 +188,64 @@ class GeneratedSkin(unittest.TestCase):
                     count += 1
                     self.assertEqual(entry["handle remapping"]["map"], [{"key": "Data", "value": "Parameter 0"}], (tab, entry["componentData"]["name"]))
         self.assertGreater(count, 50)
+
+    def test_data_wheel_follows_the_touched_dial(self):
+        """Every control is a focus stop with one visible ring: the dials, the lists and the buttons. On Key 61 a dial whose inner knob had the focus flag left
+        the wheel on the last dropdown, so turning it after a dial touch changed the phase taps; and a button without a stop left it on a hidden dial."""
+        definitions, editors = self.definitions, set()
+        bank = {"version": 1, "onAction": "Mouse Down", "handler": "Q-Link", "handleName": "QBank", "additionalData": ""}
+        for tab, screen in self.raw.items():
+            for item in screen["tui"]["componentDefinition"]["componentsData"]:
+                kind = item["componentData"]["type"]
+                stop = kind.startswith(("rotaryDial_", "eqDropdown_", "focusGroup_", "focusButton_"))
+                # A touch on a band button keeps the wheel where it is; the row is a stop for the cursor.
+                self.assertEqual(kind == "Button", bool(re.fullmatch(r"band \d+ touch", item["componentData"]["name"])), (tab, item["componentData"]["name"], "takes no focus"))
+                self.assertEqual(item["bounds"]["acceptsHWFocus"], "Yes" if stop else "Children" if kind == "qLinkFrameOff" else "No", (tab, item["componentData"]["name"]))
+                if stop:
+                    self.assertEqual({c["bounds"]["acceptsHWFocus"] for c in definitions[kind]["componentsData"]}, {"No"}, kind)
+                if not stop:
+                    continue
+                top = gen.CAPTION if kind.endswith(gen.CAPTIONED) else 0
+                width, height = map(int, item["bounds"]["bounds"].split()[2:])
+                rings = [c for c in definitions[kind]["componentsData"] if c["componentData"]["type"] == "Focus"]
+                self.assertEqual([(c["bounds"]["whenVisible"], c["bounds"]["bounds"]) for c in rings], [("WhenFocussed", f"0 {top} {width} {height - top}")], kind)
+                *actions, last = definitions[kind]["actions"]
+                self.assertEqual(last, bank, kind)
+                mapping = {m["key"]: m["value"] for m in item["handle remapping"]["map"]}
+                if kind.startswith("focus"):
+                    # The ring takes the touches while it shows: the faces stand below it, one transparent button per face above it.
+                    children = definitions[kind]["componentsData"]
+                    if kind.startswith("focusGroup_selected_band"):
+                        touch = [c for c in screen["tui"]["componentDefinition"]["componentsData"] if c["componentData"]["type"] == "Button"]
+                        self.assertEqual([c["componentData"]["name"] + " touch" for c in children[:-1]], [c["componentData"]["name"] for c in touch], kind)
+                        for face, hit in zip(children, touch):
+                            left, y = map(int, item["bounds"]["bounds"].split()[:2])
+                            fx, fy, *size = map(int, face["bounds"]["bounds"].split())
+                            self.assertEqual([left + fx, y + fy, *size], list(map(int, hit["bounds"]["bounds"].split())), kind)
+                            self.assertEqual((hit["componentData"]["data"]["handleName"], hit["componentData"]["data"]["buttonId"]), (mapping["Data"], face["componentData"]["data"]["buttonId"]))
+                        children = children + children[:-1]
+                    count = len(children) // 2
+                    self.assertEqual([c["componentData"]["type"] for c in children], ["Button"] * count + ["Focus"] + ["Button"] * count, kind)
+                    for face, hit in zip(children[:count], children[count + 1:]):
+                        self.assertEqual(face["bounds"], hit["bounds"], kind)
+                        for key in ("handleName", "buttonId", "numButtonsInGroup"):
+                            self.assertEqual(face["componentData"]["data"][key], hit["componentData"]["data"][key], kind)
+                    presses = [(a["onAction"], a["handler"], mapping[a["handleName"]]) for a in actions]
+                    target = handle_text(mapping.get("Touch", mapping["Data"]))
+                    self.assertEqual(presses, [] if kind.startswith("focusGroup_") else [("Enter Pressed", "Toggle Switch", target if "Touch" in mapping else mapping["Data"])], kind)
+                    if "Touch" in mapping:   # a momentary button: the wheel must not press it
+                        self.assertEqual((mapping["Touch"], mapping["Data"]), (f"ResetOnGestureEnd/{target}", f"FromGesture/{target}"), kind)
+                if kind.startswith("rotaryDial_"):
+                    self.assertEqual([(a["onAction"], a["handler"], a["handleName"]) for a in actions],
+                                     [("Double Click", "Show Overlay", "Data"), ("Enter Pressed", "Show Overlay", "Data")])
+                    editors.update((a["additionalData"], kind.split("_")[1]) for a in actions)
+        self.assertEqual(editors, {("eq value editor", "uni"), ("eq value editor bipolar", "bi")})
+        text = gen.dump(self.files["tui-common.json"])
+        for name, polarity in (("eq value editor", "Unipolar"), ("eq value editor bipolar", "Bipolar")):
+            [overlay] = definitions[name]["componentsData"]
+            self.assertEqual((overlay["componentData"]["type"], overlay["componentData"]["data"]["polarityType"]), ("KnobOverlay", polarity))
+        # Both "version" keys of the overlay widget reach the file.
+        self.assertEqual(len(re.findall(r'"type": "KnobOverlay",\s+"data": \{\s+"version": 2,\s+"version": 1,', text)), 2)
 
     def test_display_only_host_values_are_passive(self):
         fields = (gen.ADAPTER / "include/SDKAdapter/AdvancedHostFields.def").read_text()
@@ -156,30 +262,23 @@ class GeneratedSkin(unittest.TestCase):
                     seen.update(targets)
         self.assertEqual(seen, display_only)
 
-    def test_eq_panel_tracks_numbered_slot(self):
-        parts = self.tabs()["EQ"]["tui"]["componentDefinition"]["componentsData"]
-        readouts = {item["componentData"]["name"]: item for item in parts}
-        types = gen.binding_names(r"types")
-        flat_tilt = types.index("FlatTilt")
-        selector = self.host.selected("band")
-        replacements = {entry["key"]: entry["value"]
-                        for entry in self.files["tui-common.json"]["pageData"]["replacementStrings"]}
-        for band in range(1, gen.CHIP_BANDS + 1):
-            slot = f"b{band}_"
-            frequency, gain, q, slope = (self.host.index[slot + key]
-                                         for key in ("frequencyHz", "gainDb", "q", "flatTiltSlope"))
-            filter_type = self.host.p(slot + "filterType")
-            self.assertEqual(replacements[filter_type], replacements[self.host.selected("filterType")])
-            type_icon = readouts[f"filter type icon band {band}"]
-            self.assertEqual(visibility(type_icon)[selector], {band - 1})
-            self.assertEqual(type_icon["componentData"]["data"]["handleName"], filter_type)
-            for kind in ("dial", "value"):
-                for caption, index in (("Freq", frequency), ("Gain", gain), ("Q", q), ("Tilt Slope", slope)):
-                    control = readouts[f"{caption} {kind} band {band}"]
-                    self.assertEqual(visibility(control)[selector], {band - 1})
-                    self.assertIn(index, handles(control))
-                self.assertEqual(visibility(readouts[f"Q {kind} band {band}"])[filter_type], set(range(flat_tilt)))
-                self.assertEqual(visibility(readouts[f"Tilt Slope {kind} band {band}"])[filter_type], {flat_tilt})
+    def test_band_panel_has_one_control_per_value(self):
+        """The band controls stand once, on the selected-band handles. A copy for each of the 24 bands made the MPC stop the audio when it closed the page."""
+        flat_tilt = gen.binding_names(r"types").index("FlatTilt")
+        for tab in ("EQ", "STEREO"):
+            parts = self.tabs()[tab]["tui"]["componentDefinition"]["componentsData"]
+            for caption, key in (("Freq", "frequencyHz"), ("Gain", "gainDb"), ("Q", "q"), ("Tilt Slope", "flatTiltSlope")):
+                for kind in ("dial", "value"):
+                    found = [c for c in parts if c["componentData"]["name"].startswith(f"{caption} {kind}")]
+                    self.assertEqual(len(found), 1, (tab, caption, kind))
+                    self.assertIn(self.host.index[f"selected_{key}"], handles(found[0]))
+                    shown = {"Q": set(range(flat_tilt)), "Tilt Slope": {flat_tilt}}.get(caption)
+                    if shown:
+                        self.assertEqual(visibility(found[0])[self.host.selected("filterType")], shown)
+            numbered = {self.host.index[f"b{band}_{key}"] for band in range(1, gen.CHIP_BANDS + 1) for key in ("filterType", "frequencyHz", "gainDb", "q", "flatTiltSlope")}
+            self.assertFalse(numbered & {h for c in parts for h in handles(c)}, tab)
+        replacements = {e["key"]: e["value"] for e in self.files["tui-common.json"]["pageData"]["replacementStrings"]}
+        self.assertEqual(replacements[self.host.selected("band")], [str(band) for band in range(1, gen.CHIP_BANDS + 1)])
 
     def test_tab_and_text_label_shape(self):
         # SDK docs/ui-reference.md 3.5 (qlinkBoundsData is required, key order) and 6.x Label (handleName present: "Data" or "Invalid"):
@@ -197,16 +296,26 @@ class GeneratedSkin(unittest.TestCase):
                     walk(v)
         walk(self.files)
 
+    def test_eq_delay_is_a_readout(self):
+        """The delay is no control: a small dim value with the word behind it, under the settings state at the right end of every toolbar."""
+        for tab, screen in self.tabs().items():
+            parts = {c["componentData"]["name"]: c for c in screen["tui"]["componentDefinition"]["componentsData"]}
+            state, value, word = [list(map(int, parts[name]["bounds"]["bounds"].split())) for name in ("settings state", "latency ms", "delay")]
+            self.assertEqual({parts[name]["componentData"]["type"] for name in ("settings state", "latency ms", "delay")}, {"Label"}, tab)
+            self.assertLessEqual(state[1] + state[3], value[1], tab)
+            self.assertLessEqual(value[0] + value[2], word[0], tab)
+            self.assertEqual({state[0] + state[2], word[0] + word[2]}, {gen.RIGHT}, tab)
+
     def test_new_controls_are_bound(self):
         """Every action / extra parameter appended after index 366 has its native control in the right tab (EQ toolbar and strip, Dynamic options, Stereo mono)."""
         wanted = {"EQ": ["act_undo", "act_redo", "ab_slot", "act_ab_copy", "split_mode", "act_band_split", "selected_solo",
                          "act_band_duplicate", "act_band_add", "act_band_delete", "selected_cutSlopeFine", "selected_cutMode", "phase_mode", "phase_quality",
-                         "adv_state", "view_range", "view_zoom", "act_zoom_in", "act_zoom_out", "view_piano", "view_scale_root", "view_scale", "view_list", "view_sketch", "view_fullscreen", "view_multi",
+                         "adv_state", "adv_latency_ms", "view_range", "view_zoom", "act_zoom_in", "act_zoom_out", "view_piano", "view_scale_root", "view_scale", "view_list_1", "view_sketch", "view_fullscreen", "view_multi",
                          "view_spectrum", "view_keys", "chip_page", "act_chip_prev", "act_chip_next"],
                   "DYNAMIC": ["selected_dynamic_mode", "selected_dynamic_detector", "selected_dynamic_trigger", "selected_dynamic_autoTiming",
                               "selected_dynamic_autoThreshold", "selected_dynamic_hpf", "selected_dynamic_lpf", "sidechain_listen", "spectral_enabled", "spectral_fft",
                               "spectral_thresholdDb", "spectral_rangeDb", "spectral_density", "spectral_tilt", "spectral_attackMs", "spectral_releaseMs",
-                              "spectral_autoTiming", "spectral_autoThreshold", "spectral_autoRange", "spectral_stereoLink", "adv_state"],
+                              "spectral_autoTiming", "spectral_autoThreshold", "spectral_autoRange", "spectral_stereoLink", "spectral_lowHz", "spectral_highHz", "spectral_delta", "adv_state"],
                   "ANALYZER": ["analyzer_rta_weighting", "analyzer_rta_average", "analyzer_compare"],
                   "STEREO": ["stereo_mono", "stereo_monitor", "stereo_link"],
                   "OUTPUT": ["out_gainScale", "out_autoGain", "out_autoGainMode", "out_autoGainCapture", "out_autoGainDb", "phase_mode", "phase_quality",
@@ -226,21 +335,17 @@ class GeneratedSkin(unittest.TestCase):
         for line in gen.ADVANCED_DEF.read_text().splitlines():
             if line.startswith(("ADV_PARAM(", "ADV_SLOT(")):
                 ident = re.findall(r"\"([^\"]*)\"", line)[0]
-                if ident == "selected_flatTiltSlope":
-                    for band in range(1, gen.CHIP_BANDS + 1):
-                        self.assertIn(self.host.index[f"b{band}_flatTiltSlope"], bound)
-                else:
-                    self.assertIn(self.host.index[ident], bound, f"{ident} has no control")
+                self.assertIn(self.host.index[ident], bound, f"{ident} has no control")
 
     def test_control_ownership(self):
         def bound(tab, key):
             parts = self.tabs()[tab]["tui"]["componentDefinition"]["componentsData"]
             return [item for item in parts if self.host.index[key] in handles(item)]
 
-        for tab in ("STEREO", "OUTPUT"):
-            self.assertEqual([x["componentData"]["name"] for x in bound(tab, "STEREO_balance")],
-                             ["Balance dial", "Balance value"])
-        self.assertEqual([x["componentData"]["name"] for x in bound("STEREO", "OUTPUT_bypass")], ["power"])
+        self.assertEqual([x["componentData"]["name"] for x in bound("STEREO", "STEREO_balance")], ["Balance value", "Balance dial"])
+        self.assertEqual(bound("OUTPUT", "STEREO_balance"), [])
+        for tab in gen.TABS:
+            self.assertEqual([x["componentData"]["name"] for x in bound(tab, "OUTPUT_bypass")], ["power"], tab)
         pair = bound("STEREO", "stereo_link")
         self.assertEqual([x["componentData"]["data"]["buttonId"] for x in pair], [0, 1])
         self.assertTrue(all(x["componentData"]["data"]["numButtonsInGroup"] == 2 for x in pair))
@@ -250,25 +355,220 @@ class GeneratedSkin(unittest.TestCase):
             gate = f"IndexedEnabling/{fullscreen}/2/{self.host.p('view_fullscreen')}"
             active = [x for x in multi if gate in x["bounds"]["additionalInvalidatingHandles"]]
             self.assertEqual(len(active), 1)
-            self.assertEqual("IndexedEnabling/1/2/Local/2/toolbarMore" in
+            self.assertEqual(f"IndexedEnabling/1/2/{self.host.p('view_toolbar')}" in
                              active[0]["bounds"]["additionalInvalidatingHandles"], bool(fullscreen))
 
-    def test_stereo_per_band_view_has_the_band_dial(self):
-        self.assertIn(self.host.index["selected_band"], handles(self.tabs()["STEREO"]["tui"]))
-
-    def test_local_views_are_complete(self):
-        """Each UI-only view (Local/N/id) has a radio with every step and conditional parts that name the same handle and count."""
+    def test_repeated_controls_are_the_same_parameter(self):
+        """A control that several tabs repeat sets one parameter everywhere, and the value beside a dial belongs to the parameter the dial turns."""
+        repeated = {"power": "OUTPUT_bypass", "settings state": "adv_state", "latency ms": "adv_latency_ms", "band power": "selected_enabled", "solo": "selected_solo",
+                    "duplicate": "act_band_duplicate", "split": "act_band_split", "phase mode": "phase_mode", "phase quality": "phase_quality", "add band": "act_band_add", "delete band": "act_band_delete",
+                    "bands previous": "act_chip_prev", "bands next": "act_chip_next", **{f"band {n}": "selected_band" for n in range(1, gen.CHIP_BANDS + 1)}}
+        seen, slots = {}, {self.host.selected(key) for key in ("band", "frequencyHz", "gainDb", "q", "flatTiltSlope")}
+        selector = self.host.selected("band")
         for tab, screen in self.tabs().items():
-            parts = screen["tui"]["componentDefinition"]["componentsData"]
-            switch = {c["componentData"]["data"].get("handleName") for c in parts if str(c["componentData"]["data"].get("handleName", "")).startswith("Local/")}
-            conditional = {h for c in parts for h in c["bounds"].get("additionalInvalidatingHandles", [])}
-            for handle in switch:
-                count = int(handle.split("/")[1])
-                for step in range(count):
-                    self.assertIn(f"IndexedEnabling/{step}/{count}/{handle}", conditional, f"{tab}: no part for view {step} of {handle}")
-            for h in conditional:
-                if "/Local/" in h:
-                    self.assertIn(h.split("/", 3)[3], switch, f"{tab}: {h} has no switch")
+            values = {}
+            for item in screen["tui"]["componentDefinition"]["componentsData"]:
+                name, kind, data = (item["componentData"][key] for key in ("name", "type", "data"))
+                mapping = {m["key"]: m["value"] for m in item["handle remapping"]["map"]}
+                handle = mapping.get(data.get("handleName"), data.get("handleName"))
+                where = tuple(item["bounds"].get("additionalInvalidatingHandles", []))
+                if name in repeated:
+                    self.assertEqual(handle.split("/")[-1], self.host.p(repeated[name]), (tab, name))
+                    seen.setdefault(name, set()).add(tab)
+                elif not (kind.startswith("nativePanel") or data.get("type") == "Text" or "/" in handle_text(handle)):
+                    seen.setdefault((name, handle), set()).add(tab)
+                if name.endswith(" value") and not kind.startswith("rotaryDial_"):
+                    values[name[:-6], where] = handle
+                if name.endswith(" dial") and handle != selector:   # the value of the Band dial is its number
+                    self.assertEqual(values[name[:-5], where], handle, (tab, name))
+        for name in repeated:
+            self.assertGreaterEqual(len(seen[name]), 2, f"{name} is not repeated: drop it from the table")
+        owners = {}
+        for key, tabs in seen.items():
+            if isinstance(key, tuple) and key[1]:
+                owners.setdefault(key[1], {}).setdefault(key[0], set()).update(tabs)
+        # Any other parameter with controls on two tabs is named here, so that a new repetition is a decision.
+        across = {handle for handle, names in owners.items() if len(set().union(*names.values())) > 1}
+        allowed = {self.host.p(k) for k in ("selected_band", "selected_placement", "split_mode", "overlay_instance", "adv_latency_ms")}
+        allowed |= slots | {self.host.selected("filterType")}   # the band dials on EQ and STEREO, the band readout on DYNAMIC
+        allowed |= {self.host.p(f"b{n}_enabled") for n in range(1, gen.CHIP_BANDS + 1)}
+        self.assertLessEqual(across, allowed)
+
+    def views(self, tab):
+        """Every state of a tab that shows other parts: the page views, fullscreen, the analyzer modes, the filter types and the chip pages."""
+        return [{self.host.p(ident): step for ident, step in state.items()} for state in self.states(tab)]
+
+    @staticmethod
+    def states(tab):
+        types = [{"selected_filterType": i} for i in (0, 3, 9)]
+        return {"EQ": [{**a, **b, **c, **d} for a in types for b in ({}, {"view_toolbar": 1}) for c in ({}, {"view_fullscreen": 1}, {"chip_page": 1}) for d in ({}, {"view_zoom": 2})],
+                "DYNAMIC": [{}, {"view_dynamic": 1}], "STEREO": [{}, *({"view_stereo": 1, **a} for a in types)], "OUTPUT": [{}, {"view_output": 1}],
+                "ANALYZER": [{"analyzer_mode": i} for i in range(7)]}[tab]
+
+    def test_one_spacing_scale(self):
+        """Nothing touches: the page edge, the blocks and the panel edges keep EDGE, and neighbours stand 4, 8, 12 or at least 24 px apart (design.md)."""
+        left_edge, right_edge, bottom_edge = gen.EDGE, gen.RIGHT, gen.HEIGHT - gen.EDGE
+        for tab, screen in self.tabs().items():
+            region = self.pages[tab]["region"]
+            self.assertEqual((region[0], region[1] - 110, region[2]), (gen.EDGE, gen.TOP + gen.CONTROL + gen.EDGE, gen.RIGHT - gen.EDGE), tab)
+            below = gen.CHIPS_Y if tab in ("EQ", "DYNAMIC") else gen.PANEL_Y
+            self.assertEqual(region[1] - 110 + region[3] + gen.EDGE, below, tab)
+            for view in self.views(tab):
+                renderer = preview.Renderer(ROOT / "skin", MPCKIT, view)
+                panels, boxes = {}, []
+                for item in screen["tui"]["componentDefinition"]["componentsData"]:
+                    info = item["componentData"]
+                    name, kind = info["name"], info["type"]
+                    if not renderer.enabled(item["bounds"]) or name.startswith(("Analyzer marker", "Fullscreen marker", "Overlay Instance")):
+                        continue
+                    x, y, w, h = map(int, item["bounds"]["bounds"].split())
+                    if kind == "nativePanelFill":
+                        continue   # one pixel inside its keyline
+                    if kind == "nativePanelKeyline":
+                        panels[x, y, w, h] = name
+                    elif kind != "Image" and not name.endswith(" value") and "selected " not in name and " value band" not in name and "band number" not in name:
+                        boxes.append((name, x, y, x + w, y + h, kind))
+                self.assertTrue(boxes)
+                for name, x0, y0, x1, y1, _ in boxes:
+                    self.assertTrue(left_edge <= x0 and x1 <= right_edge and gen.TOP <= y0 and y1 <= bottom_edge, (tab, view, name))
+                    inside = [(px, py, px + pw, py + ph) for px, py, pw, ph in panels if px < x1 and x0 < px + pw and py < y1 and y0 < py + ph]
+                    for px0, py0, px1, py1 in inside:
+                        self.assertTrue(px0 + gen.EDGE <= x0 and x1 <= px1 - gen.EDGE and py0 + gen.EDGE <= y0 and y1 <= py1 - gen.EDGE, (tab, view, name, "touches the panel edge"))
+                for a, b in itertools.permutations(boxes, 2):
+                    if a[2] < b[4] and b[2] < a[4] and a[3] <= b[1]:   # b stands right of a
+                        gap = b[1] - a[3]
+                        joined = gap == 0 and (a[5].startswith("rotaryDial_") and b[5].startswith("rotaryDial_") or a[4] - a[2] == gen.CAPTION == b[4] - b[2]
+                                               or {a[0], b[0]} <= {"undo", "redo", "slot A", "slot B", "copy ab", "spectrum", "keyboard", "zoom in", "zoom out"})
+                        dial_captions = a[4] - a[2] == gen.CAPTION or b[4] - b[2] == gen.CAPTION or gap == 0 and "..." in a[0] + b[0] or {a[0], b[0]} & {"more bands"}
+                        self.assertTrue(joined or dial_captions or gap in (4, 8, 12) or gap >= 24, (tab, view, a[0], b[0], gap))
+                    if a[1] < b[3] and b[1] < a[3] and a[4] <= b[2]:   # b stands below a
+                        gap = b[2] - a[4]
+                        self.assertTrue(gap in (0, 8, 12) or gap >= 24, (tab, view, a[0], b[0], gap))
+                        if gap == 0:
+                            self.assertTrue(a[4] - a[2] == gen.CAPTION or a[0] == "settings state", (tab, view, a[0], b[0], "touch"))
+
+    def test_buttons_share_one_height(self):
+        for tab, screen in self.tabs().items():
+            for item in screen["tui"]["componentDefinition"]["componentsData"]:
+                name, kind = item["componentData"]["name"], item["componentData"]["type"]
+                if kind.startswith(("Button", "eqDropdown_")):
+                    height = int(item["bounds"]["bounds"].split()[3])
+                    self.assertEqual(height, gen.CHIP_HEIGHT if re.fullmatch(r"band \d+", name) else gen.CONTROL, (tab, name))
+
+    def test_stereo_per_band_view_has_the_band_dials(self):
+        """The same dials as on EQ."""
+        parts = {c["componentData"]["name"]: c for c in self.tabs()["STEREO"]["tui"]["componentDefinition"]["componentsData"]}
+        self.assertIn(self.host.index["selected_band"], handles(parts["Band dial"]))
+        for caption, key in (("Freq", "frequencyHz"), ("Gain", "gainDb"), ("Q", "q"), ("Tilt Slope", "flatTiltSlope")):
+            for part in ("dial", "value"):
+                self.assertIn(self.host.index[f"selected_{key}"], handles(parts[f"{caption} {part}"]))
+
+    def test_page_views_are_complete(self):
+        """Each view parameter has its switch on its tab only, and parts for both of its steps."""
+        for tab, ident in (("EQ", "view_toolbar"), ("DYNAMIC", "view_dynamic"), ("STEREO", "view_stereo"), ("OUTPUT", "view_output")):
+            handle = self.host.p(ident)
+            for other, screen in self.tabs().items():
+                parts = screen["tui"]["componentDefinition"]["componentsData"]
+                switch = [c for c in parts if c["componentData"]["data"].get("handleName") == handle]
+                conditional = {h for c in parts for h in c["bounds"].get("additionalInvalidatingHandles", [])}
+                self.assertEqual(bool(switch), other == tab, (other, ident))
+                for step in range(2):
+                    self.assertEqual(f"IndexedEnabling/{step}/2/{handle}" in conditional, other == tab, (other, ident, step))
+
+    def controls(self, tab, view):
+        """[(id of the parameter, stop)] of the shown stops of a tab."""
+        renderer = preview.Renderer(ROOT / "skin", MPCKIT, view)
+        shown = []
+        for item in self.raw[tab]["tui"]["componentDefinition"]["componentsData"]:
+            if item["bounds"]["acceptsHWFocus"] == "Yes" and renderer.enabled(item["bounds"]):
+                mapping = {m["key"]: m["value"] for m in item["handle remapping"]["map"]}
+                handle = mapping["Data"]
+                shown.append((self.host.names[int(handle.rpartition("Parameter ")[2])], item))
+        return shown
+
+    def test_qlinks_turn_what_stands_in_their_bank(self):
+        """In every view a knob's control is visible in the area of its bank, the knobs of a bank follow the controls from the left (a column from its top), and
+        every shown dial, list and choice has a knob."""
+        without = {"ab_slot", "view_dynamic", "view_stereo", "view_output", "match_reference_input"}   # switches of a view or a source, no settings of the sound
+        for tab in gen.TABS:
+            targets, areas = gen.qlink_targets(self.host, tab), self.raw[tab]["tui"]["qlinkBoundsData"]
+            self.assertEqual(areas, ["%d %d %d %d" % area for area in gen.QLINK_AREAS[tab]])
+            self.assertEqual(self.raw[tab]["qlinks"]["Q-Links"],
+                             {f"Q-Link {n}": self.host.index[f"q_{tab.lower()}_{n}"] if n in targets else -1 for n in range(1, 17)})
+            for state in self.states(tab):
+                view = {self.host.p(ident): step for ident, step in state.items()}
+                shown, reached, last = self.controls(tab, view), set(), {}
+                for knob, rows in targets.items():
+                    ident = next((row[0] for row in rows if row[1] is None or row[2] <= state.get(row[1], 0) <= row[3]), None)
+                    if ident is None:
+                        continue
+                    if state.get("view_fullscreen") and knob <= 12:   # the panel is hidden, its knobs go on working
+                        continue
+                    places = [item for name, item in shown if name == ident]
+                    if ident == "selected_band" and tab == "DYNAMIC" or ident == "view_pan":   # a value in the toolbar; the graph
+                        reached.add(ident)
+                        continue
+                    ax, ay, aw, ah = gen.QLINK_AREAS[tab][(knob - 1) // 4]
+                    bounds = [tuple(map(int, item["bounds"]["bounds"].split())) for item in places]
+                    inside = [(x, y) for x, y, w, h in bounds if ax <= x and x + w <= ax + aw and ay <= y and y + h <= ay + ah]
+                    self.assertEqual(len(inside), 1, (tab, state, knob, ident))
+                    self.assertGreater(inside[0], last.get((knob - 1) // 4, (-1, -1)), (tab, state, knob, ident, "out of order"))
+                    last[(knob - 1) // 4] = inside[0]
+                    reached.add(ident)
+                if state.get("view_fullscreen"):
+                    continue
+                adjustable = {name for name, item in shown if not item["componentData"]["type"].startswith("focusButton_")}
+                if state.get("view_dynamic"):   # Spectral Dynamics is not per band
+                    adjustable.discard("selected_band")
+                self.assertLessEqual(adjustable - reached, without, (tab, state))
+
+    def test_bank_areas_are_clear(self):
+        """The host's frame and its Q mark cover no control, and the frame stays off the overlay page with its markers."""
+        font = preview.Renderer(ROOT / "skin", MPCKIT).font
+        covered = []
+        for tab in gen.TABS:
+            region = self.pages[tab]["region"]
+            for i, (x, y, w, h) in enumerate(gen.QLINK_AREAS[tab]):
+                self.assertTrue(0 <= x and x + w <= gen.WIDTH and 0 <= y and y + h <= gen.HEIGHT, (tab, i))
+                self.assertTrue(y >= region[1] - 110 + region[3] or y + h <= region[1] - 110, (tab, i, "crosses the overlay"))
+                for ox, oy, ow, oh in gen.QLINK_AREAS[tab][:i]:
+                    self.assertTrue(x >= ox + ow or ox >= x + w or y >= oy + oh or oy >= y + h, (tab, i, "areas overlap"))
+                for item in self.tabs()[tab]["tui"]["componentDefinition"]["componentsData"]:
+                    kind, (ix, iy, iw, ih) = item["componentData"]["type"], map(int, item["bounds"]["bounds"].split())
+                    if kind.startswith(("nativePanel", "Image")):
+                        continue
+                    style = item["componentData"]["data"].get("textStyle", {})
+                    if kind == "Label" and item["componentData"]["data"].get("text"):   # what counts is the text, not its box
+                        length, height = font(style["font"]["height"]).getlength(item["componentData"]["data"]["text"]), float(style["font"]["height"]) / 1.51
+                        ix += round((iw - length) / 2) if "horizontallyCentred" in style["justification"] else 5   # the host's label has a border of 5 px
+                        iw, iy, ih = round(length), round(iy + (ih - height) / 2), round(height)
+                    elif kind.startswith("rotaryDial_") or kind.endswith(gen.CAPTIONED):   # the caption is a label of its own
+                        iy, ih = iy + gen.CAPTION, ih - gen.CAPTION
+                    wide, high = min(x + gen.Q_MARK, ix + iw) - max(x, ix), min(y + gen.Q_MARK, iy + ih) - max(y, iy)
+                    if min(wide, high) > 0:
+                        covered.append(f"{tab} bank {i + 1}: {item['componentData']['name']} {wide} x {high} px")
+        self.assertFalse(covered, "\n".join(["", *covered]))
+
+    def test_cursor_starts_at_the_top_left(self):
+        """The host walks the stops row by row. The first one is the plug-in's power button, and no two tops are so near that the row is in doubt."""
+        for tab in gen.TABS:
+            for view in self.views(tab):
+                stops = [(*map(int, item["bounds"]["bounds"].split()[:2]), item["componentData"]["name"]) for _, item in self.controls(tab, view)]
+                self.assertEqual(min(stops, key=lambda s: (s[1], s[0])), (gen.EDGE, gen.TOP, "power"), (tab, view))
+                tops = sorted({y for _, y, _ in stops})
+                for upper, lower in itertools.pairwise(tops) if hasattr(itertools, "pairwise") else zip(tops, tops[1:]):
+                    self.assertTrue(lower - upper <= 4 or lower - upper >= 48, (tab, view, upper, lower))
+                for row in preview.cursor_rows(stops):
+                    self.assertEqual(len({x for x, _, _ in row}), len(row), (tab, view, row))
+
+    def test_frame_is_off_over_fullscreen(self):
+        for tab, screen in self.raw.items():
+            gates = [item["bounds"]["additionalInvalidatingHandles"] for item in screen["tui"]["componentDefinition"]["componentsData"] if item["componentData"]["type"] == "qLinkFrameOff"]
+            self.assertEqual(gates, [[f"IndexedEnabling/1/2/{self.host.p('view_fullscreen')}"]] if tab == "EQ" else [], tab)
+        self.assertEqual((self.definitions["qLinkFrameOff"]["version"], self.definitions["qLinkFrameOff"]["hideQLinkBounds"]), (4, True))
+        x, y, w, h = self.pages["EQ FULL"]["region"]   # the host may keep a frame until the focus moves: the graph covers it
+        for bx, by, bw, bh in gen.QLINK_AREAS["EQ"][:3]:
+            self.assertTrue(x <= bx and bx + bw <= x + w and y <= by + 110 and by + 110 + bh <= y + h, (bx, by, bw, bh))
 
     def test_overlay_instance_handle(self):
         for tab, screen in self.tabs().items():
@@ -277,7 +577,7 @@ class GeneratedSkin(unittest.TestCase):
             self.assertEqual(strip["handleName"], f"Parameter {self.host.index['overlay_instance']}", tab)
             self.assertEqual((strip["numFrames"], strip["imageType"]), (33, "FilmStrip"))
 
-    def test_band_bars_and_qlinks(self):
+    def test_band_bars(self):
         eq = self.tabs()["EQ"]["tui"]["componentDefinition"]["componentsData"]
         bars = [c["componentData"]["data"]["handleName"] for c in eq if c["componentData"]["name"].endswith(" enabled")]
         wanted = [f"Parameter {self.host.index[f'b{i}_enabled']}" for i in range(1, 25)]
@@ -292,13 +592,6 @@ class GeneratedSkin(unittest.TestCase):
                     gates = shared[0]["bounds"].get("additionalInvalidatingHandles", [])
                     expected = [f"IndexedEnabling/0/2/{self.host.p('view_fullscreen')}"] if tab == "EQ" else []
                     self.assertEqual(gates, expected)
-        links = self.tabs()["EQ"]["qlinks"]["Q-Links"]
-        for field in self.host.bands:
-            if field["qlink"]:
-                self.assertEqual(links[f"Q-Link {field['qlink']}"], self.host.index[f"selected_{field['key']}"])
-        dynamic = self.tabs()["DYNAMIC"]["qlinks"]["Q-Links"]
-        self.assertEqual(dynamic["Q-Link 1"], self.host.index["selected_dynamic_thresholdDb"])
-        self.assertEqual(self.tabs()["OUTPUT"]["qlinks"]["Q-Links"]["Q-Link 1"], self.host.index["OUTPUT_inputGainDb"])
 
     def test_markers_and_instance_unchanged(self):
         from PIL import Image
@@ -331,13 +624,13 @@ class GeneratedSkin(unittest.TestCase):
             cells = []
             for item in screen["tui"]["componentDefinition"]["componentsData"]:
                 info = item["componentData"]
-                # Artwork, panel backgrounds and modal drawers layer intentionally.
-                if info["type"].startswith(("eq list panel ", "nativePanel")) or info["type"] == "Image":
+                # Artwork and panel backgrounds layer intentionally.
+                if info["type"].startswith("nativePanel") or info["type"] == "Image":
                     continue
                 x, y, w, h = map(int, item["bounds"]["bounds"].split())
                 cells.append((info["name"], visibility(item), x, y, x+w, y+h))
             for a, b in itertools.combinations(cells, 2):
-                if a[4] <= b[2] or b[4] <= a[2] or a[5] <= b[3] or b[5] <= a[3]:
+                if a[4] <= b[2] or b[4] <= a[2] or a[5] <= b[3] or b[5] <= a[3] or dial_text((a[0], a[2:]), (b[0], b[2:])):
                     continue
                 self.assertTrue(any(a[1][k].isdisjoint(b[1][k]) for k in a[1].keys() & b[1].keys()),
                                 (tab, a, b))
@@ -364,15 +657,14 @@ class GeneratedSkin(unittest.TestCase):
     def test_shared_controls(self):
         def parts(tab):
             return self.tabs()[tab]["tui"]["componentDefinition"]["componentsData"]
-        # Output already displays the full Phase Quality text on both MPCs.
-        eq_taps = next(i for i in parts("EQ") if i["componentData"]["name"] == "phase taps")
-        output_quality = next(i for i in parts("OUTPUT") if i["componentData"]["name"] == "phase quality")
-        self.assertEqual(eq_taps["bounds"]["bounds"].split()[2:], output_quality["bounds"]["bounds"].split()[2:])
+        for name in ("phase mode", "phase quality", "PHASE", "LINEAR QUALITY"):   # the same captioned lists on both tabs
+            on_eq, on_output = (next(i for i in parts(tab) if i["componentData"]["name"] == name) for tab in ("EQ", "OUTPUT"))
+            self.assertEqual(on_eq["bounds"]["bounds"].split()[1:], on_output["bounds"]["bounds"].split()[1:])
         more = [i["componentData"]["data"] for i in parts("EQ")
-                if i["componentData"]["data"].get("handleName") == "Local/2/toolbarMore"]
+                if i["componentData"]["data"].get("handleName") == self.host.p("view_toolbar")]
         self.assertEqual([d["numButtonsInGroup"] for d in more], [1])
         self.assertEqual(sum(self.host.index["selected_dynamic_enabled"] in handles(i)
-                             for i in parts("DYNAMIC")), 2)  # Bypass and On
+                             for i in parts("DYNAMIC")), 1)  # one power button
         names = [i["componentData"]["name"] for i in parts("ANALYZER")]
         for name, count in (("fft size", 2), ("window", 2), ("Range dial", 2),
                             ("Smoothing dial", 2), ("Speed dial", 1)):
@@ -404,108 +696,72 @@ class GeneratedSkin(unittest.TestCase):
                     continue
                 x, y, w, h = map(int, bounds["bounds"].split())
                 if gates:  # Hidden mode captions and dials must not overlap any visible controls.
-                    for left, top, right, bottom in rects:
-                        self.assertTrue(x >= right or y >= bottom or x+w <= left or y+h <= top, (name, info["name"]))
-                    rects.append((x, y, x+w, y+h))
+                    here = (info["name"], (x, y, x+w, y+h))
+                    for other in rects:
+                        left, top, right, bottom = other[1]
+                        self.assertTrue(x >= right or y >= bottom or x+w <= left or y+h <= top or dial_text(here, other), (name, info["name"]))
+                    rects.append(here)
                 if info["type"] == "Label":
                     continue
                 data = info["data"].get("handleName")
                 mapping = {m["key"]: m["value"] for m in item["handle remapping"]["map"]}
-                target = mapping.get(data, data)
+                target = mapping.get("Text", mapping.get(data, data))
                 if target in names and target != mode_handle:
-                    self.assertEqual(info["type"].startswith("eqDropdown_"), target in choices, names[target])
+                    self.assertEqual(info["type"].startswith("eqDropdown_"), target in choices and names[target] not in self.host.flags, names[target])
                     shown.append(names[target])
             self.assertCountEqual(shown, ["analyzer_" + suffix for suffix in expected[name].split()], name)
 
-    def test_in_page_lists(self):
-        """Each dropdown opens exactly its panel, with one zero-based radio step per choice (SDK 6.4)."""
-        flag = self.host.p("view_list")
+    def test_lists_open_in_the_popup_of_the_host(self):
+        """Every list field opens the MenuOverlay of its own list: bound to the gate (three steps), ten rows a page, one row key and one tick per choice."""
         data = self.files["tui-common.json"]["pageData"]
-        definitions = {d["key"]: d["value"] for d in data["componentDefinitions"]["localComponentDefinitions"]}
         choices = {r["key"]: r["value"] for r in data["replacementStrings"]}
-        self.assertNotIn(flag, choices)
-        header = self.files["@header"]
-        targets = re.search(r"choiceListTargets\[\]=\{([0-9,]+)\}", header).group(1).split(",")
-        owners = re.search(r"choiceListTabs\[\]=\{([0-9,]+)\}", header).group(1).split(",")
-        self.assertEqual(len(owners), len(targets))
+        header, view = self.files["@header"], (gen.ADAPTER / "include/SDKAdapter/HostView.h").read_text()
+        targets, counts = (list(map(int, re.search(rf"choiceList{name}\[\]=\{{([0-9,]+)\}}", header)[1].split(","))) for name in ("Targets", "Counts"))
         self.assertIn(f"choiceListCount={len(targets)};", header)
-        view = (gen.ADAPTER / "include/SDKAdapter/HostView.h").read_text()
-        self.assertRegex(view, rf"choiceListSteps\s*=\s*{gen.LIST_STEPS};")
-        seen = set()
+        self.assertIn(f"listSlots={gen.LIST_SLOTS},listRows={gen.LIST_ROWS},listPages={gen.LIST_PAGES};", view)
+        self.assertEqual(len(set(targets)), len(targets))
+        opened, page = set(), self.host.p("view_list_page")
         for tab, screen in self.tabs().items():
-            parts = screen["tui"]["componentDefinition"]["componentsData"]
-            opened, panels = set(), set()
-            for item in parts:
+            for item in screen["tui"]["componentDefinition"]["componentsData"]:
                 kind = item["componentData"]["type"]
-                mapping = {m["key"]: m["value"] for m in item["handle remapping"]["map"]}
-                if kind.startswith("eqDropdown_"):
-                    definition = definitions[kind]
-                    self.assertFalse(definition["actions"])
-                    focus, opener = definition["componentsData"][-2:]
-                    self.assertEqual(focus["componentData"]["type"], "Focus")
-                    self.assertEqual(focus["bounds"]["whenVisible"], "WhenFocussed")
-                    self.assertEqual(focus["bounds"]["acceptsHWFocus"], "No")
-                    self.assertEqual(focus["bounds"]["bounds"], opener["bounds"]["bounds"])
-                    self.assertEqual(item["bounds"]["acceptsHWFocus"], "Yes")
-                    self.assertEqual(opener["bounds"]["acceptsHWFocus"], "No")
-                    button = opener["componentData"]
-                    self.assertEqual(button["type"], "Button")
-                    action = button["data"]
-                    k = action["buttonId"]
-                    self.assertTrue(0 < k < gen.LIST_STEPS)
-                    self.assertEqual((mapping[action["handleName"]], action["numButtonsInGroup"]), (flag, gen.LIST_STEPS))
-                    target = "Parameter " + targets[k - 1]
-                    if "_filter_" in kind:
-                        self.assertEqual(target, self.host.selected("filterType"))
-                        [slot] = visibility(item)[self.host.selected("band")]
-                        self.assertEqual(mapping["Data"], self.host.p(f"b{slot + 1}_filterType"))
-                    else:
-                        self.assertEqual(mapping["Data"], target)
-                    opened.add(k)
-                if not kind.startswith("eq list panel "):
-                    self.assertFalse(panels, f"{tab}: panels must be drawn last")
+                if not kind.startswith("eqDropdown_"):
                     continue
-                k = int(kind.split()[-1])
-                self.assertNotIn(k, seen, f"list {k} would cover another tab's markers")
-                self.assertEqual(int(owners[k - 1]), gen.TABS.index(tab))
-                self.assertNotIn(k, panels)
-                panels.add(k)
-                self.assertEqual(item["bounds"]["showWhenDataModelInvalid"], "Hide")
-                self.assertEqual(item["bounds"]["bounds"], "0 -110 1280 800")
-                self.assertEqual(item["bounds"]["additionalInvalidatingHandles"], [f"IndexedEnabling/{k}/{gen.LIST_STEPS}/{flag}"])
-                self.assertEqual(mapping, {"Data": "Parameter " + targets[k - 1], "Flag": flag})
-                close, drawer, *rows = definitions[kind]["componentsData"]
-                dismiss = close["componentData"]["data"]
-                self.assertEqual((dismiss["handleName"], dismiss["buttonId"], dismiss["numButtonsInGroup"]), ("Flag", 0, gen.LIST_STEPS))
-                self.assertEqual(close["bounds"]["bounds"], "0 0 1280 800")
-                self.assertEqual(close["bounds"]["acceptsHWFocus"], "No")
-                # The opaque drawer occludes the GPU detector's left marker and instance on this tab only.
-                self.assertTrue(drawer["componentData"]["data"]["colour"].startswith("ff"))
-                x, y, w, h = map(int, drawer["bounds"]["bounds"].split())
-                for page in [self.pages[tab]] + ([self.pages["EQ FULL"]] if tab == "EQ" else []):
-                    for mx, my, mw, mh in (page["left"][0], page["instance"]):
-                        self.assertTrue(x <= mx and mx + mw <= x + w and y <= my and my + mh <= y + h)
-                    self.assertLessEqual(x + w, page["right"][0][0])
-                texts = choices[mapping["Data"]]
-                self.assertEqual(len(rows), len(texts) * 3)
-                for i, text in enumerate(texts):
-                    label, tap, dismiss_current = rows[3*i:3*i+3]
-                    self.assertEqual(label["componentData"]["data"]["text"], text)
-                    self.assertEqual(label["componentData"]["data"]["handleName"], "Data")
-                    self.assertEqual(label["bounds"]["acceptsHWFocus"], "No")
-                    self.assertEqual(tap["componentData"]["type"], "Button")
-                    action = tap["componentData"]["data"]
-                    self.assertEqual((action["handleName"], action["buttonId"], action["numButtonsInGroup"]), ("Data", i, len(texts)))
-                    self.assertEqual(dismiss_current["componentData"]["type"], "Button")
-                    self.assertEqual(dismiss_current["componentData"]["data"], dismiss)
-                    self.assertEqual(dismiss_current["bounds"]["bounds"], tap["bounds"]["bounds"])
-                    self.assertEqual(dismiss_current["bounds"]["acceptsHWFocus"], "No")
-                    self.assertEqual(visibility(dismiss_current), {mapping["Data"]: {i}})
-                    tx, ty, tw, th = map(int, tap["bounds"]["bounds"].split())
-                    self.assertTrue(x <= tx and tx + tw <= x + w and 110 <= ty and ty + th <= 738)
-            self.assertEqual(opened, panels, tab)
-            seen.update(opened)
-        self.assertEqual(seen, set(range(1, len(targets) + 1)))
+                mapping = {m["key"]: m["value"] for m in item["handle remapping"]["map"]}
+                definition = self.definitions[kind]
+                enter, *shows, bank = definition["actions"]
+                self.assertEqual((enter["onAction"], enter["handler"], enter["handleName"]), ("Enter Pressed", "Toggle Switch", "Open"))
+                self.assertEqual([(a["onAction"], a["handler"], a["handleName"]) for a in shows], [(t, "Show Overlay", "Data") for t in ("Mouse Down", "Enter Pressed")])
+                self.assertEqual(bank["handler"], "Q-Link")
+                [name] = {a["additionalData"] for a in shows}
+                k = int(name.split()[-1])
+                focus, button = definition["componentsData"][-2:]
+                self.assertEqual((focus["componentData"]["type"], focus["bounds"]["whenVisible"]), ("Focus", "WhenFocussed"))
+                tap = button["componentData"]["data"]
+                self.assertEqual((tap["handleName"], tap["buttonId"], tap["numButtonsInGroup"], button["bounds"]["bounds"]), ("Open", 2, 3, focus["bounds"]["bounds"]))
+                mapping.pop("QBank")
+                self.assertEqual(mapping, {"Data": f"Parameter {targets[k - 1]}", "Open": self.host.p(f"view_list_{k}")}, (tab, kind))
+                opened.add(k)
+        self.assertEqual(opened, set(range(1, len(targets) + 1)))
+        for k, (target, count) in enumerate(zip(targets, counts), 1):
+            texts, gate = choices[f"Parameter {target}"], self.host.p(f"view_list_{k}")
+            self.assertEqual((len(texts), choices[gate]), (count, ["-", "List", "-"]))
+            overlay, panel, *parts = self.definitions[f"eq list {k}"]["componentsData"]
+            self.assertEqual((overlay["componentData"]["type"], overlay["bounds"]["bounds"], overlay["handle remapping"]["map"]),
+                             ("MenuOverlay", "0 0 1280 800", [{"key": "Data", "value": gate}]))
+            self.assertEqual([(a["onAction"], a["handler"]) for a in overlay["componentData"]["data"]["actions"]], [("Focus Lost", "Focus Lost")])
+            x, y, w, h = map(int, panel["bounds"]["bounds"].split())
+            self.assertEqual((x, w), (0, 426))   # the closing tap lands right of it (MpcKit host_popup_close.h)
+            pages = -(-count // gen.LIST_ROWS)
+            for i, text in enumerate(texts):
+                label, tick, row = parts[3 * i:3 * i + 3]
+                own = {} if pages == 1 else {page: {i // gen.LIST_ROWS}}
+                self.assertEqual((label["componentData"]["data"]["text"], visibility(label), visibility(row)), (text, own, own))
+                self.assertEqual(visibility(tick), {f"Parameter {target}": {i}, **own})
+                self.assertEqual(row["handle remapping"]["map"], [{"key": "Data", "value": "FromGesture/" + self.host.p(f"view_list_row_{i % gen.LIST_ROWS + 1}")}])
+                rx, ry, rw, rh = map(int, row["bounds"]["bounds"].split())
+                self.assertTrue(x <= rx and rx + rw <= x + w and y <= ry and ry + rh <= y + h and ry == 112 + 62 * (i % gen.LIST_ROWS), (k, i))
+            turns = {c["componentData"]["name"]: visibility(c)[page] for c in parts[3 * count:]}
+            self.assertEqual(turns, {} if pages == 1 else {"prev": set(range(1, pages)), "next": set(range(pages - 1))})
 
     def test_native_widgets_stay_out_of_the_overlay(self):
         hidden = f"IndexedEnabling/0/2/Parameter {self.host.index['view_fullscreen']}"
@@ -516,8 +772,6 @@ class GeneratedSkin(unittest.TestCase):
               ox0, oy0, ox1, oy1 = region[0], region[1] - 110, region[0] + region[2], region[1] - 110 + region[3]
               for c in screen["tui"]["componentDefinition"]["componentsData"]:
                 name = c["componentData"]["name"]
-                if c["componentData"]["type"].startswith("eq list panel "):  # modal geometry checked by test_in_page_lists
-                    continue
                 if name.startswith(("Analyzer marker", "Overlay Instance", "Fullscreen marker")):
                     continue
                 if fullscreen and hidden in c["bounds"].get("additionalInvalidatingHandles", []):
@@ -543,14 +797,6 @@ class Palette(unittest.TestCase):
             stage = Path(tmp)
             files = gen.build(MPCKIT, stage)
             bars = {p.name: Image.open(p).convert("RGB").getpixel((20, 14)) for p in stage.glob("eq_band_bar_*.png")}
-            pills = Image.open(stage / "eq_band_pills.png").convert("RGB")
-            pill_h = pills.height // 24
-            self.assertEqual(pills.height, pill_h * 24)
-            # the BAND pill: frame i carries the colour of slot i on its outline (left end, mid height) and is bound to selected_band
-            for i in range(24):
-                rgb = gen.band_colour(i)[1]
-                got = pills.getpixel((1, i * pill_h + pill_h // 2))
-                self.assertTrue(all(abs(a - b) <= 40 for a, b in zip(got, (rgb >> 16, rgb >> 8 & 255, rgb & 255))), f"pill frame {i + 1}: {got}")
         eq =files["tab01/screen01.json"]["tui"]["componentDefinition"]["componentsData"]
         for i in range(24):
             _, rgb, name = gen.band_colour(i)
@@ -558,9 +804,7 @@ class Palette(unittest.TestCase):
             self.assertEqual(bar["componentData"]["data"]["image"], f"eq_band_bar_{name}.png")
             pixel = bars[f"eq_band_bar_{name}.png"]
             self.assertEqual(pixel, (rgb >> 16, rgb >> 8 & 255, rgb & 255), f"slot {i + 1}")
-        pill = next(c for c in eq if c["componentData"]["name"] == "band pill")
-        self.assertEqual((pill["componentData"]["data"]["imageType"], pill["componentData"]["data"]["numFrames"]), ("FilmStrip", 24))
-        self.assertEqual(pill["componentData"]["data"]["handleName"], gen.Host().selected("band"))
+
         # the design colours: band 1 purple, 4 yellow, 8 teal, 12 blue, 18 pink (platform/MPC/UI/Screens/EQPage/references/revised.png)
         self.assertEqual([gen.band_colour(s)[2] for s in (0, 3, 7, 11, 17)], ["purple", "yellow", "teal", "blue", "pink"])
 
@@ -572,7 +816,7 @@ class CommittedSkin(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "preview"
             args = ["generate-eq-skin.py", "--mpckit", str(MPCKIT), "--out", str(out)]
-            with patch.object(gen, "build", side_effect=lambda *_: {**screens, "@header": "preview"}), patch("builtins.print"):
+            with patch.object(gen, "build", side_effect=lambda *_: {**screens, "@header": "preview", "@qlinks": "preview"}), patch("builtins.print"):
                 with patch.object(sys, "argv", args):
                     self.assertEqual(gen.main(), 0)
                 for source in (ROOT / "skin/resources").iterdir():
@@ -589,7 +833,7 @@ class CommittedSkin(unittest.TestCase):
             source = Path(tmp) / gen.TARGETS_H.name
             source.write_text("original")
             args = ["generate-eq-skin.py", "--mpckit", str(MPCKIT), "--out", str(out)]
-            with patch.object(gen, "TARGETS_H", source), patch.object(gen, "build", side_effect=lambda *_: {"@header": "preview"}), patch("builtins.print"):
+            with patch.object(gen, "TARGETS_H", source), patch.object(gen, "build", side_effect=lambda *_: {"@header": "preview", "@qlinks": "preview"}), patch("builtins.print"):
                 with patch.object(sys, "argv", args):
                     self.assertEqual(gen.main(), 0)
                 self.assertEqual(source.read_text(), "original")
@@ -605,6 +849,7 @@ class CommittedSkin(unittest.TestCase):
     def test_skin_directory_is_current(self):
         files = generated()
         self.assertEqual(gen.TARGETS_H.read_text(), files.pop("@header"))
+        self.assertEqual(gen.QLINK_TARGETS_H.read_text(), files.pop("@qlinks"))
         for name, value in files.items():
             self.assertEqual((ROOT / "skin" / name).read_text(), gen.dump(value), f"skin/{name} is stale: run tools/generate-eq-skin.py")
 

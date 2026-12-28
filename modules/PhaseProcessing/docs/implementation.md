@@ -1,19 +1,27 @@
 # PhaseProcessing — baseline implementation
 
-LinearPhaseFIR builds a causal odd symmetric FIR from one-sided linear magnitudes including DC and Nyquist, using the existing [FFT](../../FFT/README.md). Stopped-only design; direct convolution has no processing allocation. The existing static IIR engine is the zero-latency path.
+Two headers: [PhaseProcessing](../include/PhaseProcessing/PhaseProcessing.h) designs FIR filters on the control thread, [Convolution](../include/PhaseProcessing/Convolution.h) runs them. [Targeted test](../tests/test.cpp) · [Mathematics](mathematics.md) · [Research](research.md). The existing static IIR engine is the zero-latency path.
 
-[Public API](../include/PhaseProcessing/PhaseProcessing.h) · [Targeted test](../tests/test.cpp) · [Mathematics](mathematics.md) · [Research](research.md)
+## Design
 
-The mirror exposes the history as a contiguous span in tap order. With fewer than 511 taps, linear phase folds symmetric tap pairs and keeps the original center tap. The causal path evaluates each tap in order.
+`windowedImpulse` turns a one-sided spectrum on a uniform grid into a FIR: inverse transform (the existing [FFT](../../FFT/README.md)), a delay, a Hann window that rises to 1 at the delay and falls to the last tap. `LinearPhaseFIR` is the mono filter on top of it, with an odd length up to 16383 taps: `configure` takes a magnitude, `configureAmplitude` a signed zero-phase amplitude (the cross paths of a stereo matrix need the sign), `configureSpectrum` a complex spectrum that is centred on taps/2. Every bin may reach 1e37, which keeps the float32 coefficients finite: a full bank of 30 dB bells reaches 1e36. [SignalChain](../../../plugin/SignalChain/README.md) designs both phase modes with the same function and owns the targets, the grids and the routing.
 
-At 511 taps and above the first 64 taps run directly. Later groups of 64 taps use 128-point real FFTs and overlap-add. At the end of input block `b`, tail group `k` multiplies the spectrum of input block `b-k`. Its first half is consumed in output block `b+1` and its second half is carried into block `b+2`. This follows from the first tail tap's index of 64 and preserves the original coefficient response and sample delay. The FFT plan, stream spectra and buffers are allocated during configuration. Reset clears spectral history, overlap, time history and both ring positions. The full mirrored time history also lets very large finite API inputs use direct convolution without overflowing the spectrum.
+## Convolution
 
-## Remaining limitations
+`FIRKernel` is one prepared filter: its coefficients, the 64 direct taps and the spectra of its partitions. It is immutable while a convolver reads it. `PartitionedConvolver` owns everything that depends on the signal: the input history, the input spectra and the output buffers, for up to two channels. A `FIRFilter` names the kernels and the basis: Left/Right, Mid/Side or the 2x2 matrix.
 
-Natural Phase has a causal FIR candidate. The stopped common-stereo FIR path is composed by [SignalChain](../../../plugin/SignalChain/README.md). See its routing and latency restrictions for per-channel design and use on the host. Tap count is a developer API.
+| Taps | Method | Block | Work |
+|---|---|---:|---|
+| 0 to 63 | direct | 1 | every sample |
+| 64 to 1023 | overlap-save | 64 | at each 64-sample boundary |
+| from 1024 | overlap-save | 512 | spread over the eight 64-sample boundaries of the next block |
 
-No optimality or hardware claim.
+An input block of 512 samples that ends at time t is transformed, multiplied and transformed back between t and t+448, and its output plays from t+512. That is why the large blocks start at tap 1024. The units of the job are the forward transforms, one multiplication per partition and output, and the inverse transforms; fixed weights distribute them over the slices. No thread, no allocation and no dependence on the size of the host block.
 
-## 0.1.6 Natural Phase candidate
+`exchange` replaces the filter while playing. Both filters read the one input history, and overlap-save keeps no output state, so the new one is valid without a refill. With a tail, the exchange starts at the next 512-sample boundary and computes the new tail during one block; without one it starts at the next 64-sample boundary. Then the outputs ramp linearly. While two filters run, multiplications and inverse transforms double and the forward transforms do not. `reset` completes a running exchange and clears the history.
 
-`MinimumPhaseFIR` designs a causal impulse from a one-sided magnitude target using real-cepstral folding, the existing FFT and a positive magnitude floor (see [mathematics](mathematics.md)). It truncates the causal tail to the requested developer tap count, so exact minimum-phase zeros and exact target magnitude are not guaranteed. Both FIR designers use a shared fixed-history direct convolver, avoiding a duplicate processing implementation. `latency()` for the causal candidate reports no fixed centered-impulse or lookahead delay; this is distinct from frequency-dependent group delay and phase distortion. The analog-frequency target is owned by [ParametricEQ](../../ParametricEQ/README.md). Phase selection, mutually exclusive modes and common-stereo limitations belong to [SignalChain](../../../plugin/SignalChain/README.md). Design and allocation are stopped-only. No target timing or maximum error over all filters has been established.
+Non-finite input and input above 1e15 count as silence. A non-finite output sample is replaced by zero.
+
+## Limitations
+
+Arithmetic is float32. The cost on the MPCs is not measured. No optimality or hardware claim.
