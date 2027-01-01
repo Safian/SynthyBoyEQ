@@ -282,10 +282,10 @@ def modules():
 # structure: (header, members that are left out on purpose)
 STATE = {
     "LimiterConfig": ("modules/Limiter/include/Limiter/Limiter.h", ()),
-    "OutputConfig": ("modules/OutputProcessing/include/OutputProcessing/OutputProcessing.h", ("monitor",)),
+    "OutputConfig": ("modules/OutputProcessing/include/OutputProcessing/OutputProcessing.h", ("monitor", "delta")),
     "AdvancedConfig": ("plugin/SignalChain/include/SignalChain/SignalChain.h", ()),
     "SpectralConfig": ("modules/SpectralDynamics/include/SpectralDynamics/SpectralDynamics.h", ("delta",)),   # a way to listen
-    "DynamicConfig": ("modules/DynamicEQ/include/DynamicEQ/DynamicEQ.h", ("staticGainDb",)),   # derived from the band (behindBand)
+    "DynamicConfig": ("modules/DynamicEQ/include/DynamicEQ/DynamicEQ.h", ("staticGainDb","slope")),   # derived from the band (behindBand)
     "BandConfig": ("modules/ParametricEQ/include/ParametricEQ/ParametricEQ.h", ()),
 }
 

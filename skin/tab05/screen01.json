@@ -208,6 +208,39 @@
           "version": 2,
           "componentData": {
             "version": 1,
+            "name": "eq delta",
+            "type": "focusButton_btn_drawn_listen_delta_96x40_on_toggle",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 803"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 799"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 1,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "336 12 96 40"
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
             "name": "panel border",
             "type": "nativePanelKeyline",
             "data": {
@@ -2815,7 +2848,8 @@
     "qlinkBoundsData": [
       "0 448 610 168",
       "870 448 392 168",
-      "610 448 260 168"
+      "610 448 260 168",
+      "298 8 142 48"
     ]
   },
   "qlinks": {
@@ -2833,7 +2867,7 @@
       "Q-Link 10": 796,
       "Q-Link 11": -1,
       "Q-Link 12": -1,
-      "Q-Link 13": -1,
+      "Q-Link 13": 799,
       "Q-Link 14": -1,
       "Q-Link 15": -1,
       "Q-Link 16": -1

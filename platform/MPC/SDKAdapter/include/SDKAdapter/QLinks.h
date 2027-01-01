@@ -10,6 +10,7 @@
 #include <cmath>
 #include <iterator>
 #include <optional>
+#include <string_view>
 namespace synthyboy::mpc {
 // One possible target of a knob. The first row of a knob whose gate stands within first..last (of `count` steps) counts; gate -1 = always.
 // target -1 = nothing to turn. steps = values of a stepped target, 0 = continuous.
@@ -17,6 +18,13 @@ struct QLinkRow {int knob,target,gate,first,last,count,steps;};
 }
 #include <SDKAdapter/QLinkTargets.h>
 namespace synthyboy::mpc {
+// The title of a knob: the name of its parameter without the section that the page shows anyway ("Dynamic Threshold" -> "Threshold"), as on the
+// Q-Links of SynthyBoy. "Match" stays, its Smoothing stands beside that of the analyzer. The result is the end of `name`, so it is terminated too.
+inline constexpr std::string_view qLinkTitle(std::string_view name)noexcept{
+ for(const std::string_view section:{"Selected ","Band ","Dynamic ","Spectral ","Analyzer ","Spectrogram ","Waterfall ","RTA ","Graph ","Note ","Limiter ","Stereo "})
+  if(name.size()>section.size()&&name.substr(0,section.size())==section)return name.substr(section.size());
+ return name;
+}
 class QLinks {
  // A stepped target takes one step per this much travel: the knob writes an absolute 0..1 in increments of 1/128, which is far too slow for a switch
  // and too fast for 24 bands. Both numbers are measured (SynthyBoy, Key 61 and XL).

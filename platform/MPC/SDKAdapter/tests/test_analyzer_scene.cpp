@@ -127,15 +127,16 @@ int main(){
  if(!analyzer.settings(cfg)||!analyzer.ready())return 20;
  analyzer.snapshotInto(*frame);
  if(frame->historyCount)return 21;
- // At quarter speed each row covers four 512-sample hops. Nine rows draw ages eight and zero, from back to front, and the
+ // At quarter speed each row covers four hops (1024 samples at 8192-pt FFT). Nine rows draw ages eight and zero, from back to front, and the
  // older one has decayed for eight rows.
  {
-  Source tone;tone.limit=8192/128+9*16;cfg.decay=60;cfg.angle=.4;cfg.fftSize=8192;
+  Source tone;cfg.decay=60;cfg.angle=.4;cfg.fftSize=8192;
+  tone.limit=8192/128+9*(4*cfg.hop()/128);
   AnalyzerScene slow;if(!slow.configure(48000)||!slow.settings(cfg))return 21;
   slow.drain(tone,tone.limit);slow.snapshotInto(*frame);
   if(frame->historyCount!=9||frame->waterfallCount()!=2)return 21;
   const auto peak=[](const auto& row){return *std::max_element(row.begin(),row.end());};
-  if(std::abs(peak(frame->waterfall[0])-peak(frame->history[0]))>1e-4||std::abs(peak(frame->history[8])-peak(frame->waterfall[1])-60*8*4*512/48000.)>.001)return 22;
+  if(std::abs(peak(frame->waterfall[0])-peak(frame->history[0]))>1e-4||std::abs(peak(frame->history[8])-peak(frame->waterfall[1])-60*8*4*cfg.hop()/48000.)>.001)return 22;
  }
  frame->mode=AnalyzerMode::Waterfall;
  frame->settings.range=60;frame->settings.angle=.4;
@@ -228,5 +229,13 @@ int main(){
   if(!onMeters(LivePage::EQ,1256,1200)||onMeters(LivePage::EQ,1256,1100)||!onMeters(LivePage::Output,1256,100)||onMeters(LivePage::Output,1256,600)||onMeters(LivePage::Stereo,1256,1200))return 99;
  }
  if(std::signbit(shownDb(-.04))||shownDb(-.04)!=0||shownDb(-.06)!=-.06)return 91;   // no "-0.0 dB"
+ {
+  synthyboy::mpc::AnalyzerScene scenePeak;
+  if(!scenePeak.configure(48000))return 100;
+  Source tone;tone.limit=32;
+  scenePeak.drain(tone,32);
+  const auto peak=scenePeak.findPeakNear(980.,0.35,-80.);
+  if(!peak||std::abs(peak->frequencyHz-1000.)>30.)return 101;
+ }
  return EXIT_SUCCESS;
 }

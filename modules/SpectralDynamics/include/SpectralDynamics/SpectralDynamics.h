@@ -25,7 +25,10 @@ public:
  class PreparedConfig {friend class SpectralDynamics;SpectralConfig config_{};EnvelopeFollower envelope_{};double fs_=0,lowOct_=0,highOct_=0,spreadRate_=0;std::size_t size_=0,overlap_=0;};
 private:
  std::uint64_t completedFrames_=0;
- RealFFT32 fft_;std::size_t n_,overlap_,hop_,pos_=0;double fs_,lowOct_=0,highOct_=0,spreadRate_=0;SpectralConfig c_{};
+ RealFFT32 fft_;std::size_t n_,overlap_,hop_,pos_=0;
+ // The first and the last `slack_` samples of a frame have no weight. So a frame can be analysed from `slack_` samples before its end, and its
+ // output is due `slack_` samples after it: the work is spread over 2*slack_ samples, in steps of slack_/4. Short frames are done at once.
+ std::size_t slack_;double fs_,lowOct_=0,highOct_=0,spreadRate_=0;SpectralConfig c_{};
  std::vector<float> window_,synthesisWindow_,input_,sideInput_;std::vector<std::complex<float>> bins_,sideBins_;
  enum class FrameOutput { Silent, Unity, Filtered };
  struct Frame {
@@ -48,7 +51,7 @@ private:
  std::vector<Span> band_,around_;
  std::vector<float> pointOct_,pointTilt_,pointStep_,weight_,power_,factor_;
  std::vector<double> prefix_,gain_,spread_;
- std::size_t sideValid_=0;EnvelopeFollower envelope_;std::vector<double> env_,sustained_;
+ std::size_t sideValid_=0;bool sideFrame_=false;EnvelopeFollower envelope_;std::vector<double> env_,sustained_;
  std::optional<PreparedConfig> pending_;
  void apply(const PreparedConfig& p,bool clear)noexcept {
   const auto& c=p.config_;const bool detectorChanged=clear||c_.externalSidechain!=c.externalSidechain||c_.stereoLink!=c.stereoLink;
@@ -75,23 +78,29 @@ private:
   const auto offset=(frameStart+sample)&(n_-1);
   return {samples[offset]*window_[sample],samples[offset+1]*window_[sample+1]};
  }
+ // Windows the pair `arrival` samples into the last quarter of the frame, which ends `remaining` samples from now.
  void prepareForward(const std::vector<float>& samples,std::vector<std::complex<float>>& packed,
-                     std::size_t remaining)noexcept{
+                     std::size_t arrival,std::size_t remaining)noexcept{
   const auto frameStart=(pos_+remaining)&(n_-1);
-  const auto newest=(n_-remaining-2)/2,group=fft_.packedIndexForReversed(newest);
-  const auto quarter=n_/4,sample=2*newest-3*quarter;
+  const auto quarter=n_/4,sample=arrival,group=fft_.packedIndexForReversed((3*quarter+arrival)/2);
   fft_.prepareForwardGroup(packed.data()+(group&~std::size_t{3}),
                            windowedPair(samples,frameStart,sample),
                            windowedPair(samples,frameStart,sample+2*quarter),
                            windowedPair(samples,frameStart,sample+quarter),
                            windowedPair(samples,frameStart,sample+3*quarter));
-  if(n_>=32&&remaining<quarter/4)
+  if(n_>=32&&arrival>=quarter-quarter/4)
    fft_.prepareForwardNextGroup(packed.data()+(group&~std::size_t{15}));
+ }
+ void prepareForward(std::size_t arrival,std::size_t remaining)noexcept{
+  prepareForward(input_,bins_,arrival,remaining);
+  // A frame uses the sidechain only if all of its samples were valid, and then every pair came through here.
+  if(sideValid_>=2)prepareForward(sideInput_,sideBins_,arrival,remaining);
  }
  void analyzeFrame()noexcept{
   const auto lanes=n_>=32?16:4;
   fft_.forwardPreparedInPlace(bins_.data(),lanes);
-  if(c_.externalSidechain&&sideValid_==n_)
+  sideFrame_=sideValid_>=n_-slack_;   // the samples that are still to come have no weight
+  if(c_.externalSidechain&&sideFrame_)
    fft_.forwardPreparedInPlace(sideBins_.data(),lanes);
  }
  double sum(const Span& s)const noexcept{
@@ -102,7 +111,7 @@ private:
  static double powerDb(double power)noexcept{return .5*spectral_detail::gainMath.levelDb(std::max(power,1e-30));}
  void computeGain(const SpectralDynamics* peer=nullptr)noexcept{
   const std::size_t bins=gain_.size(),points=point_.size();
-  if(c_.externalSidechain&&(sideValid_!=n_||(peer&&peer->sideValid_!=n_))){
+  if(c_.externalSidechain&&(!sideFrame_||(peer&&!peer->sideFrame_))){
    std::fill(gain_.begin(),gain_.end(),0.);std::fill(factor_.begin(),factor_.end(),c_.delta?0.f:1.f);return;
   }
   const auto& detector=c_.externalSidechain?sideBins_:bins_;
@@ -175,6 +184,15 @@ private:
   frame.output=changed?FrameOutput::Filtered:c_.delta?FrameOutput::Silent:FrameOutput::Unity;
   frame.pendingInverse=changed;
  }
+ void invertFrame()noexcept{
+  auto& frame=frames_[pos_/hop_];
+  if(!frame.pendingInverse)return;
+  frame.pendingInverse=false;
+  for(std::size_t k=0;k<factor_.size();++k)
+   if(factor_[k]!=1.f)bins_[k]*=factor_[k];
+  fft_.beginInverse(bins_.data(),frame.packed.data());
+  fft_.finishInverseColumns(frame.packed.data(),0,std::min(slack_/2,fft_.inverseColumnCount()));   // the rows before the first one that is due
+ }
  template<bool Add>
  void renderWindow(Frame& frame,std::size_t offset) noexcept {
   const auto* window=synthesisWindow_.data()+offset;
@@ -193,12 +211,6 @@ private:
    case FrameOutput::Filtered: {
     const auto first=offset/2;
     if constexpr(Add){
-     if(offset==0&&frame.pendingInverse){
-      frame.pendingInverse=false;
-      for(std::size_t k=0;k<factor_.size();++k)
-       if(factor_[k]!=1.f)bins_[k]*=factor_[k];
-      fft_.beginInverse(bins_.data(),frame.packed.data());
-     }
      // The first output row prepares the matching columns for every row.
      const auto columns=fft_.inverseColumnCount();
      if(first<columns)
@@ -214,7 +226,28 @@ private:
    }
   }
  }
- void frame()noexcept{analyzeFrame();computeGain();synthesize();}
+ // The steps of the frame of a stereo pair, or of `left` alone. The frame ends at step 4.
+ static constexpr std::size_t frameSteps=7;
+ static void frameStep(SpectralDynamics& left,SpectralDynamics* right,std::size_t step)noexcept{
+  const bool linked=right&&left.c_.stereoLink;
+  switch(step){
+   case 0:left.applyPending();if(right)right->applyPending();left.analyzeFrame();break;
+   case 2:if(right)right->analyzeFrame();break;
+   case 3:if(!linked)left.computeGain();break;
+   case 4:
+    if(linked){left.computeGain(right);std::copy(left.gain_.begin(),left.gain_.end(),right->gain_.begin());std::copy(left.factor_.begin(),left.factor_.end(),right->factor_.begin());}
+    else if(right)right->computeGain();
+    left.synthesize();if(right)right->synthesize();break;
+   case 5:left.invertFrame();break;
+   case 6:if(right)right->invertFrame();break;
+   default:break;
+  }
+ }
+ static void frameWork(SpectralDynamics& left,SpectralDynamics* right=nullptr)noexcept{
+  const auto at=(left.pos_+left.slack_)&(left.hop_-1),pace=left.slack_/4;
+  if(!pace){if(at==0)for(std::size_t step=0;step<frameSteps;++step)frameStep(left,right,step);}
+  else if(at<2*left.slack_&&(at&(pace-1))==0)frameStep(left,right,at/pace);
+ }
  static float bounded(double x)noexcept{return std::isfinite(x)?static_cast<float>(std::clamp(x,-1e9,1e9)):0.f;}
  double advance(double x,const double* side=nullptr)noexcept{
   // Keep the sidechain history even when the internal detector is selected.
@@ -222,10 +255,11 @@ private:
   const auto index=pos_&(synthesisChunk_-1);
   if(index==0){
    // All frames refer to the same delayed input. Render only the tranche now due, before its input history starts being
-   // overwritten. The newest frame comes last: its first tranche runs the deferred inverse.
+   // overwritten. The newest frame comes last, and not before it has weight.
    const auto offset=pos_&(hop_-1),newest=pos_/hop_;
    for(std::size_t age=overlap_;age-->0;){
     auto& due=frames_[(newest+overlap_-age)&(overlap_-1)];
+    if(age==0&&offset<slack_)break;
     if(age==overlap_-1)renderWindow<false>(due,age*hop_+offset);
     else renderWindow<true>(due,age*hop_+offset);
    }
@@ -233,12 +267,16 @@ private:
   const double y=readout_[index];
   input_[pos_]=bounded(x);pos_=(pos_+1)&(n_-1);
   if((pos_&1)==0){
-   const auto remaining=(-pos_)&(hop_-1);
-   if(remaining<n_/4){
-    prepareForward(input_,bins_,remaining);
-    // If a sidechain is valid for this frame, every pair in the final
-    // quarter was valid, including when a detector change was scheduled.
-    if(sideValid_>=2)prepareForward(sideInput_,sideBins_,remaining);
+   const auto remaining=(-pos_)&(hop_-1),quarter=n_/4;
+   if(remaining<quarter){
+    // The storage of the spectrum is in use until `slack_` samples after the last frame, and is complete `slack_` samples before this one ends.
+    // The pairs that arrive outside that span are taken together with those next to it.
+    const auto arrival=quarter-2-remaining;
+    if(arrival>=slack_&&arrival<quarter-slack_){
+     if(arrival<2*slack_)prepareForward(arrival-slack_,remaining);
+     prepareForward(arrival,remaining);
+     if(arrival>=quarter-2*slack_)prepareForward(arrival+slack_,remaining);
+    }
    }
   }
   return y;
@@ -254,12 +292,17 @@ private:
  }
 
 public:
- SpectralDynamics(std::size_t n,double fs,std::size_t overlap=defaultOverlap):fft_(n),n_(n),overlap_(overlap),hop_(overlap?n/overlap:0),fs_(fs),window_(n),synthesisWindow_(n),input_(n),sideInput_(n),bins_(n/2+1),sideBins_(n/2+1),synthesisChunk_(std::min(synthesisChunkSize,hop_)),point_(gridOf(n)),band_(point_.size()),around_(point_.size()),pointOct_(point_.size()),pointTilt_(point_.size()),pointStep_(point_.size()),weight_(point_.size()),power_(n/2+2),factor_(n/2+1,1.f),prefix_(n/2+2),gain_(n/2+1),spread_(point_.size()),env_(point_.size()),sustained_(point_.size()){
+ SpectralDynamics(std::size_t n,double fs,std::size_t overlap=defaultOverlap):fft_(n),n_(n),overlap_(overlap),hop_(overlap?n/overlap:0),slack_(n>=2048?n/64:0),fs_(fs),window_(n),synthesisWindow_(n),input_(n),sideInput_(n),bins_(n/2+1),sideBins_(n/2+1),synthesisChunk_(std::min({synthesisChunkSize,hop_,slack_?slack_:synthesisChunkSize})),point_(gridOf(n)),band_(point_.size()),around_(point_.size()),pointOct_(point_.size()),pointTilt_(point_.size()),pointStep_(point_.size()),weight_(point_.size()),power_(n/2+2),factor_(n/2+1,1.f),prefix_(n/2+2),gain_(n/2+1),spread_(point_.size()),env_(point_.size()),sustained_(point_.size()){
   if(n<16||n>8192||(overlap!=2&&overlap!=4)||!std::isfinite(fs)||fs<8000||fs>768000)throw std::invalid_argument("spectral configuration");
   for(std::size_t j=0;j<overlap_;++j)frames_[j].packed.resize(n/2);
   const double pi=3.14159265358979323846;
-  // Square-root Hann twice: the squared windows of `overlap` frames add up to overlap/2.
-  for(std::size_t i=0;i<n;++i){const double w=std::sqrt(.5-.5*std::cos(2*pi*i/n));window_[i]=static_cast<float>(w);synthesisWindow_[i]=static_cast<float>(w*2./overlap_);}
+  // The square root of a Hann window between the two ends without weight, divided by the sum over the frames that overlap. So the squared
+  // windows of `overlap` frames add up to overlap/2.
+  const auto hann=[&](std::size_t i){return i<slack_||i>=n-slack_?0.:.5-.5*std::cos(2*pi*(i-slack_)/(n-2*slack_));};
+  for(std::size_t i=0;i<n;++i){
+   double sum=0;for(std::size_t j=0;j<overlap_;++j)sum+=hann((i+j*hop_)&(n-1));
+   const double w=std::sqrt(hann(i)/sum*overlap_/2.);window_[i]=static_cast<float>(w);synthesisWindow_[i]=static_cast<float>(w*2./overlap_);
+  }
   const auto octaveWidth=[](double octaves){return std::pow(2.,octaves*.5)-std::pow(2.,-octaves*.5);};
   const double detector=octaveWidth(spectral_parameters::thresholdDb_bandOctaves),neighbourhood=octaveWidth(spectral_parameters::autoThreshold_widthOctaves);
   for(std::size_t i=0;i<point_.size();++i){
@@ -293,16 +336,18 @@ public:
  bool schedule(const PreparedConfig& p)noexcept{if(!accepts(p))return false;pending_=p;return true;}
  bool configure(SpectralConfig c)noexcept {auto p=prepareConfig(c);if(!p)return false;pending_.reset();sideValid_=0;apply(*p,true);return true;}
  std::size_t latency()const noexcept{return n_;}std::size_t hop()const noexcept{return hop_;}
- const std::vector<double>& gainDb()const noexcept{return gain_;} // owner thread only
+ std::size_t slack()const noexcept{return slack_;} // the work of a frame is spread over this many samples before and after its end
+ std::size_t untilFrame()const noexcept{return hop_-(pos_&(hop_-1));} // samples up to and with the one that completes the next frame; audio owner
+ const std::vector<double>& gainDb()const noexcept{return gain_;} // owner thread only, of the last completed frame; changes up to slack() samples before the next one ends
  std::uint64_t completedFrames()const noexcept{return completedFrames_;} // owner thread, like gainDb()
- void reset()noexcept{completedFrames_=0;applyPending();pos_=sideValid_=0;std::fill(sideInput_.begin(),sideInput_.end(),0.);std::fill(input_.begin(),input_.end(),0.);for(auto& frame:frames_){frame.output=FrameOutput::Silent;frame.pendingInverse=false;}std::fill(gain_.begin(),gain_.end(),0.);std::fill(factor_.begin(),factor_.end(),1.f);clearEnvelopes();}
- double process(double x,const double* side=nullptr)noexcept{const double y=advance(x,side);if((pos_&(hop_-1))==0){applyPending();frame();}return y;}
+ void reset()noexcept{completedFrames_=0;applyPending();pos_=sideValid_=0;sideFrame_=false;std::fill(sideInput_.begin(),sideInput_.end(),0.);std::fill(input_.begin(),input_.end(),0.);for(auto& frame:frames_){frame.output=FrameOutput::Silent;frame.pendingInverse=false;}std::fill(gain_.begin(),gain_.end(),0.);std::fill(factor_.begin(),factor_.end(),1.f);clearEnvelopes();}
+ double process(double x,const double* side=nullptr)noexcept{const double y=advance(x,side);frameWork(*this);return y;}
  // Pair must be identically configured and reset together; only the left envelope owns linked detection.
  static void processStereo(SpectralDynamics& left,SpectralDynamics& right,double& l,double& r,const double* sideL=nullptr,const double* sideR=nullptr)noexcept{
   if(&left==&right||left.n_!=right.n_||left.fs_!=right.fs_||left.overlap_!=right.overlap_||left.pos_!=right.pos_){l=r=0;return;}
   if(left.c_.externalSidechain&&left.c_.stereoLink&&(!sideL||!std::isfinite(*sideL)||!sideR||!std::isfinite(*sideR))){sideL=sideR=nullptr;}
   l=left.advance(l,sideL);r=right.advance(r,sideR);
-  if((left.pos_&(left.hop_-1))==0){left.applyPending();right.applyPending();if(!left.c_.stereoLink){left.frame();right.frame();return;}left.analyzeFrame();right.analyzeFrame();left.computeGain(&right);std::copy(left.gain_.begin(),left.gain_.end(),right.gain_.begin());std::copy(left.factor_.begin(),left.factor_.end(),right.factor_.begin());left.synthesize();right.synthesize();}
+  frameWork(left,&right);
  }
 };
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include <LookaheadBuffer/LookaheadBuffer.h>
+#include <ParameterSmoother/ParameterSmoother.h>
 #include <Limiter/ParameterContract.h>
 #include <array>
 #include <cmath>
@@ -127,17 +128,10 @@ class LookaheadLimiter {
 public:
  class PreparedControls {friend class LookaheadLimiter;LimiterConfig topology_{};std::size_t latency_=0;double fs_=0,drive_=1,ceiling_=1,release_=0,link_=0;public:bool enabled()const noexcept{return topology_.enabled;}};
 private:
- // Linear control ramp. An edit in progress continues from its current value.
- struct Ramp {
-  double value=1,target=1,step=0;std::size_t left=0;
-  void set(double x,std::size_t n)noexcept{target=x;left=n;if(n)step=(x-value)/double(n);else value=x;}
-  double next()noexcept{if(left){value=--left?value+step:target;}return value;}
-  void finish()noexcept{value=target;left=0;}
- };
  LimiterConfig config_;std::size_t latency_;LookaheadBuffer delayL_,delayR_,delayCeiling_;SlidingPeak peakL_,peakR_;
  TruePeakInterpolator trueL_,trueR_;GainSmoother smoothL_,smoothR_;
  // drive_ maps the threshold to 1. The ceiling travels with the sample it belongs to, so an edit moves both ends together.
- Ramp drive_,ceiling_;double fs_=0,release_=0,link_=0,heldL_=1,heldR_=1,gL_=1,gR_=1,minL_=1,minR_=1;
+ ParameterSmoother drive_,ceiling_;double fs_=0,release_=0,link_=0,heldL_=1,heldR_=1,gL_=1,gR_=1,minL_=1,minR_=1;
  static bool between(double x,double lo,double hi)noexcept{return std::isfinite(x)&&x>=lo&&x<=hi;}
  static std::size_t lookahead(double fs,const LimiterConfig& c)noexcept{return c.enabled?static_cast<std::size_t>(std::llround(c.lookaheadMs*.001*fs)):0;}
  // A gain step inside the interpolation filter can undo cancellation between its taps. True Peak therefore spreads every
@@ -159,7 +153,7 @@ public:
  }
  bool accepts(const PreparedControls& p)const noexcept{return p.fs_==fs_&&p.topology_.enabled==config_.enabled&&p.topology_.mode==config_.mode&&p.latency_==latency_;}
  // Threshold and ceiling move over `ramp` samples. Release and link apply at once: they only steer the smoothed gain.
- bool applyControls(const PreparedControls& p,std::size_t ramp=0)noexcept{if(!accepts(p))return false;drive_.set(p.drive_,ramp);ceiling_.set(p.ceiling_,ramp);release_=p.release_;link_=p.link_;return true;}
+ bool applyControls(const PreparedControls& p,std::size_t ramp=0)noexcept{if(!accepts(p))return false;drive_.setTarget(p.drive_,ramp);ceiling_.setTarget(p.ceiling_,ramp);release_=p.release_;link_=p.link_;return true;}
  LookaheadLimiter(double fs,LimiterConfig c):config_(c),latency_(check(fs,c)),delayL_(latency_),delayR_(latency_),delayCeiling_(latency_),peakL_(latency_+1),peakR_(latency_+1),smoothL_(attackSpan(fs,c)),smoothR_(attackSpan(fs,c)),fs_(fs){applyControls(*prepareControls(fs,c));}
  std::size_t latency()const noexcept{return latency_;}
  void reset()noexcept{delayL_.reset();delayR_.reset();delayCeiling_.reset();peakL_.reset();peakR_.reset();trueL_.reset();trueR_.reset();smoothL_.reset();smoothR_.reset();drive_.finish();ceiling_.finish();heldL_=heldR_=gL_=gR_=minL_=minR_=1;}

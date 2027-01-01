@@ -24,6 +24,7 @@ class HostControlChanges {
     visit(extraHostIndex(slot,field),snapshot.extras[slot][field]);
    for(int field=0;field<SlotCount;++field)
     visit(slotHostIndex(slot,SlotIndex(field)),snapshot.extras2[slot][field]);
+   visit(dynamicStereoLinkIndex(slot),snapshot.dynamicStereoLinks[slot]);
   }
   for(std::size_t field=0;field<snapshot.pages.size();++field)
    visit(int(pageHostBase+field),snapshot.pages[field]);
@@ -31,6 +32,7 @@ class HostControlChanges {
    visit(limiterHostBase+int(field),snapshot.limiter[field]);
   for(int field=0;field<AdvCount;++field)
    visit(advIndex(AdvIndex(field)),snapshot.adv[field]);
+  visit(outDeltaIndex,snapshot.outDelta);
  }
 
  static constexpr auto inputMask() noexcept {
@@ -56,9 +58,18 @@ class HostControlChanges {
     const char role=advFields[index-advBase].role;
     if(role!='L'&&!(role=='S'&&structural))return;
    }
+   if(index==outDeltaIndex)return;
    result.push_back({index,before[std::size_t(index)],value});
   });
   return result;
+ }
+ // The requested values with those of `indices` as they were accepted.
+ template<class Indices> static HostSnapshot without(HostSnapshot accepted,HostSnapshot requested,const Indices& indices) {
+  std::array<float,completeHostParamTotal> before{};
+  visit(accepted,[&](int index,float& value){before[std::size_t(index)]=value;});
+  visit(requested,[&](int index,float& value){if(std::find(std::begin(indices),std::end(indices),index)!=std::end(indices))value=before[std::size_t(index)];});
+  std::copy_n(requested.pages.begin(),dynamicFieldCount,requested.dynamics[0].begin());
+  return requested;
  }
  // Parts of a change set that are valid or invalid on their own: 0 is everything outside the bands, s+1 is band s.
  static constexpr std::size_t parts=dsp::eq_parameters::capacity+1;
@@ -70,7 +81,7 @@ class HostControlChanges {
    std::copy_n(accepted.pages.begin(),dynamicFieldCount,kept.pages.begin());   // the dynamic fields of the first band
   }else{
    const auto s=part-1;
-   kept.bands[s]=requested.bands[s];kept.dynamics[s]=requested.dynamics[s];kept.extras[s]=requested.extras[s];kept.extras2[s]=requested.extras2[s];
+   kept.bands[s]=requested.bands[s];kept.dynamics[s]=requested.dynamics[s];kept.extras[s]=requested.extras[s];kept.extras2[s]=requested.extras2[s];kept.dynamicStereoLinks[s]=requested.dynamicStereoLinks[s];
    if(s==0)std::copy_n(requested.pages.begin(),dynamicFieldCount,kept.pages.begin());
   }
   requested=kept;

@@ -7,7 +7,7 @@ Each row references the canonical parameter owner. Host IDs: [params.lock](../..
 | `inputGainDb` | [OutputProcessing](../../../../../modules/OutputProcessing/README.md) | [parameters](../../../../../modules/OutputProcessing/parameters.json) |
 | `outputGainDb` | [OutputProcessing](../../../../../modules/OutputProcessing/README.md) | [parameters](../../../../../modules/OutputProcessing/parameters.json) |
 | `gainScale` | [ParametricEQ](../../../../../modules/ParametricEQ/README.md) | [parameters](../../../../../modules/ParametricEQ/parameters.json) |
-
+| `delta` | [OutputProcessing](../../../../../modules/OutputProcessing/README.md) | [parameters](../../../../../modules/OutputProcessing/parameters.json) |
 | `polarity` | [OutputProcessing](../../../../../modules/OutputProcessing/README.md) | [parameters](../../../../../modules/OutputProcessing/parameters.json) |
 | `bypass` | [OutputProcessing](../../../../../modules/OutputProcessing/README.md) | [parameters](../../../../../modules/OutputProcessing/parameters.json) |
 | `mode` | [AutoGain](../../../../../modules/AutoGain/README.md) | [parameters](../../../../../modules/AutoGain/parameters.json) |

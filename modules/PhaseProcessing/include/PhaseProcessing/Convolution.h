@@ -1,5 +1,6 @@
 #pragma once
 #include <FFT/FFT.h>
+#include <ParameterSmoother/ParameterSmoother.h>
 #include <array>
 #include <vector>
 #include <complex>
@@ -86,6 +87,8 @@ class PartitionedConvolver {
  std::size_t pos_=0,ringPos_=0,smallBlock_=0,smallRow_=0,tailPos_=0,tailBlock_=0,largeRow_=0;
  // The tail job of one block: its filter slots, the next unit and the work done, spread over the slices.
  std::size_t jobMask_=0,unit_=0,units_=0,slice_=0,done_=0,total_=0;
+ // Tail blocks between two heavy moments of another stage (see yieldEvery), 0 for none, and the tail block since the last one.
+ std::size_t yield_=0,period_=0;
  bool dirty_=false;
 
  static float clean(double x)noexcept{return std::isfinite(x)&&std::abs(x)<=1e15?static_cast<float>(x):0.f;}
@@ -225,6 +228,7 @@ class PartitionedConvolver {
   for(std::size_t slot=0;slot<2;++slot)if(jobMask_&(1u<<slot))for(std::size_t c=0;c<channels_;++c)playing_[slot][c].swap(ready_[slot][c]);
   if(state_==State::Preparing)state_=State::Ramping;
   else if(state_==State::Armed)state_=State::Preparing;
+  if(yield_)period_=(period_+1)%yield_;
   tailBlock_=(tailBlock_+1)%3;
   largeRow_=(largeRow_+1)%largeParts_;
   jobMask_=1u<<active_;
@@ -236,7 +240,9 @@ class PartitionedConvolver {
   for(std::size_t i=0;i<units_;++i)total_+=cost(i);
  }
  void work()noexcept{
-  const std::size_t target=total_*(slice_+1)/slices;
+  // The slices that take part: all of them, but not the two after a heavy moment nor the last one before it.
+  const std::size_t first=yield_&&period_==0?2:0,end=yield_&&period_+1==yield_?slices-1:slices;
+  const std::size_t target=slice_<first?0:total_*(std::min(slice_+1,end)-first)/(end-first);
   while(unit_<units_){
    const std::size_t c=cost(unit_);
    if(slice_+1<slices&&done_+c/2>target)break;
@@ -271,9 +277,12 @@ public:
    sum_[slot][c].assign(largeParts_?largeBins:0,{});
   }
   packed_.assign(largeParts_?block:0,{});
-  filter_={};active_=0;state_=State::Idle;dirty_=true;reset();
+  filter_={};active_=0;state_=State::Idle;dirty_=true;yield_=0;reset();
   return true;
  }
+ // Control owner, stopped, after prepare. Another stage does a large piece of work whenever this many samples have passed since the
+ // last reset of both: the tail then leaves the slices around that moment to it. The output is the same.
+ void yieldEvery(std::size_t samples)noexcept{yield_=samples%block==0?samples/block:0;period_=0;}
  bool fits(const FIRFilter& f)const noexcept{
   for(const auto* k:f.kernel)if(k&&k->h_.size()>taps_)return false;
   return true;
@@ -290,11 +299,13 @@ public:
  }
  bool exchanging()const noexcept{return state_!=State::Idle;}
  bool ramping()const noexcept{return state_==State::Ramping;}
+ // Samples that are processed before the state of an exchange can change; a ramp may end earlier.
+ std::size_t untilBoundary()const noexcept{return head-pos_;}
  // Completes a running exchange and clears the history.
  void reset()noexcept{
   if(state_!=State::Idle){active_^=1;state_=State::Idle;}
   pos_=ringPos_=smallBlock_=smallRow_=tailPos_=tailBlock_=largeRow_=0;
-  jobMask_=unit_=units_=slice_=done_=total_=0;
+  jobMask_=unit_=units_=slice_=done_=total_=period_=0;
   if(!dirty_)return;   // already silent; a run of invalid samples resets at every sample
   dirty_=false;
   ring_={};smallIn_={};smallOut_={};
@@ -319,7 +330,7 @@ public:
   Pair out=output(active_);
   if(state_==State::Ramping){
    const Pair to=output(active_^1);
-   const double mix=static_cast<double>(++rampDone_)/static_cast<double>(ramp_);
+   const double mix=fadeShape(static_cast<double>(++rampDone_)/static_cast<double>(ramp_));
    for(std::size_t c=0;c<2;++c)out[c]+=(to[c]-out[c])*mix;
    if(rampDone_==ramp_){active_^=1;state_=State::Idle;}
   }

@@ -36,5 +36,16 @@ CHECK(d.configure(48000,0,0,0,0,DetectorMode::RMS));auto z=d.processDetailed(-.5
   CHECK(d.processDetailed(.25).filtered==copy.processDetailed(.25).filtered);
   CHECK(d.process(NAN)==0&&d.process(0)==0);
  }
+ // A block gives the samples of the detector one by one, for one or two of them.
+ for(double hp:{0.,200.})for(double lp:{0.,3000.})for(bool linked:{false,true}){
+  SidechainDetector one,two,left,right,mono;std::optional<BiquadCoefficients> band;if(linked)band=*highCut(48000,1000,2);
+  for(auto* d:{&one,&two,&left,&right,&mono})CHECK(d->configure(48000,hp,lp,0,0,DetectorMode::Peak,band));
+  for(int block=0;block<40;++block){
+   double x[8],y[8],a[8],b[8],c[8];const int n=1+block%8;
+   for(int i=0;i<n;++i){x[i]=std::sin(.3*(8*block+i));y[i]=std::cos(1.7*(8*block+i));}
+   SidechainDetector::filterStereo(left,right,x,y,a,b,n);mono.filter(x,c,n);
+   for(int i=0;i<n;++i){const double p=one.processDetailed(x[i]).filtered,q=two.processDetailed(y[i]).filtered;CHECK(std::abs(a[i]-p)<1e-12&&std::abs(b[i]-q)<1e-12&&std::abs(c[i]-p)<1e-12);}
+  }
+ }
 return EXIT_SUCCESS;
 }

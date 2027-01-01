@@ -10,8 +10,6 @@ An equalizer for standalone Akai MPC with up to 24 bands, dynamic and spectral p
 
 Download the archive for your MPC from the [releases](https://github.com/Safian/SynthyBoyEQ/releases): `armv7` for the MPC Key 61, `aarch64` for the MPC XL. The [user manual](usermanual.md) covers installation, removal and every control. The [changelog](CHANGELOG.md) lists what is new.
 
-Known issue: leaving the EQ page during playback can interrupt the sound for a moment.
-
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md) · [Engineering](docs/engineering/README.md)
@@ -36,4 +34,4 @@ The effect for the MPC is described in the [SDK adapter](platform/MPC/SDKAdapter
 
 ## License
 
-Copyright (C) 2026 Safian Szabolcs. Licensed under AGPL-3.0-or-later (see [LICENSE](LICENSE)). See the [upstream reuse audit](platform/MPC/UI/Compatibility/upstream-audit.md) before reusing upstream code.
+Copyright (C) 2026 Safian Szabolcs. Licensed under AGPL-3.0-or-later (see [LICENSE](LICENSE)). The settings of the factory programs are CC0 1.0. Fonts, SDK, screen pictures and trademarks are in the [third-party notices](THIRD_PARTY.md). To take part, see [CONTRIBUTING](CONTRIBUTING.md).

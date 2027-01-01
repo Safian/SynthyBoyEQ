@@ -233,9 +233,12 @@ int main(){
  {
   plugin::PluginConfig c;dsp::BandConfig bb;bb.frequency=1000;bb.gain=6;c.bands[0]=bb;
   AdvValues v=advDefaults();
-  CHECK(applyAutoGain(c,v,fs,0)&&c.output.autoGainDb==0);                      // switch off
-  v[OutAutoGain]=1;CHECK(applyAutoGain(c,v,fs,0)&&c.output.autoGainDb<-.2&&c.output.autoGainDb>-6);   // estimated: the boost is given back
-  v[OutAutoGainMode]=1;CHECK(applyAutoGain(c,v,fs,-3.5)&&c.output.autoGainDb==-3.5);   // measured value
+  CHECK(applyAutoGain(c,v,fs,0)&&c.output.autoGainDb==0&&!c.autoGainEnabled&&c.autoGainMode==0);                      // switch off
+  AdvValues enc=advDefaults();encodeAdv(c,enc);CHECK(enc[OutAutoGain]==0.f&&enc[OutAutoGainMode]==0.f);
+  v[OutAutoGain]=1;CHECK(applyAutoGain(c,v,fs,0)&&c.autoGainEnabled&&c.autoGainMode==0&&c.output.autoGainDb<-.2&&c.output.autoGainDb>-6);   // estimated: the boost is given back
+  encodeAdv(c,enc);CHECK(enc[OutAutoGain]==1.f&&enc[OutAutoGainMode]==0.f);
+  v[OutAutoGainMode]=1;CHECK(applyAutoGain(c,v,fs,-3.5)&&c.autoGainEnabled&&c.autoGainMode==1&&c.output.autoGainDb==-3.5);   // measured value
+  encodeAdv(c,enc);CHECK(enc[OutAutoGain]==1.f&&enc[OutAutoGainMode]==1.f);
   CHECK(applyAutoGain(c,v,fs,40)&&c.output.autoGainDb==dsp::autogain_parameters::compensationMax);
  }
  // ---- measured auto gain: filter input 6 dB louder than filter output -> +6 dB; the input tap is aligned by the filter latency
@@ -255,7 +258,7 @@ int main(){
  {
   plugin::PluginConfig c;dsp::BandConfig bell;bell.frequency=1000;bell.gain=6;c.bands[0]=bell;
   c.output.inputGainDb=-3;c.output.outputGainDb=-6;c.output.autoGainDb=-2;c.output.balance=.6;c.output.bypass=true;
-  auto live=std::make_unique<plugin::LiveEngineSwap>(fs,c,std::nullopt);live->configureAnalyzerStopped(true);
+  auto live=plugin::prepareEngine(fs,c);CHECK(live);live->configureAnalyzerStopped(true);
   AutoGainMeasure m(fs);m.start();std::array<float,128> l{},r{};plugin::AnalyzerPacket p;
   for(std::size_t block=0;block<750;++block){
    for(std::size_t i=0;i<l.size();++i)l[i]=r[i]=float(.1*std::sin(2*kPi*1000*double(block*l.size()+i)/fs));
@@ -312,14 +315,14 @@ int main(){
   auto odd=before;odd[1]=pack(dsp::Placement::Right,2000,3);odd[2]=odd[1];auto edited=odd;edited[0][gainField]+=.1f;auto copy=edited;CHECK(!mirrorLinked(copy,odd)&&copy==edited);   // no partner with equal values
   auto two=after;two[1][gainField]+=.1f;auto keep=two;CHECK(!mirrorLinked(keep,before)&&keep==two);   // two edits at once are not mirrored
  }
- // ---- a linear-phase configuration and a spectral parameter edit still go live through the padded swap (rebuilt, warmed and crossfaded)
+ // ---- a linear-phase configuration and a spectral parameter edit go live in the running engine
  {
   plugin::PluginConfig c=cutConfig(2000,12,false,1023);c.advanced.spectralFFT=512;
   plugin::PresetManager manager(fs,c,latencyBudget(fs,c));
   std::vector<float> l(256),r(256);
-  const auto settle=[&]{for(int i=0;i<400&&manager.fullRecallBusy();++i)CHECK(manager.process(l.data(),r.data(),256));return 0;};
+  const auto settle=[&]{for(int i=0;i<400&&!manager.acceptsPaddedEdit();++i)CHECK(manager.process(l.data(),r.data(),256));return manager.acceptsPaddedEdit()?0:1;};
   auto next=manager.state();next.bands[0]->frequency=3000;
-  CHECK(manager.commitLivePadded(next));CHECK(settle()==0);CHECK(!manager.fullRecallBusy()&&manager.state().bands[0]->frequency==3000);
+  CHECK(manager.commitLivePadded(next));CHECK(settle()==0);CHECK(manager.state().bands[0]->frequency==3000);
   next=manager.state();next.advanced.spectral.thresholdDb=-50;
   CHECK(manager.commitLivePadded(next));CHECK(settle()==0);CHECK(manager.state().advanced.spectral.thresholdDb==-50);
   next=manager.state();next.advanced.spectralFFT=8192;   // another latency waits for a rebuild
@@ -336,18 +339,18 @@ int main(){
   fade.wait(100);fill();fade.in(io,3,64);CHECK(l[63]==0);
   fill();fade.in(io,3,64);CHECK(l[35]==0&&l[36]>0&&l[63]>l[40]);
   float last=l[63],step=0;for(int b=0;b<8;++b){fill();fade.in(io,3,64);for(const float v:l){step=std::max(step,std::abs(v-last));last=v;}}
-  CHECK(last==1&&step<.005f);
+  CHECK(last==1&&step<1.9f/256);
  }
  // Reset must leave the worker free to consume subsequent host edits.
  for(bool linear : {true,false}){
   plugin::PluginConfig c=cutConfig(2000,12,false,linear?255:0);
   if(!linear)c.advanced.naturalPhaseTaps=naturalTaps;
   plugin::PresetManager manager(fs,c,latencyBudget(fs,c));
-  CHECK(manager.resetPaddedAudioQuiescent());
-  CHECK(manager.replayPaddedState());
+  manager.resetAudioQuiescent();
+  CHECK(manager.replay());
   std::vector<float> l(256),r(256);
-  for(int i=0;i<400&&manager.fullRecallBusy();++i)CHECK(manager.process(l.data(),r.data(),256));
-  CHECK(!manager.fullRecallBusy());
+  for(int i=0;i<400&&!manager.acceptsPaddedEdit();++i)CHECK(manager.process(l.data(),r.data(),256));
+  CHECK(manager.acceptsPaddedEdit());
   auto next=manager.state();
   next.bands[0]->frequency=3000;
   CHECK(manager.commitLivePadded(next));
@@ -362,13 +365,15 @@ int main(){
   auto next=old.state();next.bands[0]->frequency=3000;CHECK(old.commitLivePadded(next)&&settle(old));
   auto candidate=old.snapshot();fitStructural(candidate,Structural{});
   CHECK(latencyBudget(fs,candidate)==0&&!candidate.bands[0]->brickwall);
+  CHECK(old.commitLivePadded(candidate)&&settle(old));
   plugin::PresetManager rebuilt(fs,candidate,latencyBudget(fs,candidate));
   old.handOver(rebuilt);
-  CHECK(rebuilt.undoLivePadded()&&rebuilt.state().bands[0]->frequency==2000&&rebuilt.state().bands[0]->brickwall&&rebuilt.state().advanced.linearPhaseTaps==2047&&settle(rebuilt));
+  CHECK(rebuilt.undoLivePadded()&&rebuilt.state().bands[0]->frequency==3000&&rebuilt.state().bands[0]->brickwall&&rebuilt.state().advanced.linearPhaseTaps==2047&&settle(rebuilt));
   CHECK(!rebuilt.running().bands[0]->brickwall&&!rebuilt.running().advanced.linearPhaseTaps);
+  CHECK(rebuilt.undoLivePadded()&&rebuilt.state().bands[0]->frequency==2000&&rebuilt.state().bands[0]->brickwall&&settle(rebuilt));
   CHECK(rebuilt.redoLivePadded()&&rebuilt.state().bands[0]->frequency==3000&&settle(rebuilt));
   CHECK(rebuilt.recallLivePaddedAB(1)&&rebuilt.state().bands[0]->frequency==2000&&rebuilt.latency()==0);
-  CHECK(old.state().bands[0]->brickwall&&old.undoLivePadded());   // a withdrawn offer leaves the old manager as it was
+  CHECK(!old.state().bands[0]->brickwall&&old.undoLivePadded()&&old.state().bands[0]->brickwall);   // a withdrawn offer leaves the old manager as it was
  }
  return 0;
 }

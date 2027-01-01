@@ -143,4 +143,23 @@ int main(){using namespace synthyboy;dsp::ParametricEQ eq;CHECK(eq.prepare(48000
   const auto x=impulse(live,0,taps+64),y=impulse(fresh,0,taps+64);
   for(std::size_t i=0;i<x[0].size();++i)CHECK(std::abs(x[0][i]-y[0][i])<1e-6);
  }
+ // In blocks of any length the phase stage puts out what it does sample by sample, before, between and after changes of the
+ // filter and the sections. Within a change the sections take turns at block boundaries, so there the two differ a little.
+ for(std::size_t taps:{129u,1023u}){
+  dsp::ParametricEQ before,after;CHECK(before.prepare(44100)&&after.prepare(44100));
+  const P places[]={P::Stereo,P::Mid,P::Left,P::Side,P::Right};
+  for(std::size_t i=0;i<10;++i){dsp::BandConfig b;b.type=i%4==3?dsp::FilterType::AllPass:dsp::FilterType::Bell;b.frequency=70*std::pow(1.7,double(i));b.gain=i%2?6:-6;b.cutSlope=48;b.placement=places[i%5];CHECK(before.configure(i,b));b.gain*=-.5;b.frequency*=1.1;if(i==7)b.type=dsp::FilterType::HighShelf;CHECK(after.configure(i,b));}
+  plugin::AdvancedConfig a;(taps>255?a.linearPhaseTaps:a.naturalPhaseTaps)=taps;
+  plugin::SignalChain single,blocks;CHECK(single.configure(44100,before,a)&&blocks.configure(44100,before,a));
+  std::size_t at=0;std::array<double,40> l,r;
+  for(std::size_t step=0;step<800;++step){
+   const std::size_t n=1+step*7%40;
+   if(step==200||step==500){const auto& to=step==200?after:before;CHECK(single.submitPhase(single.preparePhase(44100,to))&&blocks.submitPhase(blocks.preparePhase(44100,to)));}
+   for(std::size_t i=0;i<n;++i){const double t=double(at+i)/44100;l[i]=.3*std::sin(2*dsp::pi*310*t)+.1*std::sin(2*dsp::pi*5200*t);r[i]=.3*std::cos(2*dsp::pi*470*t);}
+   auto x=l,y=r;CHECK(blocks.staticEQ(before,l.data(),r.data(),n));
+   for(std::size_t i=0;i<n;++i){CHECK(single.staticEQ(before,x[i],y[i]));const double limit=step<200||(step>=450&&step<500)||step>=750?1e-6:.05;CHECK(std::abs(x[i]-l[i])<limit&&std::abs(y[i]-r[i])<limit);}
+   at+=n;
+   if(step==450||step==799)CHECK(!single.phaseBusy()&&!blocks.phaseBusy());
+  }
+ }
  return EXIT_SUCCESS;}

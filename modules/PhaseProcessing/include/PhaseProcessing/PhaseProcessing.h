@@ -1,6 +1,6 @@
 #pragma once
 #include <PhaseProcessing/Convolution.h>
-#include <FFT/FFT.h>
+#include <PhaseProcessing/SplitTransform.h>
 #include <memory>
 #include <vector>
 #include <complex>
@@ -23,22 +23,27 @@ inline bool validMagnitude(const std::vector<double>& magnitude,std::size_t taps
 }
 // Window design of a FIR from a one-sided spectrum on a uniform grid from DC to Nyquist: the inverse transform, delayed by
 // `delay` samples, under a Hann window that rises to 1 at the delay and falls to the last tap. `zeroPhase` takes both sides
-// of the centre from the causal half, so the result is exactly symmetric. Empty when the request is invalid.
-inline std::vector<float> windowedImpulse(const std::vector<std::complex<double>>& spectrum,std::size_t taps,std::size_t delay,bool zeroPhase=false){
- if(!phase_detail::validGrid(spectrum.size(),taps)||delay>=taps)return {};
- for(const auto& a:spectrum)if(!std::isfinite(a.real())||!std::isfinite(a.imag())||std::abs(a)>phase_detail::maxMagnitude*1.001)return {};
- const auto n=(spectrum.size()-1)*2;const RealFFT fft(n);std::vector<std::complex<double>> packed(n/2);
- fft.inverse(spectrum.data(),packed.data());
- const auto sample=[&](std::size_t i){const auto v=packed[i/2];return i&1?v.imag():v.real();};
+// of the centre from the causal half, so the result is exactly symmetric. Empty when the request is invalid. `spectrum(k)` is the
+// complex value of bin k.
+template<class Spectrum> std::vector<float> windowedImpulse(Spectrum spectrum,std::size_t bins,std::size_t taps,std::size_t delay,bool zeroPhase=false){
+ if(!phase_detail::validGrid(bins,taps)||delay>=taps)return {};
+ for(std::size_t k=0;k<bins;++k){const std::complex<double> a=spectrum(k);if(!std::isfinite(a.real())||!std::isfinite(a.imag())||std::abs(a)>phase_detail::maxMagnitude*1.001)return {};}
+ // Only the samples under the window; with `zeroPhase` one side of the centre.
+ const std::size_t after=taps-delay,first=zeroPhase?0:delay,count=zeroPhase?std::max(after,delay+1):taps;
+ std::vector<double> response(count);
+ SplitTransform((bins-1)*2,count).inverse(spectrum,-std::ptrdiff_t(first),count,response.data());
  const double pi=3.14159265358979323846;
  std::vector<float> next(taps);
  for(std::size_t i=0;i<taps;++i){
   const bool before=i<delay;
   const std::size_t distance=before?delay-i:i-delay;
   const double window=.5+.5*std::cos(pi*double(distance)/double(before?delay+1:taps-delay));
-  next[i]=static_cast<float>(sample(before&&!zeroPhase?n-distance:distance)*window);
+  next[i]=static_cast<float>(response[before&&!zeroPhase?first-distance:first+distance]*window);
  }
  return next;
+}
+inline std::vector<float> windowedImpulse(const std::vector<std::complex<double>>& spectrum,std::size_t taps,std::size_t delay,bool zeroPhase=false){
+ return windowedImpulse([&](std::size_t k){return spectrum[k];},spectrum.size(),taps,delay,zeroPhase);
 }
 // Odd linear-phase FIR designed from a sampled, nonnegative magnitude target, from a signed zero-phase amplitude (the cross
 // paths of a stereo matrix can be negative), or centred from a complex spectrum, which then need not be symmetric.

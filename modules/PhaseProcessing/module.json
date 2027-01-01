@@ -8,6 +8,11 @@
       "name": "FFT",
       "contract": "../FFT/README.md",
       "version": "0.1.0"
+    },
+    {
+      "name": "ParameterSmoother",
+      "contract": "../ParameterSmoother/README.md",
+      "version": "0.1.0"
     }
   ],
   "dependencyStatus": "baseline CMake targets; additional planned dependencies separate",

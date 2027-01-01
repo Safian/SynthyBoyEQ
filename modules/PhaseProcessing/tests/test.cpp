@@ -26,6 +26,22 @@ int main(){
 LinearPhaseFIR f;std::vector<double> mag(129,1.);CHECK(f.configure(mag,63));CHECK(f.latency()==31);for(std::size_t i=0;i<100;++i)CHECK(std::abs(f.process(i==0?1.:0.)-(i==31?1.:0.))<1e-12);for(std::size_t k=0;k<mag.size();++k)mag[k]=k<32?1.:0.;CHECK(f.configure(mag,63));auto h=f.coefficients();for(std::size_t i=0;i<h.size();++i)CHECK(h[i]==h[h.size()-1-i]);double dc=0,nyq=0;for(std::size_t i=0;i<h.size();++i){dc+=h[i];nyq+=(i%2?-1:1)*h[i];}CHECK(std::abs(dc-1)<.01);CHECK(std::abs(nyq)<.01);CHECK(!f.configure(mag,64));
 const auto old=f.coefficients();mag[0]=-1;CHECK(!f.configure(mag,63)&&f.coefficients()==old);
 const double pi=std::acos(-1.);
+// A long transform in small pieces equals the long transform, both ways, for signals that start before sample 0 too.
+for(std::size_t n:{16u,4096u,65536u})for(std::size_t taps:{1u,7u,255u,4097u,16383u}){
+ if(taps>=n)continue;
+ std::mt19937 rng(static_cast<unsigned>(taps));std::uniform_real_distribution<double> u(-1.,1.);using H=std::complex<double>;
+ std::vector<H> spectrum(n/2+1),packed(n/2);for(auto& x:spectrum)x={u(rng),u(rng)};spectrum.front()=1.;spectrum.back()=-1.;
+ const RealFFT whole(n);whole.inverse(spectrum.data(),packed.data());
+ const auto first=-static_cast<std::ptrdiff_t>(taps/3);std::vector<double> part(taps);
+ SplitTransform(n,taps).inverse([&](std::size_t k){return spectrum[k];},first,taps,part.data());
+ for(std::size_t i=0;i<taps;++i){const auto k=(n+i-taps/3)%n;CHECK(std::abs(part[i]-(k&1?packed[k/2].imag():packed[k/2].real()))<1e-14);}
+ std::vector<float> h(taps);for(auto& x:h)x=static_cast<float>(u(rng));
+ std::fill(packed.begin(),packed.end(),H{});for(std::size_t i=0;i<taps;++i)if(i&1)packed[i/2].imag(h[i]);else packed[i/2].real(h[i]);
+ whole.forward(packed.data(),spectrum.data());
+ std::vector<std::size_t> bins;for(std::size_t k=0;k<n/2;k+=1+k%97)bins.push_back(k);bins.push_back(n/2);
+ std::vector<H> some(bins.size());SplitTransform(n,taps).forward(h.data(),taps,bins,some.data());
+ for(std::size_t i=0;i<bins.size();++i)CHECK(std::abs(some[i]-spectrum[bins[i]])<1e-10);
+}
 // Off-grid DTFT versus a closed-form response, including phase, up to the longest length.
 for(std::size_t taps:{255u,511u,1023u,2047u,4095u,8191u,16383u}){
  std::vector<double> linear(32769);
@@ -67,6 +83,19 @@ for(std::size_t taps:{1u,64u,65u,255u,1023u,1024u,1025u,2047u,4095u,8191u,16383u
   c.reset();for(std::size_t i=0;i<3000;++i){double l=0,r=0;c.process(l,r);CHECK(l==0&&r==0);}
  }
 }
+// Leaving time to another stage moves the work of the tail, not its output, also after a reset and during an exchange.
+for(std::size_t taps:{1025u,4095u,16383u})for(std::size_t every:{512u,2048u}){
+ FIRKernel ka,kb;CHECK(ka.replace(noise(taps,1))&&kb.replace(noise(taps,2)));
+ PartitionedConvolver even,yielding;
+ for(auto* c:{&even,&yielding}){CHECK(c->prepare(taps));if(c==&yielding)c->yieldEvery(every);CHECK(c->set({FIRBasis::MidSide,{&ka,&kb}}));}
+ for(int run=0;run<2;++run){
+  for(int i=0;i<9000+700*run;++i){
+   if(i==5000)for(auto* c:{&even,&yielding})CHECK(c->exchange({FIRBasis::LeftRight,{&kb,&ka}},900));
+   double l=u(rng),r=u(rng),x=l,y=r;even.process(l,r);yielding.process(x,y);CHECK(l==x&&r==y);
+  }
+  even.reset();yielding.reset();
+ }
+}
 // Exchange while playing: both filters run on one history, so the output is the old filter, a ramp, then exactly the new one.
 for(std::size_t taps:{255u,1023u,4095u,16383u})for(std::size_t offset:{0u,1u,447u,511u})for(std::size_t ramp:{221u,1700u}){
  std::vector<float> a(taps),b(taps);a[taps/2]=1.f;b[taps/2]=.25f;b[taps-1]=.25f;
@@ -84,13 +113,13 @@ for(std::size_t taps:{255u,1023u,4095u,16383u})for(std::size_t offset:{0u,1u,447
   if(first&&!c.exchanging()&&!last)last=i;
   if(!first)CHECK(std::abs(l-was(i))<2e-6);
   else if(last&&i>last)CHECK(std::abs(l-becomes(i))<2e-6);
-  else {const double mix=double(i-first+1)/double(ramp);CHECK(std::abs(l-(was(i)+(becomes(i)-was(i))*mix))<2e-6);}
+  else {const double mix=fadeShape(double(i-first+1)/double(ramp));CHECK(std::abs(l-(was(i)+(becomes(i)-was(i))*mix))<2e-6);}
   if(i>change)step=std::max(step,std::abs(l-previous));
   previous=l;
  }
  CHECK(first&&last==first+ramp-1);
  CHECK(first-change<=(taps>1024?2*firTailBlock:firHeadTaps));
- CHECK(step<.5*2*pi*220/44100+1./double(ramp));
+ CHECK(step<.5*2*pi*220/44100+1.875/double(ramp));
 }
 // Non-finite and absurd input counts as silence and leaves no trace.
 CHECK(f.configure(std::vector<double>(1025,1.),2047));

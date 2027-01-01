@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -35,6 +36,9 @@ class TestPackage(unittest.TestCase):
         self.root = Path(directory.name)
         self.dist = self.root / "dist"
         self.tui = {}
+        fonts = self.root / "shell-mpc/overlay/fonts"
+        fonts.mkdir(parents=True)
+        (fonts / "OFL.txt").write_bytes(b"font licence")
         for arch in ("arm32", "arm64"):
             build = self.root / arch
             build.mkdir()
@@ -65,13 +69,23 @@ class TestPackage(unittest.TestCase):
         with zipfile.ZipFile(next(self.dist.glob("*-mpc-xl-key61-ARM64-ARM32-test.zip"))) as z:
             folder = "SynthyBoy - VST - SynthyBoyEQ/"
             manifest = json.loads(z.read(folder + "plugin.json"))
+            self.assertNotIn("build", manifest)
+            self.assertRegex(manifest["version"], r"^\d+\.\d+\.\d+$")
             for arch, key in (("arm32", "file32"), ("arm64", "file64")):
                 self.assertEqual(manifest[key], f"VST/synthyboyeq-{arch}.so")
                 for path in (manifest[key], f"VST/synthyboyeq-overlay-gpu-{arch}"):
                     self.assertEqual(z.read(folder + path), header(arch))
                     self.assertEqual(z.getinfo(folder + path).external_attr >> 16 & 0o777, 0o755)
             self.assertEqual(z.namelist().count(folder + "Plugin Skins/TUI.json"), 1)
-            self.assertEqual(z.read(folder + "LICENSE"), (package.ROOT / "LICENSE").read_bytes())
+            icon_src = package.ROOT / "skin/browser_images/trackedit.png"
+            if icon_src.is_file():
+                from PIL import Image
+                icon_bytes = z.read(folder + "Plugin Skins/browser_images/trackedit.png")
+                with Image.open(io.BytesIO(icon_bytes)) as img:
+                    self.assertEqual((img.size, img.mode), ((64, 64), "RGBA"))
+            for name in ("LICENSE", "NOTICE", "THIRD_PARTY.md"):
+                self.assertEqual(z.read(folder + name), (package.ROOT / name).read_bytes())
+            self.assertEqual(z.read(folder + "OFL.txt"), b"font licence")
 
     def test_archive_ignores_staging_times(self):
         def stage_at(timestamp):

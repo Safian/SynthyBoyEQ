@@ -24,9 +24,14 @@ struct Workload {
     bool bands = false, limiter = false, oversampling = false, fir = false;
     bool spectral = false, edits = false, activeSpectrum = false, automateOnly = false, limiterEdits = false;
     // Behind the workload name: "@natural" or "@TAPS" chooses the phase mode, "+matrix" puts the bands on Left and Mid, so the linear stage
-    // runs four filters, "+dynamics" gives every band a dynamic part at the lowest threshold with a Range that moves the gain.
-    int taps = 16383;
-    bool natural = false, matrix = false, dynamics = false;
+    // runs four filters, "+dynamics" gives every band a dynamic part with the lowest threshold: the gain goes to the full Range and stands still there.
+    // "+moving" lays the threshold into the signal instead, so the gain of every band moves all the time.
+    // "+slope24", "+slope48" or "+slope96" makes the bells that steep, "+unlinked" sets Stereo Link of the dynamic bands to 0 %.
+    // "+firstN" uses N bands instead of 24.
+    // "+recall" switches twice a second between two saved states that differ in every band and in every setting that goes live, limiter mode
+    // included. "+switch" does the same with single parameter writes, as a program of the plug-in does.
+    int taps = 16383, slope = 0, count = 24;
+    bool natural = false, matrix = false, dynamics = false, moving = false, unlinked = false, recall = false, switches = false;
 };
 constexpr int linearTaps[]{1023, 4095, 8191, 16383};
 
@@ -38,6 +43,10 @@ struct Buffers {
     }
 };
 
+constexpr float movingThreshold = 100.f / 144.f; // -20 dB, for full-scale noise. The parameter runs from -120 to 24 dB.
+constexpr int slopeParam = 543, linkParam = 805; // b1_cutSlopeFine (every fifth) and d1_stereoLink in params.lock.
+int slopeChoice(int slope) { return (slope - 6) / 3 + 1; }
+
 std::string value(AEffect* effect, int id) {
     char text[128]{};
     disp(effect, effGetParamDisplay, id, 0, text);
@@ -46,16 +55,18 @@ std::string value(AEffect* effect, int id) {
 
 void configure(AEffect* effect, const Workload& load) {
     if (load.bands) {
-        for (int band = 0; band < 24; ++band) {
+        for (int band = 0; band < load.count; ++band) {
             setParam(effect, 2 + 6 * band, band % 2 ? .4f : .6f);
             setParam(effect, 4 + 6 * band, 1.f);
             if (load.matrix) setParam(effect, 6 + 6 * band, band % 2 ? .25f : .75f);
             if (load.dynamics) {
                 const int first = band ? 192 + 7 * (band - 1) : 145;
-                setParam(effect, first, 0.f);
+                setParam(effect, first, load.moving ? movingThreshold : 0.f);
                 setParam(effect, first + 1, band % 2 ? .7f : .3f); // Range, away from 0.
                 setParam(effect, first + 6, 1.f);
             }
+            if (load.slope) setParam(effect, slopeParam + 5 * band, slopeChoice(load.slope) / 31.f);
+            if (load.unlinked) setParam(effect, linkParam + band, 0.f);
         }
         setParam(effect, 181, 1.f); // Analyzer FFT size.
     }
@@ -83,6 +94,23 @@ void configure(AEffect* effect, const Workload& load) {
     }
 }
 
+// The other state of "+recall" and "+switch": parameter and value, from the one configure() sets.
+std::vector<std::pair<int, float>> otherState(const Workload& load) {
+    std::vector<std::pair<int, float>> other;
+    for (int band = 0; load.bands && band < load.count; ++band) {
+        other.emplace_back(2 + 6 * band, band % 2 ? .45f : .55f);
+        if (load.dynamics) other.emplace_back((band ? 192 + 7 * (band - 1) : 145) + 1, band % 2 ? .65f : .35f);
+    }
+    other.emplace_back(503, .4f); // Gain Scale
+    if (load.limiter) {
+        other.emplace_back(361, .85f);
+        other.emplace_back(365, 0.f); // Sample Peak
+        other.emplace_back(512, 1.f); // 24-bit dither
+    }
+    if (load.spectral) other.emplace_back(522, (180.f - 48.f) / 240.f);
+    return other;
+}
+
 double threadUs() {
     timespec stamp{};
     clock_gettime(CLOCK_THREAD_CPUTIME_ID, &stamp);
@@ -95,9 +123,12 @@ struct Trial {
     int rate, frames, seconds;
     std::vector<Buffers> buffers;
     std::vector<double> wall, cpu;
-    std::vector<std::vector<char>> chunks;
+    std::vector<std::vector<char>> chunks, otherChunks;
+    std::vector<std::pair<int, float>> state, other; // for "+switch"
     int callbackOver = 0, cpuOver = 0, scheduleOver = 0, hopBlocks = 0, recalls = 0, automations = 0;
     double peak = 0., controlMax = 0., hopCpuMax = 0., otherCpuMax = 0., audioCpuUs = 0.;
+    // CPU time of every measured callback by its distance from the last change of "+recall" or "+switch", printed with SBEQ_TRACE set.
+    std::vector<std::pair<int, double>> trace;
     // Resident memory after a tenth of the measured callbacks. Growth from there to the end is a leak or a queue that is not drained.
     long residentEarly = 0;
     long (*residentKiB)() = nullptr;
@@ -105,8 +136,10 @@ struct Trial {
 
     void run() {
         const int instances = static_cast<int>(plugins.size());
-        const int warmup = (rate + frames - 1) / frames;
-        const int measured = warmup * seconds;
+        const int second = (rate + frames - 1) / frames;
+        const int measured = second * seconds;
+        // The settings of the workload replace the engine: for some time two of them run. With 8192 points that took over a second.
+        const int warmup = 3 * second;
         const auto period = std::chrono::duration_cast<Clock::duration>(Microseconds(1.e6 * frames / rate));
         uint32_t random = 2026;
         g.playing = true;
@@ -119,6 +152,21 @@ struct Trial {
                     buffer.in[0][i] = static_cast<float>(3 * (random / 4294967296. - .5));
                     buffer.in[1][i] = -.73f * buffer.in[0][i];
                 }
+            }
+            if (block >= 0 && (workload.recall || workload.switches) && block % (rate / frames / 2) == 0) {
+                const auto before = Clock::now();
+                const bool back = recalls % 2;
+                for (int i = 0; i < instances; ++i) {
+                    auto* effect = plugins[i].e;
+                    if (workload.recall) {
+                        auto& chunk = back ? chunks[i] : otherChunks[i];
+                        finite &= disp(effect, effSetChunk, 0, chunk.size(), chunk.data()) != 0;
+                    } else {
+                        for (const auto& [id, target] : back ? state : other) setParam(effect, id, target);
+                    }
+                }
+                ++recalls;
+                controlMax = std::max(controlMax, Microseconds(Clock::now() - before).count());
             }
             if (block >= 0 && (workload.edits || workload.automateOnly || workload.limiterEdits)) {
                 const auto before = Clock::now();
@@ -161,11 +209,11 @@ struct Trial {
                 wall.push_back(elapsed);
                 const double onCpu = threadUs() - cpuStart;
                 cpu.push_back(onCpu);
+                if (workload.recall || workload.switches) trace.emplace_back(block % (rate / frames / 2), onCpu);
                 cpuOver += onCpu > Microseconds(period).count();
                 // This estimates the original engine's hop from its input
-                // position. A replacement engine warmed by live FIR edits
-                // can run a hop at a different position in this callback.
-                const int hop = spectralFrameSize / 2;
+                // position, counted from the first sample of the run.
+                const int hop = spectralFrameSize / 4;
                 const int sample = (block + warmup) * frames;
                 if (workload.spectral && sample / hop != (sample + frames) / hop) {
                     ++hopBlocks;
@@ -194,7 +242,12 @@ struct Trial {
     }
 };
 
+// Priority of the audio threads of the MPC application (SCHED_RR 20). At the normal one the worker threads of two instances take the
+// core away, and the wall time says nothing about the plug-in.
 void* audioThread(void* data) {
+    sched_param priority{};
+    priority.sched_priority = 20;
+    if (pthread_setschedparam(pthread_self(), SCHED_RR, &priority)) std::fprintf(stderr, "No real-time priority: wall times include other threads\n");
     static_cast<Trial*>(data)->run();
     return nullptr;
 }
@@ -238,6 +291,18 @@ int main(int argc, char** argv) {
     else if (mode != "baseline") return 2;
     load.matrix = full.find("+matrix") != std::string::npos;
     load.dynamics = full.find("+dynamics") != std::string::npos;
+    load.moving = full.find("+moving") != std::string::npos;
+    if (load.moving) load.dynamics = true;
+    load.recall = full.find("+recall") != std::string::npos;
+    load.switches = full.find("+switch") != std::string::npos;
+    load.unlinked = full.find("+unlinked") != std::string::npos;
+    if (const auto at = full.find("+slope"); at != std::string::npos) {
+        load.slope = std::atoi(full.c_str() + at + 6);
+        if (load.slope != 24 && load.slope != 48 && load.slope != 96) return 2;
+    }
+    if (load.unlinked && !load.dynamics) return 2;
+    if (const auto at = full.find("+first"); at != std::string::npos) load.count = std::atoi(full.c_str() + at + 6);
+    if (load.count < 1 || load.count > 24) return 2;
     if (const auto at = full.find('@'); at != std::string::npos) {
         load.natural = full.compare(at + 1, 7, "natural") == 0;
         load.fir = !load.natural;
@@ -250,8 +315,11 @@ int main(int argc, char** argv) {
     Trial trial{plugins, load, rate, frames, seconds};
     trial.buffers.resize(instances);
     trial.chunks.resize(instances);
+    trial.otherChunks.resize(instances);
+    trial.other = otherState(load);
     trial.wall.reserve(seconds * ((rate + frames - 1) / frames));
     trial.cpu.reserve(trial.wall.capacity());
+    trial.trace.reserve(trial.wall.capacity());
     Report report;
     report.print = false;
     for (int i = 0; i < instances; ++i) {
@@ -279,22 +347,32 @@ int main(int argc, char** argv) {
         for (int band = 0; band < 24; ++band) enabled += getParam(effect, 4 + 6 * band) >= .5f;
         const auto limiter = value(effect, 365);
         std::printf("APPLIED instance=%d bands=%d limiter=%s delay=%d expected_delay=%d phase=%s spectral=%s"
-                    " oversampling=%s\n", i, enabled, getParam(effect, 360) >= .5f ? limiter.c_str() : "Off",
+                    " oversampling=%s slope=%s link=%s threshold=%s\n", i, enabled, getParam(effect, 360) >= .5f ? limiter.c_str() : "Off",
                     effect->initialDelay, expectedDelay, value(effect, 508).c_str(), value(effect, 520).c_str(),
-                    value(effect, 511).c_str());
-        if (enabled != (load.bands ? 24 : 0) || effect->initialDelay != expectedDelay ||
+                    value(effect, 511).c_str(), value(effect, slopeParam).c_str(), value(effect, linkParam).c_str(), value(effect, 145).c_str());
+        if ((load.slope && std::atoi(value(effect, slopeParam + 5 * (load.count - 1)).c_str()) != load.slope) ||
+            (load.unlinked && getParam(effect, linkParam + load.count - 1) != 0.f)) return 4;
+        if (enabled != (load.bands ? load.count : 0) || effect->initialDelay != expectedDelay ||
             (load.limiter && (getParam(effect, 360) < .5f || limiter != "True Peak")) ||
             (load.fir && value(effect, 508) != "Linear Phase") ||
             (load.natural && value(effect, 508) != "Natural Phase") ||
             (load.spectral && value(effect, 520) != "On") ||
             (load.activeSpectrum && std::abs(std::atof(value(effect, 522).c_str()) + 52.) > .05) ||
             (load.oversampling && value(effect, 511) != "4x")) return 4;
-        if (load.edits) {
+        const auto save = [effect](std::vector<char>& chunk) {
             void* data = nullptr;
             const auto bytes = disp(effect, effGetChunk, 0, 0, &data);
-            if (!data || bytes <= 0) return 5;
+            if (!data || bytes <= 0) return false;
             const auto* start = static_cast<const char*>(data);
-            trial.chunks[i].assign(start, start + bytes);
+            chunk.assign(start, start + bytes);
+            return true;
+        };
+        if (i == 0) for (const auto& [id, target] : trial.other) trial.state.emplace_back(id, getParam(effect, id));
+        if ((load.edits || load.recall) && !save(trial.chunks[i])) return 5;
+        if (load.recall) {
+            for (const auto& [id, target] : trial.other) setParam(effect, id, target);
+            if (!save(trial.otherChunks[i])) return 5;
+            for (const auto& [id, target] : trial.state) setParam(effect, id, target);
         }
     }
 
@@ -349,6 +427,7 @@ int main(int argc, char** argv) {
                 trial.callbackOver, trial.cpuOver, trial.scheduleOver, trial.hopBlocks, trial.hopCpuMax, trial.otherCpuMax, audioStackBytes / 1024, stackUsed, guard / 1024,
                 after.ru_maxrss, trial.residentEarly, residentKiB(), 100 * (userAndKernel(after) - userAndKernel(before)) / duration,
                 trial.audioCpuUs / (duration * 1.e4), trial.controlMax, trial.automations, trial.recalls, trial.finite ? 1 : 0, trial.peak);
+    if (std::getenv("SBEQ_TRACE")) for (const auto& [distance, us] : trial.trace) std::printf("TRACE %d %.0f\n", distance, us);
     for (auto& plugin : plugins) mpcClose(plugin);
     return trial.finite && trial.peak > .01 ? 0 : 7;
 }

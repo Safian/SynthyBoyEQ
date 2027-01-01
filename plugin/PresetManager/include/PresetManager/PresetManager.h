@@ -1,14 +1,12 @@
 #pragma once
+#include <functional>
 #include <PluginState/PluginState.h>
-#include <PresetManager/LiveEngineSwap.h>
 #include <PresetsAutomation/PresetsAutomation.h>
 #include <stdexcept>
 
 namespace synthyboy::plugin {
-// Stopped transactions own both config and active engine; a bounded live static/output subset is also available.
-// Full recall can use a fixed latency budget or a host-negotiated intrinsic latency.
-// All control operations have one producer; the audio callback never owns history.
-struct HostNegotiatedLatency {};
+// Owns the configuration, its history and the one engine that runs it. A live change is a transaction of that engine; only a stopped
+// edit builds another one. All control operations have one producer; the audio callback never owns history.
 // The settings that only a rebuilt engine can apply, because they change its latency.
 struct Structural {
  std::size_t linearTaps=0,naturalTaps=0,spectralFft=0;dsp::CharacterMode character=dsp::CharacterMode::Clean;unsigned oversampling=1;
@@ -19,34 +17,36 @@ inline Structural structuralOf(const AdvancedConfig& a)noexcept{return {a.linear
 inline void applyStructural(AdvancedConfig& a,const Structural& s)noexcept{
  a.linearPhaseTaps=s.linearTaps;a.naturalPhaseTaps=s.naturalTaps;a.spectralFFT=s.spectralFft;a.character=s.character;a.oversampling=s.oversampling;
 }
-// The nearest slope every phase mode has.
-inline double coarseSlope(double s)noexcept{return std::clamp(std::floor(s/6.+.5)*6.,6.,96.);}
-// A state as an engine with other structural settings can run it: without the linear-phase design a cut has whole 6 dB/oct steps and no Brickwall.
+
+// A state as an engine with other structural settings can run it: without the linear-phase design cuts/shelves have 6 dB/oct steps (no Brickwall) and bell/bandpass have 12 dB/oct steps.
 inline void fitStructural(PluginConfig& c,const Structural& s)noexcept{
  applyStructural(c.advanced,s);
  if(s.linearTaps)return;
- for(auto& b:c.bands)if(b&&(b->type==dsp::FilterType::LowCut||b->type==dsp::FilterType::HighCut)){b->brickwall=false;if(b->cutSlope>0)b->cutSlope=coarseSlope(b->cutSlope);}
+ for(auto& b:c.bands)if(b&&dsp::supportsSlope(b->type)){
+  if(b->type==dsp::FilterType::LowCut||b->type==dsp::FilterType::HighCut)b->brickwall=false;
+  b->cutSlope=dsp::sectionSlope(b->type,b->cutSlope);
+ }
 }
 class PresetManager {
- enum class HostIntent {Commit,Undo,Redo};
- struct PendingHost {PluginConfig state;HostIntent intent;HostLatencyRequest request;};
  std::uint32_t nextBandId_=1; // persistent band ids are never reused, also across undo/redo and recall
- double fs_;dsp::SnapshotHistory<PluginConfig> history_;std::unique_ptr<EQEngine> engine_;std::unique_ptr<LiveEngineSwap> swap_;bool analyzerEnabled_=false;
- std::optional<PendingHost> pendingHost_;
+ double fs_;dsp::SnapshotHistory<PluginConfig,StepFields> history_;std::unique_ptr<EQEngine> engine_;bool analyzerEnabled_=false;
+ // With a latency budget the limiter is padded so that the engine always has exactly this delay. Without one it has the delay of its
+ // settings, and a live change may only touch the bands, the dynamics and the output.
+ std::optional<std::size_t> budget_;
  // history_ holds the REQUESTED config; applied_ is what the running engine was given. They differ in the structural settings until
  // a rebuild, and in the limiter topology while its delay does not fit the fixed budget. chainLatency_ is the delay of the other stages.
  PluginConfig applied_{};std::size_t chainLatency_=0;
- bool fixedBudget()const noexcept{return swap_&&!swap_->negotiatedLatency();}
+ std::function<void()> duringDesign_{};
  void engineBuilt(const PluginConfig& s)noexcept{
   applied_=s;atRate(applied_,fs_);
-  if(fixedBudget())chainLatency_=swap_->engineLatency()-dsp::LookaheadLimiter::latencyFor(fs_,s.limiter).value_or(0);
+  chainLatency_=engine_->filterLatency();
  }
  // Structural settings wait for a rebuild, the limiter topology only when its delay does not fit the budget; every other field goes live.
  PluginConfig runnable(const PluginConfig& s)const noexcept{
   auto run=s;atRate(run,fs_);const auto running=structuralOf(applied_.advanced);
   if(structuralOf(s.advanced)!=running)fitStructural(run,running);
   const auto wanted=dsp::LookaheadLimiter::latencyFor(fs_,s.limiter);
-  if(wanted&&chainLatency_+*wanted>swap_->latency()){run.limiter.enabled=applied_.limiter.enabled;run.limiter.mode=applied_.limiter.mode;run.limiter.lookaheadMs=applied_.limiter.lookaheadMs;}
+  if(wanted&&chainLatency_+*wanted>*budget_){run.limiter.enabled=applied_.limiter.enabled;run.limiter.mode=applied_.limiter.mode;run.limiter.lookaheadMs=applied_.limiter.lookaheadMs;}
   return run;
  }
  // Every accepted configuration carries persistent band ids; new bands (id 0) get the next id.
@@ -54,70 +54,58 @@ class PresetManager {
   if(s.nextBandId<nextBandId_)s.nextBandId=nextBandId_;
   return dsp::assignBandIds(s.bands,s.nextBandId);
  }
+ // Delta is a way to listen, not a part of the sound: Undo, Redo and A/B leave it as it is now.
+ PluginConfig listened(PluginConfig entry)const noexcept{entry.output.delta=state().output.delta;return entry;}
  PluginConfig initialIds(PluginConfig s){
   if(!stageIds(s))throw std::invalid_argument("band id exhausted");
   nextBandId_=s.nextBandId;
   return s;
  }
- void accept(const PluginConfig& s,std::uint64_t group=0,bool step=true)noexcept{
+ void accept(const PluginConfig& s,std::uint64_t group=0,bool step=true,const PluginConfig* moved=nullptr)noexcept{
   if(s.nextBandId>nextBandId_)nextBandId_=s.nextBandId;
+  if(step&&moved)history_.follow(*moved);
   if(step)history_.commit(s,group);else history_.follow(s);
  }
- bool replaceStopped(const PluginConfig& s){if(pendingHost_)return false;if(swap_){try{const auto budget=swap_->negotiatedLatency()?std::optional<std::size_t>{}:std::optional<std::size_t>{swap_->latency()};auto next=std::make_unique<LiveEngineSwap>(fs_,s,budget,swap_->nextTokenSeed());next->configureAnalyzerStopped(analyzerEnabled_);swap_=std::move(next);engineBuilt(s);return true;}catch(const std::exception&){return false;}}auto next=prepareEngine(fs_,s);if(!next)return false;next->configureAnalyzerStopped(analyzerEnabled_);engine_=std::move(next);return true;}
- bool enqueueStatic(const PluginConfig& s)noexcept{if(pendingHost_||!(swap_?swap_->submit(s):engine_->enqueueLiveTransaction(s.bands,s.output,&s.dynamics)))return false;applied_=s;return true;}
- std::optional<HostLatencyRequest> requestHost(const PluginConfig& s,HostIntent intent,bool requireLatencyChange=true)noexcept {
-  if(!swap_||pendingHost_)return {};
-  auto n=s;if(!stageIds(n))return {};
-  auto request=requireLatencyChange?swap_->requestHostLatency(n):swap_->requestScheduled(n);if(request)pendingHost_=PendingHost{n,intent,*request};return request;
+ bool replaceStopped(const PluginConfig& s){
+  try{auto next=prepareEngine(fs_,s,budget_);if(!next)return false;next->configureAnalyzerStopped(analyzerEnabled_);engine_=std::move(next);engineBuilt(s);return true;}catch(const std::exception&){return false;}
+ }
+ // One transaction of the running engine; `run` may differ from applied_ only in settings that leave its latency alone.
+ bool enqueue(const PluginConfig& run)noexcept{
+  try{const EQEngine::LiveSettings settings{run.limiter,run.advanced.spectral,run.ditherBits,run.staticGainScale};
+   if(!engine_->enqueueLiveTransaction(run.bands,run.output,&run.dynamics,&settings,duringDesign_))return false;
+  }catch(const std::exception&){return false;}
+  applied_=run;return true;
+ }
+ bool enqueueLive(const PluginConfig& s,bool withDynamics=false)noexcept{
+  if(budget_)return submitPadded(s);
+  if(!dsp::validBandState(fs_,s.bands)||!sameNonLiveState(state(),s,withDynamics))return false;
+  auto run=s;atRate(run,fs_);return enqueue(run);
  }
 public:
- explicit PresetManager(double fs,const PluginConfig& initial={},std::optional<std::size_t> fixedLatencyBudget={}):fs_(fs),history_(initialIds(initial)){if(fixedLatencyBudget)swap_=std::make_unique<LiveEngineSwap>(fs,history_.current(),*fixedLatencyBudget);else engine_=prepareEngine(fs,history_.current());if(!swap_&&!engine_)throw std::invalid_argument("plugin configuration");engineBuilt(history_.current());}
- PresetManager(double fs,const PluginConfig& initial,HostNegotiatedLatency):fs_(fs),history_(initialIds(initial)),swap_(std::make_unique<LiveEngineSwap>(fs,history_.current(),std::nullopt)){engineBuilt(history_.current());}
+ static constexpr std::size_t maxLatencyBudget=1048576;
+ explicit PresetManager(double fs,const PluginConfig& initial={},std::optional<std::size_t> latencyBudget={}):fs_(fs),history_(initialIds(initial)),budget_(latencyBudget){
+  if(budget_&&*budget_>maxLatencyBudget)throw std::invalid_argument("latency budget");
+  if(!replaceStopped(history_.current()))throw std::invalid_argument("plugin configuration, or its latency exceeds the budget");
+ }
+ // Called on the control thread now and then while a live edit designs a phase filter, for work that cannot wait: a queue that fills up.
+ // It must not commit anything.
+ void duringDesign(std::function<void()> work){duringDesign_=std::move(work);}
  // True while the requested limiter needs another delay than the running engine has; only a stopped rebuild applies it.
  bool latencyPending()const noexcept{
-  if(!fixedBudget())return false;
+  if(!budget_)return false;
   const auto wanted=dsp::LookaheadLimiter::latencyFor(fs_,state().limiter);
-  return wanted&&chainLatency_+*wanted!=swap_->latency();
+  return wanted&&chainLatency_+*wanted!=*budget_;
  }
  // Control thread: the replacement of this manager takes the undo history, the A/B store and the band id high-water mark.
  // Each entry keeps its own structural settings. This manager stays usable: the offer may be withdrawn.
  void handOver(PresetManager& next)const{
   next.history_.adopt(history_);next.nextBandId_=std::max(next.nextBandId_,nextBandId_);
  }
- bool fullLiveEnabled()const noexcept{return static_cast<bool>(swap_);}
- bool hostNegotiatedLatency()const noexcept{return swap_&&swap_->negotiatedLatency();}
- bool fullRecallBusy()noexcept{return pendingHost_.has_value()||(swap_&&swap_->busy());}
- // Different-latency recall is a two-phase control request plus an audio-boundary
- // acknowledgement. Desired history changes only after the control owner polls
- // the successful completion. Same-latency recalls still use commitLive/undoLive.
- std::optional<HostLatencyRequest> requestHostRecall(const PluginConfig& s)noexcept{return requestHost(s,HostIntent::Commit);}
- // General full-state automation for prewarmed structural changes, including
- // FIR coefficients, FFT size and oversampling. A single request is in flight.
- std::optional<HostLatencyRequest> requestScheduledAutomation(const PluginConfig& s)noexcept{return requestHost(s,HostIntent::Commit,false);}
- std::optional<HostLatencyRequest> requestHostUndo()noexcept{const auto* s=history_.undoCandidate();return s?requestHost(*s,HostIntent::Undo):std::nullopt;}
- std::optional<HostLatencyRequest> requestHostRedo()noexcept{const auto* s=history_.redoCandidate();return s?requestHost(*s,HostIntent::Redo):std::nullopt;}
- std::optional<HostLatencyRequest> requestHostAB(unsigned slot)noexcept{const auto* s=history_.abCandidate(slot);return s?requestHostRecall(*s):std::nullopt;}
- std::optional<HostLatencyRequest> requestHostEncodedRecall(const std::string& bytes){auto s=decodePluginState(fs_,bytes);return s?requestHostRecall(*s):std::nullopt;}
- bool hostRecallReady(std::uint32_t token)const noexcept{return swap_&&swap_->ready(token);}
- bool cancelHostRecall(std::uint32_t token)noexcept{return pendingHost_&&pendingHost_->request.token==token&&swap_->cancel(token);}
- // If the host stops callbacks before a pending request can be cancelled by
- // audio, it may explicitly discard it after ALL endpoints have stopped.
- // Already-applied completions are reconciled first. Tokens never restart.
- bool abortHostRecallStopped(){
-  pollHostRecall();if(!pendingHost_)return true;
-  try{const auto budget=swap_->negotiatedLatency()?std::optional<std::size_t>{}:std::optional<std::size_t>{swap_->latency()};auto next=std::make_unique<LiveEngineSwap>(fs_,state(),budget,swap_->nextTokenSeed());next->configureAnalyzerStopped(analyzerEnabled_);swap_=std::move(next);pendingHost_.reset();return true;}catch(const std::exception&){return false;}
- }
- std::optional<HostLatencyOutcome> pollHostRecall()noexcept {
-  if(!pendingHost_||!swap_)return {};
-  auto result=swap_->takeOutcome();if(!result||result->token!=pendingHost_->request.token)return {};
-  if(result->applied){switch(pendingHost_->intent){case HostIntent::Commit:accept(pendingHost_->state);break;case HostIntent::Undo:history_.undo();break;case HostIntent::Redo:history_.redo();break;}applied_=state();}
-  pendingHost_.reset();return result;
- }
  const PluginConfig& state()const noexcept{return history_.current();}
  // What the running engine was given last: state() without the settings that wait for a rebuild.
  const PluginConfig& running()const noexcept{return applied_;}
  // The designed phase stage of running(), for the graph: null in Zero Latency, valid until the next call that changes the engine.
- const SignalChain::PhaseBank* phaseBank()const noexcept{return swap_?swap_->phaseBank():engine_->phaseBank();}
+ const SignalChain::PhaseBank* phaseBank()const noexcept{return engine_->phaseBank();}
  // Preserve the allocator high-water mark when saving or replacing a manager.
  PluginConfig snapshot()const noexcept{
   auto current=state();
@@ -129,103 +117,82 @@ public:
  // transaction later; consult telemetry before claiming it was applied.
  bool commitLiveStatic(const dsp::BandState& bands,const OutputConfig& output) noexcept {
   auto next=state();next.bands=bands;next.output=output;if(!stageIds(next))return false;
-  if(!enqueueStatic(next))return false;
+  if(!enqueueLive(next,true))return false;
   accept(next);return true;
  }
  // Live split uses the same canonical split law as stopped edits. Dynamic slots
  // are rejected because a static transaction cannot migrate their detector state.
- bool auditionBand(std::size_t slot) noexcept {const auto& bands=(fixedBudget()?applied_:state()).bands;return !pendingHost_&&slot<bands.size()&&bands[slot]&&(swap_?swap_->audition(bands[slot]):engine_->enqueueAudition(bands[slot]));}
- bool listenSidechain(std::optional<std::size_t> slot) noexcept {return !pendingHost_&&(swap_?swap_->listen(slot):engine_->enqueueSidechainListen(slot));}
- bool clearAudition() noexcept {return !pendingHost_&&(swap_?swap_->audition(std::nullopt):engine_->enqueueAudition(std::nullopt));}
+ bool auditionBand(std::size_t slot) noexcept {const auto& bands=applied_.bands;return slot<bands.size()&&bands[slot]&&engine_->enqueueAudition(bands[slot]);}
+ bool listenSidechain(std::optional<std::size_t> slot) noexcept {return engine_->enqueueSidechainListen(slot);}
+ bool clearAudition() noexcept {return engine_->enqueueAudition(std::nullopt);}
  bool splitLiveStatic(std::size_t source,bool midSide) noexcept {
   const auto& s=state();if(source>=s.bands.size()-1||!s.bands[source]||s.bands[source+1]||s.dynamics[source]||s.dynamics[source+1])return false;
   auto pair=dsp::splitStereoBand(*s.bands[source],midSide);if(!pair)return false;
   auto bands=s.bands;bands[source]=(*pair)[0];bands[source+1]=(*pair)[1];return commitLiveStatic(bands,s.output);
  }
- // A complete serialized preset may be recalled while running only if its
- // stopped-only fields match. Never silently discard unsupported changes.
- // Compatible live recall includes all dynamic slots as a single transaction.
- // Phase/latency, limiter, spectral configuration, dither and gain scale remain fixed here;
- // the padded path (submitPadded) also edits the numeric limiter controls in place.
-private:
- bool enqueueCompatibleLive(const PluginConfig& s){if(pendingHost_||!(swap_?swap_->submit(s):sameNonLiveState(state(),s,false)&&engine_->enqueueLiveTransaction(s.bands,s.output,&s.dynamics)))return false;applied_=s;return true;}
-public:
- bool commitLive(const PluginConfig& input){auto s=input;if(!stageIds(s))return false;if(!enqueueCompatibleLive(s))return false;accept(s);return true;}
- // Fixed-latency adapter entry point: retain histories for compatible edits,
- // and use the existing warmed swap only for structural changes.
- bool submitPadded(const PluginConfig& s){
-  if(!fixedBudget()||pendingHost_)return false;
-  const auto run=runnable(s);
-  if(!(sameNonLiveState(applied_,run,false,false)?swap_->submitCompatible(run):swap_->submit(run)))return false;
-  applied_=run;return true;
- }
- // Without `step` the change goes live and is saved, but Undo does not know it (automation).
- bool commitLivePadded(const PluginConfig& input,std::uint64_t group=0,bool step=true){
+ // A complete preset goes live with all dynamic slots as a single transaction. Without a latency budget it is refused if a
+ // stopped-only field differs, never silently cut.
+ bool commitLive(const PluginConfig& input){auto s=input;if(!stageIds(s))return false;if(!enqueueLive(s))return false;accept(s);return true;}
+ // With a latency budget. The running engine takes the whole state; what it cannot take is held back by runnable().
+ bool submitPadded(const PluginConfig& s)noexcept{return budget_&&enqueue(runnable(s));}
+ // Without `step` the change goes live and is saved, but Undo does not know it (automation). With both in one change, `moved` is the
+ // present state with the part that is no step.
+ bool commitLivePadded(const PluginConfig& input,std::uint64_t group=0,bool step=true,const PluginConfig* moved=nullptr){
   auto s=input;if(!stageIds(s))return false;
   if(!submitPadded(s))return false;
-  accept(s,group,step);return true;
+  accept(s,group,step,moved);return true;
  }
  // The changes since `before` were an edit after all.
  void insertStep(const PluginConfig& before,std::uint64_t group)noexcept{history_.insertStep(before,group);}
  // False: a padded edit may have to wait for the audio thread. True: only an invalid configuration can be refused.
- bool acceptsPaddedEdit()noexcept{return swap_&&!swap_->negotiatedLatency()&&!pendingHost_&&swap_->acceptsEdit();}
- bool resetPaddedAudioQuiescent()noexcept{return swap_&&swap_->resetFixedAudioQuiescent();}
- bool replayPaddedState()noexcept{
-  if(!swap_||swap_->negotiatedLatency()||pendingHost_)return false;
-  // Phase designs reject in-place transactions. Use the fixed-budget
-  // replacement path on the control thread, without adding an undo entry.
-  const auto& a=applied_.advanced;
-  if(a.linearPhaseTaps||a.naturalPhaseTaps)return swap_->submit(applied_);
-  return swap_->submitCompatible(applied_);
- }
+ bool acceptsPaddedEdit()noexcept{return budget_&&engine_->acceptsTransaction();}
+ // Called by the audio endpoint while the sole control producer and the telemetry consumers are explicitly quiescent. Commands in the
+ // queue are dropped, so the producer then replays what the engine was given before it goes on.
+ void resetAudioQuiescent()noexcept{engine_->reset();}
+ bool replay()noexcept{return enqueue(PluginConfig(applied_));}
  bool decodeAndCommitLive(const std::string& bytes){auto s=decodePluginState(fs_,bytes);return s&&commitLive(*s);}
- bool recallLiveAB(unsigned i){const auto* s=history_.abCandidate(i);return s&&commitLive(*s);}
- bool undoLive(){const auto* s=history_.undoCandidate();return s&&enqueueCompatibleLive(*s)&&history_.undo();}
+ bool recallLiveAB(unsigned i){const auto* s=history_.abCandidate(i);return s&&commitLive(listened(*s));}
+ bool undoLive(){const auto s=history_.undoTarget();if(!s)return false;const auto c=listened(*s);return enqueueLive(c)&&history_.undo(c);}
  // Fixed-latency adapter: undo / redo / A-B recall through the same padded transaction path as commitLivePadded.
  // An entry refused although the engine had room cannot be realised: it is dropped, so it does not block the ones behind it.
- bool undoLivePadded(){
-  while(const auto* s=history_.undoCandidate()){const auto c=*s;if(submitPadded(c))return history_.undo();if(!acceptsPaddedEdit())break;history_.dropUndo();}
+ // `settle` may complete the state with the values that follow from others, such as the estimated auto gain.
+ template<class Settle> bool undoLivePadded(Settle&& settle){
+  while(const auto s=history_.undoTarget()){auto c=listened(*s);settle(c);if(submitPadded(c))return history_.undo(c);if(!acceptsPaddedEdit())break;history_.dropUndo();}
   return false;
  }
- bool redoLivePadded(){
-  while(const auto* s=history_.redoCandidate()){const auto c=*s;if(submitPadded(c))return history_.redo();if(!acceptsPaddedEdit())break;history_.dropRedo();}
+ template<class Settle> bool redoLivePadded(Settle&& settle){
+  while(const auto s=history_.redoTarget()){auto c=listened(*s);settle(c);if(submitPadded(c))return history_.redo(c);if(!acceptsPaddedEdit())break;history_.dropRedo();}
   return false;
  }
- bool recallLivePaddedAB(unsigned i){const auto* s=history_.abCandidate(i);if(!s)return false;const auto c=*s;return commitLivePadded(c);}
+ bool undoLivePadded(){return undoLivePadded([](PluginConfig&){});}
+ bool redoLivePadded(){return redoLivePadded([](PluginConfig&){});}
+ // Automation moves a setting, not one side of the comparison.
+ void carryAB(const PluginConfig& before,const PluginConfig& after)noexcept{history_.carryAB(before,after);}
+ template<class Settle> bool recallLivePaddedAB(unsigned i,Settle&& settle){
+  const auto* s=history_.abCandidate(i);if(!s)return false;
+  auto c=listened(*s);settle(c);return commitLivePadded(c);
+ }
+ bool recallLivePaddedAB(unsigned i){return recallLivePaddedAB(i,[](PluginConfig&){});}
  bool hasAB(unsigned i)const noexcept{return history_.abCandidate(i)!=nullptr;}
- bool redoLive(){const auto* s=history_.redoCandidate();return s&&enqueueCompatibleLive(*s)&&history_.redo();}
+ bool redoLive(){const auto s=history_.redoTarget();if(!s)return false;const auto c=listened(*s);return enqueueLive(c)&&history_.redo(c);}
  bool decodeAndCommitLiveStatic(const std::string& bytes){auto s=decodePluginState(fs_,bytes);return s&&sameNonLiveState(state(),*s)&&commitLiveStatic(s->bands,s->output);}
- bool recallLiveStaticAB(unsigned i) noexcept {const auto* s=history_.abCandidate(i);return s&&commitLiveStatic(s->bands,s->output);}
+ bool recallLiveStaticAB(unsigned i) noexcept {const auto* s=history_.abCandidate(i);return s&&commitLiveStatic(s->bands,listened(*s).output);}
  // Live history traversal is safe only when every stopped-only setting is unchanged.
  // A rejected or saturated queue leaves the desired state and history intact.
- bool undoLiveStatic(){const auto* s=history_.undoCandidate();if(!s||!sameNonLiveState(state(),*s)||!enqueueStatic(*s))return false;return history_.undo();}
- bool redoLiveStatic(){const auto* s=history_.redoCandidate();if(!s||!sameNonLiveState(state(),*s)||!enqueueStatic(*s))return false;return history_.redo();}
- bool undo(){const auto* s=history_.undoCandidate();if(!s)return false;if(!replaceStopped(*s))return false;return history_.undo();}
- bool redo(){const auto* s=history_.redoCandidate();if(!s)return false;if(!replaceStopped(*s))return false;return history_.redo();}
- bool saveAB(unsigned i)noexcept{return !pendingHost_&&history_.saveAB(i);}
- bool recallAB(unsigned i){const auto* s=history_.abCandidate(i);return s&&commit(*s);}
+ bool undoLiveStatic(){const auto s=history_.undoTarget();if(!s||!sameNonLiveState(state(),*s))return false;const auto c=listened(*s);return enqueueLive(c,true)&&history_.undo(c);}
+ bool redoLiveStatic(){const auto s=history_.redoTarget();if(!s||!sameNonLiveState(state(),*s))return false;const auto c=listened(*s);return enqueueLive(c,true)&&history_.redo(c);}
+ bool undo(){const auto s=history_.undoTarget();if(!s)return false;const auto c=listened(*s);return replaceStopped(c)&&history_.undo(c);}
+ bool redo(){const auto s=history_.redoTarget();if(!s)return false;const auto c=listened(*s);return replaceStopped(c)&&history_.redo(c);}
+ bool saveAB(unsigned i)noexcept{return history_.saveAB(i);}
+ bool recallAB(unsigned i){const auto* s=history_.abCandidate(i);return s&&commit(listened(*s));}
  std::optional<std::string> encode()const{return encodePluginState(fs_,snapshot());}
  bool decodeAndCommit(const std::string& bytes){auto s=decodePluginState(fs_,bytes);return s&&commit(*s);}
- std::size_t latency()const noexcept{return swap_?swap_->latency():engine_->latency();}
+ std::size_t latency()const noexcept{return engine_->latency();}
  // Rebuild the accepted desired state rather than discard pending live transactions.
- bool resetStopped(){return replaceStopped(fixedBudget()?PluginConfig(applied_):state());}
- // Direct-engine mode only. Audio endpoint calls this while the sole control
- // producer is explicitly quiescent. Pending commands are discarded; the
- // producer must then replay the canonical desired state before resuming edits.
- bool resetDirectAudioQuiescent() noexcept {
-  if(swap_||!engine_)return false;
-  engine_->reset();return true;
- }
- // Control producer only; replay without adding a duplicate undo entry.
- bool replayDirectState() noexcept {
-  return !swap_&&!pendingHost_&&engine_->enqueueLiveTransaction(state().bands,state().output,&state().dynamics);
- }
- bool process(float* l,float* r,std::size_t n,const float* el=nullptr,const float* er=nullptr)noexcept{return swap_?swap_->process(l,r,n,el,er):engine_->process(l,r,n,el,er);}
- bool processHostBoundary(float* l,float* r,std::size_t n,std::uint32_t token,std::size_t acknowledgedLatency,const float* el=nullptr,const float* er=nullptr)noexcept{return swap_&&swap_->processHostBoundary(l,r,n,token,acknowledgedLatency,el,er);}
- bool processScheduledAutomation(float* l,float* r,std::size_t n,std::uint32_t token,std::size_t offset,std::size_t acknowledgedLatency,const float* el=nullptr,const float* er=nullptr)noexcept{return swap_&&swap_->processScheduled(l,r,n,token,offset,acknowledgedLatency,el,er);}
- void configureAnalyzerStopped(bool enabled) noexcept {analyzerEnabled_=enabled;if(swap_)swap_->configureAnalyzerStopped(enabled);else engine_->configureAnalyzerStopped(enabled);}
- bool pollAnalyzer(AnalyzerPacket& packet) noexcept {return swap_?swap_->pollAnalyzer(packet):engine_->pollAnalyzer(packet);}
- bool pollTelemetry(EQTelemetry& result)noexcept{return swap_?swap_->pollTelemetry(result):engine_->pollTelemetry(result);}
+ bool resetStopped(){return replaceStopped(PluginConfig(applied_));}
+ bool process(float* l,float* r,std::size_t n,const float* el=nullptr,const float* er=nullptr)noexcept{return engine_->process(l,r,n,el,er);}
+ void configureAnalyzerStopped(bool enabled) noexcept {analyzerEnabled_=enabled;engine_->configureAnalyzerStopped(enabled);}
+ bool pollAnalyzer(AnalyzerPacket& packet) noexcept {return engine_->pollAnalyzer(packet);}
+ bool pollTelemetry(EQTelemetry& result)noexcept{return engine_->pollTelemetry(result);}
 };
 }
-

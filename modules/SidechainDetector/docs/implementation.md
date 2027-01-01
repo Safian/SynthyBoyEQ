@@ -4,4 +4,6 @@ One mono detector path per channel supplied by caller. Optional linked filter pr
 
 [Public API / source](../include/SidechainDetector/SidechainDetector.h) · [Test source](../tests/test.cpp). This is a scalar host baseline, not a production optimization decision. No MPC validation yet.
 
+`filter` and `filterStereo` run the filters alone over a block of finite samples, for one detector or two with the same settings; the caller follows the level with [EnvelopeBank](../../EnvelopeFollower/docs/implementation.md), set up from `follower()`.
+
 Optional automatic timing forwards the existing [EnvelopeFollower](../../EnvelopeFollower/README.md) contract. No duplicate detector timing law.

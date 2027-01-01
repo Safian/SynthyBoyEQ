@@ -71,15 +71,5 @@ public:
    default:return {};
   }
  }
- // Caller owns the control-side configuration, including preset synchronization.
- // Only publish the proposed state when the engine accepts the queued edit.
- template<class Engine>
- static bool enqueue(Engine& engine,std::uint32_t internalId,std::array<std::optional<Config>,dsp::eq_parameters::capacity>& bands,double n) noexcept {
-  auto address=Registry::decode(internalId);if(!address)return false;
-  auto& current=bands[address->slot];if(!current)return false;
-  auto next=edit(*current,address->field,n);
-  if(!next||!engine.enqueueBand(address->slot,*next))return false;
-  current=*next;return true;
- }
 };
 }

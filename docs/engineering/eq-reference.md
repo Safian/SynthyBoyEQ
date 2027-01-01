@@ -75,7 +75,7 @@ A cut with a slope and Q 0.3 to 8 stays within 3.6 dB above −20 dB. The errors
 | Flat Tilt | Poles and zeros spread evenly on a log axis ([CCRMA](https://ccrma.stanford.edu/~jos/spectilt/Exponentially_Distributed_Real_Pole_Zero.html)) plus one or two fitted correction sections | [The spread sections](../../modules/FlatTiltFilter/include/FlatTiltFilter/FlatTiltFilter.h) with one fitted correction section | Agrees |
 | Tilt Shelf | One high shelf with half its gain taken off | [The same](../../modules/TiltShelfFilter/include/TiltShelfFilter/TiltShelfFilter.h) | Agrees |
 | Meaning of Q | Width independent of gain, boost and cut symmetric; a link between gain and Q as an option | The same, no link | Agrees |
-| Steeper bells, shelves and band passes | Offered by several equalizers up to 96 dB/oct | Slopes for cuts only | Option |
+| Steeper bells, shelves and band passes | Offered by several equalizers up to 96 dB/oct | [Butterworth cascades](../../modules/FractionalSlope/include/FractionalSlope/FractionalSlope.h) up to 96 dB/oct | Agrees |
 | Sections and precision | 64-bit second-order sections in transposed direct form II ([Smith](https://ccrma.stanford.edu/~jos/filters/Numerical_Robustness_TDF_II.html)), denormals flushed | [The same](../../modules/Biquad/include/Biquad/Biquad.h) with a [flush guard](../../platform/MPC/SDKAdapter/include/SDKAdapter/DenormalScope.h) on every callback | Agrees |
 | Edits while playing | Short coefficient glide within one structure, crossfade between structures. A state variable filter where the movement is fast ([Wishnick](https://dafx14.fau.de/papers/dafx14_aaron_wishnick_time_varying_filters_for_.pdf)) | [Glide and crossfade of 5 ms](../../modules/ParametricEQ/include/ParametricEQ/ParametricEQ.h). Edits come at user speed | Reason. Jumps of Q and gain are part of the [report](verification.md#report-of-the-built-engine) |
 | Frequency range | The same setting means the same frequency at every sample rate | [The same](../../plugin/ParameterRegistry/include/ParameterRegistry/ParameterRegistry.h), 10 Hz to 30 kHz; the engine stops at 0.49 of the rate | Agrees |
@@ -120,7 +120,7 @@ A sharp bass band is not fully resolved even at 16383 taps, so the graph shows t
 | Auto Timing | Two release stages, or times from the crest factor | Two stages | Agrees |
 | Auto Threshold | A slow program level with warm-up, silence floor and gate, plus a margin | [The same](../../modules/EnvelopeFollower/include/EnvelopeFollower/LevelReference.h) | Agrees |
 | Side chain | Follows the band, or free cuts over the whole range, with listening | The same | Agrees. The device has no second input for an external key |
-| Stereo link | The louder channel moves both; adjustable from 0 to 100 percent in some | Always linked | Agrees; the amount is an option |
+| Stereo link | The louder channel moves both; adjustable from 0 to 100 percent in some | Adjustable 0 to 100 percent (`stereoLink`), 100% fast path | Agrees |
 | Lookahead | Audio delayed, detector not; up to 20 ms ([Pro-MB](https://fabfilter.com/help/pro-mb/using/basicbandcontrols)) | None, no delay | Option |
 | Movement without zipper noise | Control-rate gain with a ramp per sample | Every 16 samples, in four steps of the filter's own coefficients | Agrees |
 
@@ -165,14 +165,14 @@ A sharp bass band is not fully resolved even at 16383 taps, so the graph shows t
 | Topic | Best method today | This engine | State |
 |---|---|---|---|
 | Audio thread | No memory requests, locks or waiting, checked by a tool ([Clang](https://clang.llvm.org/docs/RealtimeSanitizer.html)) | [The engine runs clean](verification.md#realtime-sanitizer) under this tool. The callback of the MPC adapter is not part of the run | Agrees |
-| Saved projects | Fixed parameter numbers and a versioned state with plain values ([CLAP](https://raw.githubusercontent.com/free-audio/clap/main/include/clap/ext/params.h)) | [Locked table](../../platform/MPC/SDKAdapter/params.lock) and [versioned state](../../plugin/PluginState/include/PluginState/PluginState.h) | Agrees. A new entry in a choice list shifts recorded automation: SCOPE-01 |
+| Saved projects | Fixed parameter numbers and a versioned state with plain values ([CLAP](https://raw.githubusercontent.com/free-audio/clap/main/include/clap/ext/params.h)) | [Locked table](../../platform/MPC/SDKAdapter/params.lock) and [versioned state](../../plugin/PluginState/include/PluginState/PluginState.h) | Agrees. A new entry in a choice list shifts recorded automation, so the table of 1.0 is frozen |
 | Undo and A/B | Edits of the user are steps, automation is not ([Pro-Q](https://www.fabfilter.com/help/pro-q/using/undoredo)) | [The same](../../platform/MPC/SDKAdapter/README.md). The MPC does not mark automation, so during playback the way a change arrives decides | Agrees |
 | Report of the whole plug-in | Response, phase, impulse, distortion, noise and null, measured from outside ([Plugin Doctor](https://www.ddmf.eu/pdfmanuals/PlugindoctorManual.pdf)) | [The same](verification.md#report-of-the-built-engine) for the engine, on a host computer | Agrees |
-| Listening to the difference, band from a spectrum peak | Delta listening; [Spectrum Grab](https://www.fabfilter.com/help/pro-q/using/spectrumgrab) | Delta for the spectral stage only | Option |
+| Listening to the difference, band from a spectrum peak | Delta listening; [Spectrum Grab](https://www.fabfilter.com/help/pro-q/using/spectrumgrab) | Whole-EQ Delta (`out_delta`), Spectral Delta, and Spectrum Grab (`GrabPeak` + `findPeakNear`) | Agrees |
 
 ## Options
 
-Not faults and not planned. They need a decision about scope before any work: steeper bells and shelves, mixed phase, lookahead for dynamic bands, adjustable stereo link, frequency-dependent spectral timing, Delta listening for the whole EQ, and a band from a spectrum peak. Of these, Delta and the spectrum peak are the cheapest on this device: the delayed dry signal and the [peak search](../../modules/SpectrumAnalyzer/include/SpectrumAnalyzer/SpectrumAnalyzer.h) already exist.
+Four options are integrated for 1.0: steeper bells, shelves and band passes, adjustable dynamic stereo link, whole-EQ Delta listening and Spectrum Grab. Deferred for post-1.0: mixed phase, lookahead for dynamic bands (no MPC PDC), and frequency-dependent spectral timing.
 
 ## Limits of this survey
 

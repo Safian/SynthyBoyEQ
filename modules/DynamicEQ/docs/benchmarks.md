@@ -10,7 +10,35 @@ Apple M5 Pro, Apple Clang, `-O3 -DNDEBUG`, 44.1 kHz. 24 enabled stereo bands (Be
 | reduction clamped at the Range | 55 µs | 45 µs | 35 µs |
 | inside a 48 dB knee | 71 µs | 58 µs | 36 µs |
 
-One `configure` takes about 3 µs for a Bell and 66 µs for a shelf; the former one took under 0.1 µs. `sizeof(DynamicEQ)` is 3160 bytes (880 before). No MPC measurement.
+One `configure` takes about 3 µs for a Bell and 66 µs for a shelf; the former one took under 0.1 µs. `sizeof(DynamicEQ)` was 3160 bytes (880 before). No MPC measurement.
+
+`sizeof(DynamicEQ)` is 11072 bytes. The following times are from the build with the first cascades (9120 bytes). One stereo Bell with Static Gain 6 dB on the same Mac (`-O2`, 10 s of audio) took 27 ns per sample at 12 dB/oct, 31 ns at 24, 37 ns at 48 and 55 ns at 96 dB/oct, detector included. The load on Key 61 is in the [callback measurements](../../../plugin/EQEngine/benchmarks/mpc-host.md#key-61-steep-slopes-and-stereo-link-round-of-2026-12-31).
+
+## Block kernel on Key 61
+
+ARMv7 (GCC 12.2, `-O3`), Key 61 at 1.6 GHz, best of 9 runs, 24 stereo Bells in one piece with their static band, gain moving at every control tick, µs per 128 frames:
+
+| Slope | Stereo Link | Filter, gain at rest | Filter, gain moving |
+|---|---|---:|---:|
+| 12 dB/oct | 100 % | 87 | 151 |
+| 12 dB/oct | 0 % | 90 | 211 |
+| 24 dB/oct | 100 % | 151 | 234 |
+| 24 dB/oct | 0 % | 154 | 307 |
+| 48 dB/oct | 100 % | 232 | 354 |
+| 48 dB/oct | 0 % | 237 | 451 |
+| 96 dB/oct | 100 % | 445 | 650 |
+| 96 dB/oct | 0 % | 451 | 803 |
+
+The whole stage at 96 dB/oct, detector included, against the build before it (`2f5b584`):
+
+| Threshold | Stereo Link | Before | Now |
+|---|---|---:|---:|
+| -120 dB, the gain rests at the Range | 100 % | 1550 | 695 |
+| -120 dB | 0 % | 1924 | 782 |
+| -20 dB, the gain moves all the time | 100 % | 1930 | 875 |
+| -20 dB | 0 % | 2667 | 1077 |
+
+The table of the build before it was measured with a gain at rest in the whole stage, not with a moving one as it said. A section costs 18 ns per stereo sample (28 ns before). What did not help: two channels side by side with four sections at once (more registers needed than there are), widening the coefficients with vector instructions, and `-mtune=cortex-a17`. GCC takes a comparison of singles (`vcgtq_f32`) apart into four scalar ones on ARMv7, so `Quad::above` compares the bits as integers. Single precision would be faster still, but its rounding noise rises towards low corners, so the filter stays in double precision.
 
 ## Former parallel correction
 

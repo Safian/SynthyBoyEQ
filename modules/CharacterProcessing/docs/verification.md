@@ -16,19 +16,19 @@ See remaining tasks, [benchmark plan](benchmarks.md) and [global verification po
 
 The Release test executable's `--measure` mode reports mode ordinal, oversampling factor, tone frequency, peak input, RMS level change, THD+N and third-harmonic component relative to the fundamental, all level columns in dB. It settles for 480 samples and measures 2400 coherent samples at 48 kHz on a grid of 1, 7 and 11 kHz, amplitudes 0.1, 0.5 and 0.9 and factors 1×, 2× and 4×. The fixture obtains the fundamental by direct sine/cosine projection and subtracts its power from total mean-square energy. The 11 kHz third harmonic appears at 15 kHz when it aliases.
 
-The 0.9-peak Warm 11 kHz row measured RMS changes of −2.035, −2.061 and −2.061 dB, with folded-third levels of −22.44, −112.61 and −110.66 dBc at 1×, 2× and 4×. This is a relative level measurement on a synthetic tone. Sonic and loudness targets and detailed mode-transition artifacts still need separate acceptance criteria.
+The 0.9-peak Warm 11 kHz row measured RMS changes of −2.035, −2.061 and −2.061 dB, with folded-third levels of −22.44, −112.61 and −110.66 dBc at 1×, 2× and 4×. This is a relative level measurement on a synthetic tone. The targets are in the [feature](feature.md#targets).
 
 ## Live Subtle and Warm transitions
 
-The Release fixture runs the live processor and two steady-mode references on the same 48 kHz, 1 kHz sine. Each trial warms up for 480 samples, switches at one of the 48 tone phases and measures the next 240 samples. The step is the absolute difference between consecutive output samples. The excess step is the amount by which it exceeds the larger step of the two steady references at the same sample phase. The settling count is the earliest sample offset after which the live output stays within `1e-8` of the destination reference for the rest of the window. Level change is the destination-to-source steady RMS ratio over the final tone period. Values in the table are the worst measured phase and direction at 0.9 peak input, with the level change shown for Subtle → Warm.
+A change of mode moves the drive over 1024 input samples (23 ms at 44.1 kHz). The test switches a 1 kHz sine at each of its 48 phases and compares the live output with both steady modes. The excess step is how far a step between two output samples goes beyond the larger step of the steady references. 48 kHz, 0.9 peak input, worst phase and direction:
 
-| Factor | Unchanged latency (samples) | RMS change (dB) | Peak step | Peak excess step | Settling (samples) |
-|---:|---:|---:|---:|---:|---:|
-| 1× | 0 | −1.824 | 0.2151 | 0.2063 | 0 |
-| 2× | 32 | −1.824 | 0.1672 | 0.1565 | 32 |
-| 4× | 32 | −1.824 | 0.1505 | 0.1387 | 32 |
+| Factor | Latency (samples) | RMS change, Subtle → Warm (dB) | Peak excess step | Settled after (samples) |
+|---:|---:|---:|---:|---:|
+| 1× | 0 | −1.824 | 0.0000069 | 1024 |
+| 2× | 47 | −1.824 | 0.0000069 | 1061 |
+| 4× | 53 | −1.824 | 0.0000069 | 1065 |
 
-At 0.1 peak input, the level change was −0.029 dB, peak excess step was at most 0.000426 and the oversampled cases settled in 31 samples. Warm → Subtle reversed the level change. Release results on Darwin arm64, Apple Clang 21. The pulse-like step at high drive and the steady level change are separate quantities to check during listening at matched level and during native automation on both MPC models.
+The hard switch before 2027-01-01 had an excess step of 0.14 to 0.21 at this level, which is a click. The test allows 0.001 and covers a change back in the middle of the fade.
 
 From the project root:
 

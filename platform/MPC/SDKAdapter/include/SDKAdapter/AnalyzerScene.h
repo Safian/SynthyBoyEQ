@@ -18,11 +18,12 @@ namespace synthyboy::mpc {
 enum class AnalyzerMode {Spectrum,RTA,Spectrogram,Waterfall,Goniometer,StereoFrequency,Waveform};
 struct AnalyzerSettings {
  static constexpr unsigned hopSamples=512;
+ unsigned hop()const noexcept{return fftSize>=8192?1024:hopSamples;}
  unsigned historyStride()const noexcept{
   return std::isfinite(speed)&&speed>0?unsigned(std::clamp(std::round(1./speed),1.,8.)):1;
  }
  double historyRowSeconds(double fs)const noexcept{
-  return historyStride()*hopSamples/std::max(1.,fs);
+  return historyStride()*hop()/std::max(1.,fs);
  }
  unsigned source=0, bandsPerOctave=3, palette=0, fftSize=2048, rtaWeighting=0, compare=0;   // rtaWeighting: Flat / A / C (display only); compare: Off / Reference / Difference
  double rtaAverageMs=80;
@@ -92,7 +93,7 @@ class AnalyzerScene {
  // Both channels of one signal: one transform per frame, one smoothed spectrum per channel.
  struct Signal {
   dsp::SpectrumPairStream stream;dsp::SpectrumDisplayState display;
-  Signal(const AnalyzerSettings& s):stream(s.fftSize,AnalyzerSettings::hopSamples,s.window),display(s.fftSize/2+1,2){}
+  Signal(const AnalyzerSettings& s):stream(s.fftSize,s.hop(),s.window),display(s.fftSize/2+1,2){}
   void reset()noexcept{stream.reset();display.reset();}
  };
  using RTAPair=std::array<std::unique_ptr<dsp::RTAAnalyzer>,2>;
@@ -116,7 +117,7 @@ class AnalyzerScene {
  bool ready_=false;
  std::uint64_t frame_=0;
  double highHz()const noexcept{return std::min(20000.,fs_*.5);}
- double hopMs()const noexcept{return 1000.*AnalyzerSettings::hopSamples/fs_;}
+ double hopMs()const noexcept{return 1000.*settings_.hop()/fs_;}
  static RTAPair makeRta(const AnalyzerSettings& s,double fs){
   RTAPair p;for(auto& r:p)r=std::make_unique<dsp::RTAAnalyzer>(s.fftSize,fs,s.bandsPerOctave,20,std::min(20000.,fs*.5));
   return p;
@@ -193,6 +194,11 @@ public:
   return true;
  }
  bool ready()const noexcept{return ready_;}
+ std::optional<dsp::SpectrumPeak> findPeakNear(double targetHz,double maxOctaves=0.35,double minimumDb=-80.)const noexcept{
+  const auto* sig=settings_.source==1?pre_.get():post_.get();
+  if(!sig||!ready_||!(fs_>0))return {};
+  return sig->display.findPeakNear(targetHz,fs_,maxOctaves,minimumDb);
+ }
  // Control thread: an extra consumer of every drained packet (the auto gain measurement).
  void packetTap(std::function<void(const plugin::AnalyzerPacket&)> tap){tap_=std::move(tap);}
  std::uint64_t frame()const noexcept{return frame_;}

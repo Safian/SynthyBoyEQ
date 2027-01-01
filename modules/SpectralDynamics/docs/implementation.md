@@ -1,6 +1,6 @@
 # SpectralDynamics — implementation
 
-Mono streaming STFT resonance control with a paired stereo call. Square-root Hann on analysis and synthesis, four frames per FFT length (hop N/4), N samples of latency. Allocation only on construction; configure and reset on the owner while stopped; the gain snapshot is owner-thread-only.
+Mono streaming STFT resonance control with a paired stereo call. Square-root Hann on analysis and synthesis, without weight at its two ends for long frames ([slack](#real-time-work)), four frames per FFT length (hop N/4), N samples of latency. Allocation only on construction; configure and reset on the owner while stopped; the gain snapshot is owner-thread-only.
 
 [Public API](../include/SpectralDynamics/SpectralDynamics.h) · [Targeted test](../tests/test.cpp) · [Mathematics](mathematics.md) · [Research](research.md) · [Parameters](../parameters.json)
 
@@ -26,9 +26,11 @@ A non-finite program sample counts as zero and finite samples are bounded to ±1
 
 ## Real-time work
 
-Analysis uses the shared [packed real FFT](../../FFT/docs/implementation.md). While the last quarter of a frame arrives, which is the whole hop at N/4, the input pairs are windowed and the first two radix-four stages run in the spectrum storage. The remaining stages, the gain and the inverse start at the frame boundary. Frames keep their inverse result or a unity mark and are windowed in sections of at most 64 samples as they become due. At 8192 points the last two inverse stages run by column with the first output sections.
+Analysis uses the shared [packed real FFT](../../FFT/docs/implementation.md). While the last quarter of a frame arrives, which is the whole hop at N/4, the input pairs are windowed and the first two radix-four stages run in the spectrum storage. The first and last N/64 samples of a frame of 2048 points or more have no weight ([window](mathematics.md)). So the frame can be analysed from N/64 samples before its end, and its output is due N/64 samples after it. The remaining work is done in seven steps across these 2N/64 samples: the forward transform of each channel, the gains, and the inverse of each channel. At 8192 points that is 256 samples, with a step every 32 samples. The delay stays N. Shorter frames are done at the boundary in one piece. Frames keep their inverse result or a unity mark and are windowed in sections of at most 64 samples as they become due. At 8192 points the last two inverse stages run by column with the first output sections.
 
-A 128-sample callback holds at most one frame boundary for N of 512 and above, with both overlap settings.
+The work of a large transform is spread in the same way in the time-distributed transforms of partitioned convolution ([references](references.md)).
+
+`untilFrame` tells the audio owner how many samples are left to the next frame, so that other stages can keep their own work away from it. A 128-sample callback holds at most one frame boundary for N of 512 and above, with both overlap settings.
 
 ## Overlap setting
 

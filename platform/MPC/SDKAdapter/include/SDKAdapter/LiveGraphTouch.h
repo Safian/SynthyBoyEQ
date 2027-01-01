@@ -38,7 +38,7 @@ struct EQGraphGeometry {
  double frequency(double xx)const noexcept{return low*std::pow(high/low,std::clamp((xx-plot.x)/(plot.width-1),0.,1.));}
  double gain(double yy)const noexcept{return range.topDb-(range.topDb-range.bottomDb)*std::clamp((yy-plot.y)/(plot.height-1),0.,1.);}
 };
-enum class GraphAction {Select,Move,Q,Range,Add,ToggleStatic,ToggleDynamic,Reset,MoveSlot,MoveTo,MoveThreshold,ToggleSelect,Pan,SketchApply,ClearMeters}; // MoveTo: a = absolute Hz (piano snap), b = gain delta; MoveThreshold (Dynamic page): a = frequency ratio, b = threshold delta dB; ToggleSelect: multi-select membership; Pan: a = fraction of the window; SketchApply: a = point count. MoveSlot: the band takes the next slot (swap when occupied) and keeps its persistent id
+enum class GraphAction {Select,Move,Q,Range,Add,ToggleStatic,ToggleDynamic,Reset,MoveSlot,MoveTo,MoveThreshold,ToggleSelect,Pan,SketchApply,ClearMeters,GrabPeak}; // MoveTo: a = absolute Hz (piano snap), b = gain delta; GrabPeak: a = touch Hz, b = touch dB
 struct GraphEdit {
  GraphAction action=GraphAction::Select;
  std::size_t slot=0;
@@ -264,7 +264,11 @@ public:
     if(menuOption_!=1||dsp::dynamicType(d.bands[slot_].type)){if(!send(edit))deferred_=edit;}
     menuOption_=-1;
    }else if(!moved_&&target_==Target::Band&&now-startMs_>=500){menu_=int(slot_);menuBand_=band_;}
-   else if(!moved_&&target_==Target::Empty&&now-startMs_<500){
+   else if(!moved_&&target_==Target::Empty&&now-startMs_>=500&&d.view.spectrum){
+    const GraphEdit edit{GraphAction::GrabPeak,0,geo.frequency(x),geo.gain(y),generation_};
+    if(!send(edit))deferred_=edit;
+    tapMs_=-1000;
+   }else if(!moved_&&target_==Target::Empty&&now-startMs_<500){
     if(now>=tapMs_&&now-tapMs_<=320&&near(x,y,tapX_,tapY_,tapRadius)){
      const GraphEdit edit{GraphAction::Add,0,geo.frequency(x),geo.gain(y),generation_};
      if(!send(edit))deferred_=edit;

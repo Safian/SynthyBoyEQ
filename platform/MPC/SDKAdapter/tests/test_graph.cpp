@@ -1,52 +1,13 @@
 #include <SDKAdapter/GraphInteraction.h>
-#include <SDKAdapter/SelectedBand.h>
-#include <SDKAdapter/GraphTouch.h>
 #include <SDKAdapter/GraphHostEdit.h>
 #include <cstdlib>
 #include <iostream>
 #define CHECK(x) do {if(!(x)){std::cerr<<__LINE__<<": "<<#x<<"\n";return EXIT_FAILURE;}}while(false)
 int main(){
  using namespace synthyboy;
- mpc::GraphViewport view(20,20000);
- auto anchor=view.frequency(.5);CHECK(anchor);
- CHECK(view.zoom(.5,2));CHECK(std::abs(*view.frequency(.5)-*anchor)<1e-8);
- CHECK(view.pan(100));CHECK(view.high()<=20000);
- CHECK(!view.zoom(.5,0));CHECK(!view.setRange(8));CHECK(view.setRange(6));
- CHECK(view.gain(.5)==0.);view.reset();
- plugin::PluginConfig s;
- s.bands[0]=dsp::BandConfig{};s.bands[1]=dsp::BandConfig{};
- s.bands[0]->frequency=441;s.bands[1]->frequency=881;
- plugin::PresetManager m(48000,s);
- mpc::GraphSelection selection;
- CHECK(selection.select(m,0));CHECK(selection.select(m,1,true));
- CHECK(selection.adjust(m,48000,1,2,true,true));
- CHECK(std::abs(m.state().bands[0]->frequency-440)<1e-8);
- CHECK(std::abs(m.state().bands[1]->frequency-880)<1e-8);
- CHECK(m.state().bands[0]->gain==2);CHECK(m.state().bands[1]->gain==2);
- CHECK(!selection.adjust(m,48000,1,100,false,true));
- CHECK(m.state().bands[0]->gain==2);
- CHECK(selection.select(m,1,true));CHECK(!selection.contains(1));
  mpc::Sketch sketch;
- CHECK(sketch.append(view,.8,.5));CHECK(sketch.append(view,.2,.5));CHECK(sketch.append(view,.5,.25));
- CHECK(!sketch.append(view,2,.5));
+ CHECK(sketch.appendPoint(1000,0));CHECK(sketch.appendPoint(200,-6));CHECK(sketch.appendPoint(4000,6));
  auto fit=sketch.fit(48000,4);CHECK(fit);CHECK(fit->finalRms<fit->initialRms);
- CHECK(mpc::Sketch::apply(m,*fit,true));CHECK(m.undo());
- CHECK(m.state().bands[0]->gain==2);
- {// One canonical selection: graph gestures, Q-Link focus and navigation share it.
-  const auto& bank=m.state().bands;mpc::SelectedBand focus;focus.bind(selection.model());
-  using Slot=std::optional<std::size_t>;
-  CHECK(selection.select(m,0));CHECK(focus.selected(bank)==Slot{0});
-  CHECK(focus.select(bank,1));CHECK(!selection.contains(0)&&selection.contains(1));
-  CHECK(selection.model().step(bank,-1)==Slot{0});CHECK(focus.selected(bank)==Slot{0});
-  auto ref=selection.model().ref(0);CHECK(ref);selection.model().invalidateAll(bank);
-  CHECK(!selection.model().resolve(*ref)&&!focus.selected(bank)&&!selection.contains(0));
-  // Sketch replacement and graph invalidation drop selection and references.
-  CHECK(selection.select(m,0));auto ref2=selection.model().ref(0);CHECK(ref2);
-  CHECK(mpc::Sketch::apply(m,*fit,selection,true));
-  CHECK(!selection.contains(0)&&!selection.model().resolve(*ref2));CHECK(m.undo());
-  CHECK(selection.select(m,0));auto ref3=selection.model().ref(0);CHECK(ref3);
-  mpc::Sketch skA;mpc::GraphTouch touch(view,selection,skA);touch.invalidate();
-  CHECK(!selection.contains(0)&&!selection.model().resolve(*ref3));}
  // Live path: the touch carries the persistent band id; the worker follows the band to its current slot.
  {mpc::DisplayTelemetry d;d.eqValid=true;d.bands[3].present=true;d.bands[3].enabled=true;d.bands[3].frequency=1000;d.bands[3].markerDb=0;d.bands[3].id=42;
   const mpc::EQGraphGeometry geo(600,300,20000);mpc::LiveGraphTouch live;std::optional<mpc::GraphEdit> sent;
@@ -317,6 +278,17 @@ int main(){
   CHECK(group.bits().count()==2&&!group.contains(0));   // selected, but not in the group
   mpc::reselectGroup(group,dsp::BandSelection::Bits{}.set(2),after,before,0);
   CHECK(group.bits().count()==1&&group.contains(0));
+ }
+ // Spectrum Grab: long-press (>=500 ms) on empty space emits GrabPeak when spectrum is visible.
+ {
+  mpc::LiveGraphTouch touch;mpc::DisplayTelemetry d;d.eqValid=true;d.view.spectrum=true;
+  const mpc::EQGraphGeometry geo(1280,450,20000);
+  std::vector<mpc::GraphEdit> sent;
+  const auto send=[&](const mpc::GraphEdit& e){sent.push_back(e);return true;};
+  const double px=geo.x(1200),py=geo.y(0);
+  CHECK(touch.event(mpc::LiveGraphTouch::Event::Down,px,py,100.,geo,d,1,send));
+  CHECK(touch.event(mpc::LiveGraphTouch::Event::Up,px,py,650.,geo,d,1,send));
+  CHECK(sent.size()==1&&sent[0].action==mpc::GraphAction::GrabPeak&&std::abs(sent[0].a-1200.)<20.);
  }
  return EXIT_SUCCESS;
 }

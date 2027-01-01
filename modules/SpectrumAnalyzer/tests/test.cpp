@@ -49,6 +49,17 @@ std::vector<double>p(a.bins());for(auto w:{WindowFunction::Rectangular,WindowFun
 }
 SpectrumDisplayState state(a.bins());for(std::size_t i=0;i<n;++i)x[i]=.5f*std::sin(2*spectrumPi*37.25*i/n);CHECK(a.analyze(x.data(),n,m.data(),m.size()));state.peakHold(true);CHECK(state.update(m.data(),m.size(),10,50));auto peak=state.findPeakNear(37.25*48000/n,48000,.2);CHECK(peak&&std::abs(peak->frequencyHz-37.25*48000/n)<1.5);std::vector<double>db(m.size());CHECK(state.copyDb(db.data(),db.size(),48000));const auto before=db[37];state.freeze(true);std::fill(m.begin(),m.end(),0);CHECK(state.update(m.data(),m.size(),100,0));CHECK(state.copyDb(db.data(),db.size(),48000));CHECK(db[37]==before);state.freeze(false);CHECK(state.update(m.data(),m.size(),100,0));CHECK(state.copyDb(db.data(),db.size(),48000));CHECK(db[37]==-300);CHECK(state.copyDb(db.data(),db.size(),48000,0,true));CHECK(db[37]==before);
 {
+ // A tone 60 dB over a rippled floor is found from beside it, and of two tones the one next to the finger.
+ SpectrumDisplayState shown(1025);std::vector<double> level(1025);const double df=48000./2048;
+ for(std::size_t k=0;k<level.size();++k)level[k]=1e-3*(k%3?1.:1.6);
+ for(std::size_t tone:{100u,213u,250u}){level[tone]=1;level[tone-1]=level[tone+1]=.5;}
+ CHECK(shown.update(level.data(),level.size(),10,0));
+ for(double off:{-.25,-.05,.02,.2}){const auto p=shown.findPeakNear(100*df*std::pow(2.,off),48000,.35,-80);CHECK(p&&p->bin==100);}
+ const auto low=shown.findPeakNear(217*df,48000,.35,-80),high=shown.findPeakNear(244*df,48000,.35,-80);
+ CHECK(low&&low->bin==213&&high&&high->bin==250);
+ CHECK(shown.findPeakNear(700*df,48000,.1,-80)&&!shown.findPeakNear(700*df,48000,.1,-20));   // the floor alone, and nothing above the limit
+}
+{
  // Every bin of the range belongs to exactly one point, whether the points are wider or narrower than the bins.
  for(std::size_t points:{64u,256u,1024u}){
   const LogPoints axis(1025,48000,20,20000,points);std::vector<unsigned> owners(1025);

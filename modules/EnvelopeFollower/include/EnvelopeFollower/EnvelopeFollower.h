@@ -18,7 +18,7 @@ class EnvelopeFollower {double a_=0,r_=0,fast_=0,slow_=0,y_=0,sustained_=0,windo
  double advance(double magnitude,double& state,double& sustained) const noexcept {
   if(!automatic_){const double c=magnitude>state?a_:r_;return state=settled(c*state+(1-c)*magnitude);}
   const double level=std::max(state,sustained);
-  if(magnitude>level){const double c=magnitude/envelope_parameters::autoRiseRatio>level?fast_:a_;state=c*level+(1-c)*magnitude;}
+  if(magnitude>level){const double c=magnitude>level*envelope_parameters::autoRiseRatio?fast_:a_;state=c*level+(1-c)*magnitude;}
   else state=r_*state+(1-r_)*magnitude;
   state=settled(state);sustained=settled(slow_*sustained+(1-slow_)*std::min(state,envelope_parameters::autoRiseRatio*magnitude));
   return std::max(state,sustained);
@@ -27,6 +27,9 @@ class EnvelopeFollower {double a_=0,r_=0,fast_=0,slow_=0,y_=0,sustained_=0,windo
 public:
  bool configure(double fs,double attackMs,double releaseMs,DetectorMode mode=DetectorMode::Peak,bool automatic=envelope_parameters::autoTimingDefault) noexcept {if(!std::isfinite(fs)||fs<=0||!std::isfinite(attackMs)||!std::isfinite(releaseMs)||attackMs<0||releaseMs<0||(mode!=DetectorMode::Peak&&mode!=DetectorMode::RMS))return false;auto coeff=[fs](double t){return t==0?0:std::exp(-1000/(fs*t));};window_=coeff(envelope_parameters::rmsWindowMs);a_=coeff(attackMs);r_=coeff(releaseMs);fast_=coeff(attackMs*envelope_parameters::autoAttackFactor);slow_=coeff(releaseMs*envelope_parameters::autoReleaseFactor);if(mode_!=mode)reset();if(automatic_!=automatic)foldStages(y_,sustained_);automatic_=automatic;mode_=mode;return true;}
  bool automatic() const noexcept {return automatic_;}
+ // The part of the way to its input that each coefficient takes per sample (for EnvelopeBank).
+ struct Steps {double attack,release,fast,slow,window;};
+ Steps steps() const noexcept {return {1-a_,1-r_,1-fast_,1-slow_,1-window_};}
  // Manual timing has one stage. A change of the timing mode continues from the larger one.
  static void foldStages(double& state,double& sustained) noexcept {state=std::max(state,sustained);sustained=0;}
  // Apply coefficients prepared by the control owner without losing the running envelope.

@@ -49,6 +49,8 @@ template<class Scene> bool emitCompare(Scene& s,const AnalyzerFrame& f,mpcui::Pl
 }
 // Offset of a waterfall row by age, as a fraction of the plot height. The front row's floor is at .55 and the largest depth setting is .5,
 // so the oldest row stays inside the plot.
+// The levels of a waterfall row span this part of the plot height: its dB scale belongs to the front row.
+constexpr double waterfallFront=.55;
 inline double waterfallDepth(const AnalyzerFrame& f,unsigned age)noexcept{return .9*f.settings.angle*age/double(AnalyzerFrame::historyRows);}
 // Square scope centred in the plot, with room for the axis names above and below, so that a phase angle on the screen is the phase angle of the signal.
 inline mpcui::PlotRect scopeSquare(const mpcui::PlotRect& r){const int side=std::max(2,std::min(r.width,r.height)-32);return {r.x+(r.width-side)/2,r.y+(r.height-side)/2,side,side};}
@@ -109,7 +111,7 @@ template<class Scene> bool emitAnalyzerMode(Scene& s,const AnalyzerFrame& f,mpcu
   for(unsigned k=f.waterfallCount();k-->0;){
    const unsigned a=k*AnalyzerFrame::waterfallStep;
    const auto& row=f.waterfall[k];
-   for(unsigned i=0;i<line.size();++i)line[i]=y(.55*(1-std::clamp((row[i]+float(f.settings.range-6))/float(f.settings.range),0.f,1.f))+waterfallDepth(f,a));
+   for(unsigned i=0;i<line.size();++i)line[i]=y(waterfallFront*(1-std::clamp((row[i]+float(f.settings.range-6))/float(f.settings.range),0.f,1.f))+waterfallDepth(f,a));
    if(s.curve(line.data(),int(line.size()),r.x,r.width)<0)return false;
    s.stroke(a?.5f:1.f,studio::alpha(primary,255-160*a/rows));
   }

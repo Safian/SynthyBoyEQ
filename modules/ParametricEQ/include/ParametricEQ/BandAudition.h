@@ -52,7 +52,7 @@ public:
  void resetHistory()noexcept{if(glide_&&remaining_)current_.filter.glide(current_.plan.coefficients);current_.filter.reset();old_={};remaining_=total_=0;glide_=false;}
  void process(double preL,double preR,double& l,double& r)noexcept {
   if(remaining_<=1){if(remaining_&&glide_)current_.filter.glide(current_.plan.coefficients);remaining_=0;glide_=false;render(current_,preL,preR,l,r);return;}
-  const double mix=static_cast<double>(total_-remaining_+1)/static_cast<double>(total_);
+  const double mix=fadeShape(static_cast<double>(total_-remaining_+1)/static_cast<double>(total_));
   if(glide_){current_.filter.glide(blend(old_.plan.coefficients,current_.plan.coefficients,mix));--remaining_;render(current_,preL,preR,l,r);return;}
   double oldL=l,oldR=r;render(old_,preL,preR,oldL,oldR);render(current_,preL,preR,l,r);
   l=oldL+(l-oldL)*mix;r=oldR+(r-oldR)*mix;--remaining_;

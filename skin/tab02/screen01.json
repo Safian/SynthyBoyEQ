@@ -3111,7 +3111,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "856 468 194 22",
+            "bounds": "838 468 132 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3147,7 +3147,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "856 468 194 62",
+            "bounds": "838 468 132 62",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3193,7 +3193,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "856 542 194 22",
+            "bounds": "838 542 132 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3229,7 +3229,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "856 564 194 40",
+            "bounds": "838 564 132 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3275,7 +3275,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1062 468 194 22",
+            "bounds": "978 468 190 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3311,7 +3311,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1062 468 194 62",
+            "bounds": "978 468 190 62",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3357,7 +3357,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1062 542 194 22",
+            "bounds": "978 542 190 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3368,7 +3368,7 @@
           "componentData": {
             "version": 1,
             "name": "auto threshold",
-            "type": "focusButton_btn_header_toggle_threshold_93x40_on_toggle",
+            "type": "focusButton_btn_header_toggle_threshold_91x40_on_toggle",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -3393,7 +3393,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1062 564 93 40",
+            "bounds": "978 564 91 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3404,7 +3404,7 @@
           "componentData": {
             "version": 1,
             "name": "auto timing",
-            "type": "focusButton_btn_header_toggle_timing_93x40_on_toggle",
+            "type": "focusButton_btn_header_toggle_timing_91x40_on_toggle",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -3429,7 +3429,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1163 564 93 40",
+            "bounds": "1077 564 91 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3475,7 +3475,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "100 468 87 22",
+            "bounds": "106 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3515,7 +3515,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "100 576 87 28",
+            "bounds": "106 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3526,7 +3526,7 @@
           "componentData": {
             "version": 1,
             "name": "Threshold dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -3551,7 +3551,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "100 468 87 136",
+            "bounds": "106 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3597,7 +3597,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "187 468 87 22",
+            "bounds": "188 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3637,7 +3637,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "187 576 87 28",
+            "bounds": "188 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3648,7 +3648,7 @@
           "componentData": {
             "version": 1,
             "name": "Range dial",
-            "type": "rotaryDial_bi_87x136",
+            "type": "rotaryDial_bi_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -3673,7 +3673,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "187 468 87 136",
+            "bounds": "188 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3719,7 +3719,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "274 468 87 22",
+            "bounds": "270 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3759,7 +3759,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "274 576 87 28",
+            "bounds": "270 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3770,7 +3770,7 @@
           "componentData": {
             "version": 1,
             "name": "Ratio dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -3795,7 +3795,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "274 468 87 136",
+            "bounds": "270 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3841,7 +3841,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "361 468 87 22",
+            "bounds": "352 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3881,7 +3881,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "361 576 87 28",
+            "bounds": "352 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3892,7 +3892,7 @@
           "componentData": {
             "version": 1,
             "name": "Knee dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -3917,7 +3917,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "361 468 87 136",
+            "bounds": "352 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -3963,7 +3963,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "472 468 87 22",
+            "bounds": "472 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4003,7 +4003,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "472 576 87 28",
+            "bounds": "472 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4014,7 +4014,7 @@
           "componentData": {
             "version": 1,
             "name": "Attack dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -4039,7 +4039,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "472 468 87 136",
+            "bounds": "472 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4085,7 +4085,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "559 468 87 22",
+            "bounds": "554 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4125,7 +4125,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "559 576 87 28",
+            "bounds": "554 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4136,7 +4136,7 @@
           "componentData": {
             "version": 1,
             "name": "Release dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -4161,7 +4161,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "559 468 87 136",
+            "bounds": "554 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4207,7 +4207,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "646 468 87 22",
+            "bounds": "636 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4247,7 +4247,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "646 576 87 28",
+            "bounds": "636 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4258,7 +4258,7 @@
           "componentData": {
             "version": 1,
             "name": "SC HPF dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -4283,7 +4283,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "646 468 87 136",
+            "bounds": "636 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4329,7 +4329,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "733 468 87 22",
+            "bounds": "718 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4369,7 +4369,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "733 576 87 28",
+            "bounds": "718 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4380,7 +4380,7 @@
           "componentData": {
             "version": 1,
             "name": "SC LPF dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -4405,7 +4405,129 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "733 468 87 136",
+            "bounds": "718 468 82 136",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 720"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "LINK",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 21.3
+                },
+                "colour": "ffb6a891",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "LINK"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1176 468 80 22",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 720"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Link value",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 30.4
+                },
+                "colour": "ff8dd9a0",
+                "justification": "horizontallyCentred verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Value",
+              "handleName": "Parameter 804"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": []
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1176 576 80 28",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 720"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "Link dial",
+            "type": "rotaryDial_uni_80x136",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 804"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 747"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "1176 468 80 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 720"
             ]
@@ -4523,7 +4645,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "856 468 194 22",
+            "bounds": "838 468 205 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -4559,7 +4681,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "856 468 194 62",
+            "bounds": "838 468 205 62",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -4605,7 +4727,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "856 542 194 22",
+            "bounds": "838 542 205 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -4616,7 +4738,7 @@
           "componentData": {
             "version": 1,
             "name": "spectral fft",
-            "type": "eqDropdown_194x40_list_10",
+            "type": "eqDropdown_205x40_list_10",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -4645,7 +4767,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "856 564 194 40",
+            "bounds": "838 564 205 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -4691,7 +4813,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1062 468 194 22",
+            "bounds": "1051 468 205 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -4702,7 +4824,7 @@
           "componentData": {
             "version": 1,
             "name": "adaptive",
-            "type": "focusButton_btn_header_toggle_threshold_93x40_on_toggle_captioned",
+            "type": "focusButton_btn_header_toggle_threshold_98x40_on_toggle_captioned",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -4727,7 +4849,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1062 468 93 62",
+            "bounds": "1051 468 98 62",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -4738,7 +4860,7 @@
           "componentData": {
             "version": 1,
             "name": "auto range",
-            "type": "focusButton_btn_header_toggle_range_93x40_on_toggle_captioned",
+            "type": "focusButton_btn_header_toggle_range_98x40_on_toggle_captioned",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -4763,7 +4885,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1163 468 93 62",
+            "bounds": "1157 468 98 62",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -4809,7 +4931,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1062 542 194 22",
+            "bounds": "1051 542 205 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -4820,7 +4942,7 @@
           "componentData": {
             "version": 1,
             "name": "spectral stereo link",
-            "type": "focusButton_btn_header_toggle_stereo_link_194x40_on_toggle",
+            "type": "focusButton_btn_header_toggle_stereo_link_205x40_on_toggle",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -4845,7 +4967,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "1062 564 194 40",
+            "bounds": "1051 564 205 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -4891,7 +5013,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "100 468 87 22",
+            "bounds": "106 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -4931,7 +5053,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "100 576 87 28",
+            "bounds": "106 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -4942,7 +5064,7 @@
           "componentData": {
             "version": 1,
             "name": "Threshold dial",
-            "type": "rotaryDial_bi_87x136",
+            "type": "rotaryDial_bi_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -4967,7 +5089,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "100 468 87 136",
+            "bounds": "106 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5013,7 +5135,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "187 468 87 22",
+            "bounds": "188 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5053,7 +5175,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "187 576 87 28",
+            "bounds": "188 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5064,7 +5186,7 @@
           "componentData": {
             "version": 1,
             "name": "Range dial",
-            "type": "rotaryDial_bi_87x136",
+            "type": "rotaryDial_bi_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -5089,7 +5211,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "187 468 87 136",
+            "bounds": "188 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5135,7 +5257,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "274 468 87 22",
+            "bounds": "270 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5175,7 +5297,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "274 576 87 28",
+            "bounds": "270 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5186,7 +5308,7 @@
           "componentData": {
             "version": 1,
             "name": "Density dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -5211,7 +5333,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "274 468 87 136",
+            "bounds": "270 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5257,7 +5379,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "361 468 87 22",
+            "bounds": "352 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5297,7 +5419,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "361 576 87 28",
+            "bounds": "352 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5308,7 +5430,7 @@
           "componentData": {
             "version": 1,
             "name": "Tilt dial",
-            "type": "rotaryDial_bi_87x136",
+            "type": "rotaryDial_bi_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -5333,7 +5455,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "361 468 87 136",
+            "bounds": "352 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5379,7 +5501,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "472 468 87 22",
+            "bounds": "472 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5419,7 +5541,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "472 576 87 28",
+            "bounds": "472 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5430,7 +5552,7 @@
           "componentData": {
             "version": 1,
             "name": "Attack dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -5455,7 +5577,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "472 468 87 136",
+            "bounds": "472 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5501,7 +5623,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "559 468 87 22",
+            "bounds": "554 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5541,7 +5663,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "559 576 87 28",
+            "bounds": "554 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5552,7 +5674,7 @@
           "componentData": {
             "version": 1,
             "name": "Release dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -5577,7 +5699,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "559 468 87 136",
+            "bounds": "554 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5623,7 +5745,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "646 468 87 22",
+            "bounds": "636 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5663,7 +5785,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "646 576 87 28",
+            "bounds": "636 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5674,7 +5796,7 @@
           "componentData": {
             "version": 1,
             "name": "From dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -5699,7 +5821,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "646 468 87 136",
+            "bounds": "636 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5745,7 +5867,7 @@
             "showWhenDataModelInvalid": "Show",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "733 468 87 22",
+            "bounds": "718 468 82 22",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5785,7 +5907,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "733 576 87 28",
+            "bounds": "718 576 82 28",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5796,7 +5918,7 @@
           "componentData": {
             "version": 1,
             "name": "To dial",
-            "type": "rotaryDial_uni_87x136",
+            "type": "rotaryDial_uni_82x136",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -5821,7 +5943,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "733 468 87 136",
+            "bounds": "718 468 82 136",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/1/2/Parameter 720"
             ]
@@ -5910,9 +6032,9 @@
       ]
     },
     "qlinkBoundsData": [
-      "66 448 382 168",
-      "448 448 375 168",
-      "823 448 439 168",
+      "64 448 370 168",
+      "434 448 366 168",
+      "800 448 466 168",
       "390 8 386 48"
     ]
   },
@@ -5930,7 +6052,7 @@
       "Q-Link 9": 747,
       "Q-Link 10": 748,
       "Q-Link 11": 749,
-      "Q-Link 12": -1,
+      "Q-Link 12": 750,
       "Q-Link 13": 751,
       "Q-Link 14": -1,
       "Q-Link 15": -1,

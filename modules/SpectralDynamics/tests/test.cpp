@@ -72,21 +72,29 @@ for(std::size_t overlap:{2u,4u})for(std::size_t n:{512u,8192u}){
 }
 bool refused=false;try{SpectralDynamics bad(64,48000,3);}catch(const std::invalid_argument&){refused=true;}CHECK(refused);
 // Each completed frame against direct DFT analysis, an independent band-level and soft-knee gain law, and overlap-add.
-for(std::size_t overlap:{2u,4u})for(std::size_t n:{64u,256u})for(double fs:{44100.,96000.}){
+for(std::size_t overlap:{2u,4u})for(std::size_t n:{64u,256u,2048u,8192u})for(double fs:{44100.,96000.}){
+ if(n>256&&fs>44100)continue;
  SpectralDynamics processor(n,fs,overlap);
  SpectralConfig conf;conf.thresholdDb=-29;conf.rangeDb=-18;conf.ratio=4;conf.attackMs=conf.releaseMs=0;
  CHECK(processor.configure(conf));
  const std::size_t hop=n/overlap;
  std::vector<double> window(n),input(3*n),reference(4*n),gain(n/2+1),power(n/2+1);
  std::vector<std::complex<double>> spectrum(n);
- for(std::size_t i=0;i<n;++i)window[i]=std::sin(pi*i/n);
- for(std::size_t i=0;i<input.size();++i)input[i]=i<n?.3*std::cos(.47*i):0.;
+ // From 2048 samples up the first and the last n/64 samples have no weight, and the squared windows of the frames still add up to overlap/2.
+ const std::size_t slack=n<2048?0:n/64;CHECK(processor.slack()==slack);
+ const auto hann=[&](std::size_t i){return i<slack||i>=n-slack?0.:std::pow(std::sin(pi*(i-slack)/(n-2*slack)),2);};
+ for(std::size_t i=0;i<n;++i){double sum=0;for(std::size_t j=0;j<overlap;++j)sum+=hann((i+j*hop)%n);window[i]=std::sqrt(hann(i)/sum*overlap/2);}
+ const FFT fft(n);
+ for(std::size_t i=0;i<input.size();++i)input[i]=i<n?.3*std::cos((n>256?.04:.47)*i):0.;   // the long frames: below the bins that lie between two points
  for(std::size_t sample=0;sample<input.size();++sample){
   CHECK(std::abs(processor.process(input[sample])-reference[sample])<2e-5);
   const auto end=sample+1;
   CHECK(processor.completedFrames()==end/hop);
-  if(end%hop){CHECK(processor.gainDb()==gain);continue;}
-  for(std::size_t k=0;k<n;++k){
+  if(end%hop){CHECK(processor.gainDb()==gain||hop-end%hop<=slack);continue;}
+  // The long frames take the transform that its own test compares with the direct sum.
+  for(std::size_t i=0;n>256&&i<n;++i){const auto position=static_cast<int>(end+i)-static_cast<int>(n);spectrum[i]=position>=0?input[static_cast<std::size_t>(position)]*window[i]:0.;}
+  if(n>256)CHECK(fft.transform(spectrum.data(),n));
+  for(std::size_t k=0;n<=256&&k<n;++k){
    spectrum[k]={};
    for(std::size_t i=0;i<n;++i){
     const auto position=static_cast<int>(end+i)-static_cast<int>(n);
@@ -98,13 +106,19 @@ for(std::size_t overlap:{2u,4u})for(std::size_t n:{64u,256u})for(double fs:{4410
    const double width=std::max(3.,k*(std::pow(2.,1./12)-std::pow(2.,-1./12)));
    const double lo=std::max(0.,k+.5-width/2),hi=std::min(n/2+1.,k+.5+width/2);
    double band=0;for(std::size_t j=0;j<=n/2;++j)band+=power[j]*std::max(0.,std::min(hi,j+1.)-std::max(lo,double(j)));
+   if(k>=128){gain[k]=processor.gainDb()[k];continue;}   // the law runs on points there
    const double x=10*std::log10(std::max(band*8/(double(n)*n),1e-30))+29;
    const double over=x>=3?x:x>-3?(x+3)*(x+3)/12:0;
    gain[k]=-std::min(.75*over,18.);
    CHECK(std::abs(processor.gainDb()[k]-gain[k])<2e-3);
    gain[k]=processor.gainDb()[k];
   }
-  for(std::size_t i=0;i<n;++i){
+  if(n>256){
+   for(std::size_t k=0;k<n;++k)spectrum[k]*=std::pow(10.,gain[std::min(k,n-k)]/20.);
+   CHECK(fft.transform(spectrum.data(),n,true));
+   for(std::size_t i=0;i<n;++i)reference[end+i]+=spectrum[i].real()*window[i]*2./overlap;
+  }
+  for(std::size_t i=0;n<=256&&i<n;++i){
    std::complex<double> sum{};
    for(std::size_t k=0;k<n;++k)sum+=spectrum[k]*std::pow(10.,gain[std::min(k,n-k)]/20.)*std::polar(1.,2*pi*k*i/n);
    reference[end+i]+=sum.real()*window[i]*2./overlap/n;

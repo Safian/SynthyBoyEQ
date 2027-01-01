@@ -290,8 +290,7 @@ static void stages(){
 #define SBEQ_NONBLOCKING
 #endif
 static bool rtProcess(PresetManager& m,float* l,float* r,std::size_t n,const float* el,const float* er)noexcept SBEQ_NONBLOCKING {return m.process(l,r,n,el,er);}
-static bool rtReset(PresetManager& m)noexcept SBEQ_NONBLOCKING {return m.resetPaddedAudioQuiescent();}
-static bool rtBoundary(PresetManager& m,float* l,float* r,std::size_t n,const plugin::HostLatencyRequest& q,std::size_t offset)noexcept SBEQ_NONBLOCKING {return m.processScheduledAutomation(l,r,n,q.token,offset,q.newSamples);}
+static void rtReset(PresetManager& m)noexcept SBEQ_NONBLOCKING {m.resetAudioQuiescent();}
 static bool rtAutomated(plugin::EQEngine& e,float* l,float* r,std::size_t n,const plugin::EQEngine::AutomationEvent* events,std::size_t count)noexcept SBEQ_NONBLOCKING {return e.processAutomated(l,r,n,events,count);}
 static bool rtEngine(plugin::EQEngine& e,float* l,float* r,std::size_t n)noexcept SBEQ_NONBLOCKING {return e.process(l,r,n);}
 
@@ -339,23 +338,13 @@ static int realtime(){
   }
   m->undoLivePadded();a.run(*m,settle);m->redoLivePadded();a.run(*m,settle);m->saveAB(0);m->recallLivePaddedAB(0);a.run(*m,settle);
   m->auditionBand(0);a.run(*m,20);m->listenSidechain(0);a.run(*m,20,true);m->listenSidechain({});m->clearAudition();a.run(*m,settle);
-  // Structural changes: a second engine warms up and is crossfaded.
-  auto other=m->state();other.advanced.spectralFFT=512;other.advanced.character=dsp::CharacterMode::Clean;other.advanced.spectral.autoThreshold=false;other.limiter.mode=dsp::LimiterMode::SamplePeak;
-  if(!m->submitPadded(other))std::printf("realtime: %s structural change refused\n",mode.name);
+  // Everything else that goes live: spectral controls, dither and another limiter.
+  auto other=m->state();other.ditherBits=0;other.advanced.spectral.autoThreshold=false;other.limiter.mode=dsp::LimiterMode::SamplePeak;
+  if(!m->submitPadded(other))std::printf("realtime: %s limiter change refused\n",mode.name);
   a.run(*m,settle+32);
   // Non-finite input and a reset from the audio thread.
   a.fill();a.l[7]=std::nanf("");a.r[9]=INFINITY;rtProcess(*m,a.l.data(),a.r.data(),block,nullptr,nullptr);
-  a.run(*m,20);if(!rtReset(*m))std::printf("realtime: %s reset refused\n",mode.name);a.run(*m,20);
- }
- // Host-negotiated latency: a scheduled change at a sample offset and at a callback boundary.
- {PresetManager m(fs,PluginConfig{},plugin::HostNegotiatedLatency{});
-  for(std::size_t fft:{std::size_t(0),std::size_t(1024),std::size_t(0)}){
-   auto s=m.state();s.advanced.spectralFFT=fft;s.output.outputGainDb=s.output.outputGainDb<0?0:-3;
-   const auto q=m.requestScheduledAutomation(s);if(!q){std::printf("realtime: host request refused\n");continue;}
-   for(int i=0;i<64&&!m.hostRecallReady(q->token);++i)a.run(m,1);
-   a.fill();if(!rtBoundary(m,a.l.data(),a.r.data(),block,*q,q->newSamples==q->oldSamples?31:0))std::printf("realtime: host boundary refused\n");
-   a.run(m,32);if(!m.pollHostRecall())std::printf("realtime: host request without outcome\n");
-  }
+  a.run(*m,20);rtReset(*m);a.run(*m,20);
  }
  // Prepared sample-accurate automation of one engine.
  {auto e=std::make_unique<plugin::EQEngine>();e->prepare(fs);

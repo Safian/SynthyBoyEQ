@@ -114,7 +114,7 @@ def main(argv=None):
         vst.mkdir(parents=True)
         manifest = {"name": "SynthyBoyEQ", "manufacturer": "SynthyBoy", "uid": "SBEQ",
                     "format": "vst2", "kind": "effect", "numInputs": 2, "numOutputs": 2,
-                    "version": version, "build": 0, "description": "Parametric and dynamic EQ for MPC"}
+                    "version": version, "description": "Parametric and dynamic EQ for MPC"}
         for arch in arches:
             build = args.build / arch if args.arch == "both" else args.build
             plugin = f"synthyboyeq-{arch}.so"
@@ -124,10 +124,15 @@ def main(argv=None):
                 (vst / target).chmod(0o755)
             manifest[ARCHS[arch][2]] = f"VST/{plugin}"
 
-        shutil.copyfile(ROOT / "LICENSE", folder / "LICENSE")
+        for name in ("LICENSE", "NOTICE", "THIRD_PARTY.md"):
+            shutil.copyfile(ROOT / name, folder / name)
+        shutil.copyfile(args.kit / "shell-mpc/overlay/fonts/OFL.txt", folder / "OFL.txt")
         skins = folder / "Plugin Skins"
         subprocess.run([sys.executable, "-B", str(args.kit / "util/skine_editor/skin_layout.py"),
                         "compile", str(ROOT / "skin"), str(skins), "--format", "modular"], check=True)
+        browser_images = ROOT / "skin" / "browser_images"
+        if browser_images.is_dir():
+            shutil.copytree(browser_images, skins / "browser_images", dirs_exist_ok=True)
         for name in ("TUI.json", "Q-Links.json"):
             if not (skins / name).is_file():
                 raise RuntimeError(f"Missing compiled skin file: {name}")
@@ -167,7 +172,7 @@ def main(argv=None):
                 instructions.external_attr = 0o100644 << 16
                 instructions.compress_type = zipfile.ZIP_DEFLATED
                 install_header = f"{label} release build." if args.release else f"{label} hardware validation build."
-                z.writestr(instructions, f"{install_header} Back up your MPC projects. Extract the plugin folder into VST2 Plugins on the drive. Enable external plugins in MPC preferences. Remove the folder to uninstall. Not validated on every model.\n")
+                z.writestr(instructions, f"{install_header} Back up your MPC projects. To update, restart the MPC and replace the plugin folder before opening a project: writing over a plugin that is in use crashes the MPC. Extract the plugin folder into VST2 Plugins on the drive. Enable external plugins in MPC preferences. Remove the folder to uninstall. Not validated on every model.\n")
             pending.replace(archive)
         print(archive)
 

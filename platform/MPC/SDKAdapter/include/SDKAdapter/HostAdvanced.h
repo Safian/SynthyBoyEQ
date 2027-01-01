@@ -4,7 +4,7 @@
 // The rows live in AdvancedHostFields.def, the indices in params.lock. Pure functions: no SDK, no threads.
 //
 // Two classes of setting (role column of the .def):
-//  - live (L): committed through PresetManager::commitLivePadded like every other edit (a warmed rebuild and crossfade at the same latency);
+//  - live (L): committed through PresetManager::commitLivePadded like every other edit (one transaction of the running engine);
 //  - structural (S): change the processing latency (FIR taps, spectral FFT, character with oversampling). The host parameter holds the
 //    REQUESTED value; the plugin applies it at prepare or while the transport is stopped (StoppedSwap.h) and reports the new latency to
 //    the host with Plugin::setLatency (audioMasterIOChanged). `adv_state` shows Applied / Pending / Rejected. A limiter setting that
@@ -103,7 +103,7 @@ inline int advChoice(const AdvValues& v,AdvIndex i) noexcept {return int(advPlai
 inline bool advFlag(const AdvValues& v,AdvIndex i) noexcept {return v[i]>=.5f;}
 
 // ---- structural settings (change latency)
-using plugin::Structural;using plugin::structuralOf;using plugin::applyStructural;using plugin::fitStructural;using plugin::coarseSlope;
+using plugin::Structural;using plugin::structuralOf;using plugin::applyStructural;using plugin::fitStructural;
 inline constexpr std::size_t phaseTapChoices[]={1023,4095,8191,16383};
 inline constexpr std::size_t naturalTaps=129;   // the matched sections do the work; more taps gain nothing that can be heard
 inline Structural structuralFrom(const AdvValues& v) noexcept {
@@ -174,6 +174,8 @@ inline void encodeAdv(const plugin::PluginConfig& c,AdvValues& v) noexcept {
  v[SpectralAutoTiming]=q.autoTiming?1.f:0.f;v[SpectralAutoThreshold]=q.autoThreshold?1.f:0.f;v[SpectralAutoRange]=q.autoRange?1.f:0.f;v[SpectralStereoLink]=q.stereoLink?1.f:0.f;
  v[SpectralLow]=advNorm(SpectralLow,float(q.lowHz));v[SpectralHigh]=advNorm(SpectralHigh,float(q.highHz));v[SpectralDelta]=q.delta?1.f:0.f;
  v[StereoMonitor]=advNorm(StereoMonitor,float(int(c.output.monitor)));
+ v[OutAutoGain]=c.autoGainEnabled?1.f:0.f;
+ v[OutAutoGainMode]=advNorm(OutAutoGainMode,float(c.autoGainMode));
  v[OutAutoGainDb]=advNorm(OutAutoGainDb,float(c.output.autoGainDb));
 }
 // Estimated auto gain: the loudness change of the static EQ (AutoGain module, equal uncorrelated power per log-frequency interval).
@@ -186,11 +188,13 @@ inline std::optional<double> estimateAutoGain(const plugin::PluginConfig& c,doub
  return dsp::estimatedAutoGain(eq,fs);
 }
 // Auto gain compensation of the output stage: off = 0 dB, Estimated = from the EQ response, Measured = the last captured value.
+inline double estimatedCompensation(const plugin::PluginConfig& c,double fs){const auto e=estimateAutoGain(c,fs);return e?dsp::clampCompensation(*e):0.;}
 inline bool applyAutoGain(plugin::PluginConfig& c,const AdvValues& v,double fs,double measuredDb){
- if(!advFlag(v,OutAutoGain)){c.output.autoGainDb=0;return true;}
- if(advChoice(v,OutAutoGainMode)==1){c.output.autoGainDb=dsp::clampCompensation(measuredDb);return true;}
- const auto e=estimateAutoGain(c,fs);
- c.output.autoGainDb=e?dsp::clampCompensation(*e):0.;return true;
+ c.autoGainEnabled=advFlag(v,OutAutoGain);
+ c.autoGainMode=std::clamp(advChoice(v,OutAutoGainMode),0,1);
+ if(!c.autoGainEnabled){c.output.autoGainDb=0;return true;}
+ if(c.autoGainMode==1){c.output.autoGainDb=dsp::clampCompensation(measuredDb);return true;}
+ c.output.autoGainDb=estimatedCompensation(c,fs);return true;
 }
 
 // ---- per-slot extras: fine slope, brickwall, detector filters
@@ -198,7 +202,8 @@ inline double fineSlope(int index) noexcept {return 6.+3.*double(index-1);}
 
 // Applies slope (Q, 3 dB/oct grid, brickwall) and the sidechain filters to the canonical config. Call after applyDynamicHost and applyStructural.
 // A fine / brickwall request needs the linear-phase design: in another phase mode the slope falls back to the nearest
-// 6 dB/oct step and brickwall to the plain slope, and the request stays in the host parameters (pending until the phase mode is Linear).
+// supported IIR step (6 dB/oct for cuts/shelves, 12 dB/oct for bell/bandpass) and brickwall to the plain slope,
+// and the request stays in the host parameters (pending until the phase mode is Linear).
 inline bool applyExtraHost2(plugin::PluginConfig& c,const ExtraHostValues& extras,const Extra2Values& extras2){
  const bool linear=c.advanced.linearPhaseTaps!=0;
  if(!applyExtraHost(c,extras))return false;
@@ -206,16 +211,11 @@ inline bool applyExtraHost2(plugin::PluginConfig& c,const ExtraHostValues& extra
   if(!c.bands[slot])continue;
   auto& b=*c.bands[slot];const auto& e=extras2[slot];
   b.tiltSlope=slotPlain(FlatTiltSlope,e[FlatTiltSlope]);
-  if(isCut(b)){
+  if(dsp::supportsSlope(b.type)){
    const int fine=int(slotPlain(CutSlopeFine,e[CutSlopeFine]));
-   b.brickwall=e[CutMode]>=.5f&&linear;
+   b.brickwall=isCut(b)&&e[CutMode]>=.5f&&linear;
    // Keep the requested slope under Brickwall so undo and recall restore it.
-   if(fine==0)b.cutSlope=0.;
-   else{
-    double s=fineSlope(fine);
-    if(!linear)s=coarseSlope(s);
-    b.cutSlope=s;
-   }
+   b.cutSlope=fine==0?0.:linear?fineSlope(fine):dsp::sectionSlope(b.type,fineSlope(fine));
   }
   if(c.dynamics[slot]){
    auto& d=*c.dynamics[slot];
@@ -226,14 +226,17 @@ inline bool applyExtraHost2(plugin::PluginConfig& c,const ExtraHostValues& extra
  }
  return true;
 }
-// True while a cut band asks for a brickwall or a slope off the 6 dB/oct grid that the applied (non linear-phase) design cannot realise.
+// True while a band asks for a brickwall or a slope off the supported IIR grid that the applied (non linear-phase) design cannot realise.
 inline bool slopeRequestPending(const plugin::PluginConfig& c,const Extra2Values& extras2) noexcept {
  if(c.advanced.linearPhaseTaps)return false;
  for(std::size_t slot=0;slot<c.bands.size();++slot){
-  if(!c.bands[slot]||!isCut(*c.bands[slot]))continue;
+  if(!c.bands[slot])continue;
+  const auto& b=*c.bands[slot];
+  if(!dsp::supportsSlope(b.type))continue;
   const auto& e=extras2[slot];
+  if(isCut(b)&&e[CutMode]>=.5f)return true;
   const int fine=int(slotPlain(CutSlopeFine,e[CutSlopeFine]));
-  if(e[CutMode]>=.5f||(fine>0&&std::fmod(fineSlope(fine),6.)!=0.))return true;
+  if(fine>0&&dsp::sectionSlope(b.type,fineSlope(fine))!=fineSlope(fine))return true;
  }
  return false;
 }
@@ -242,8 +245,8 @@ inline void encodeExtras2(const plugin::PluginConfig& c,Extra2Values& e2) noexce
   if(!c.bands[slot])continue;
   const auto& b=*c.bands[slot];
   e2[slot][FlatTiltSlope]=slotNorm(FlatTiltSlope,float(b.tiltSlope));
-  if(isCut(b)){
-   e2[slot][CutMode]=b.brickwall?1.f:0.f;
+  if(dsp::supportsSlope(b.type)){
+   e2[slot][CutMode]=isCut(b)&&b.brickwall?1.f:0.f;
    e2[slot][CutSlopeFine]=slotNorm(CutSlopeFine,b.cutSlope<=0?0.f:float(std::clamp(int(std::lround((b.cutSlope-6.)/3.))+1,1,31)));
   }
   if(c.dynamics[slot]){

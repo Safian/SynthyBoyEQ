@@ -20,6 +20,7 @@ Each row references the canonical parameter owner. Host IDs: [params.lock](../..
 | `highPassHz` | [SidechainDetector](../../../../../modules/SidechainDetector/README.md) | [parameters](../../../../../modules/SidechainDetector/parameters.json) |
 | `lowPassHz` | [SidechainDetector](../../../../../modules/SidechainDetector/README.md) | [parameters](../../../../../modules/SidechainDetector/parameters.json) |
 | `listen` | [SidechainDetector](../../../../../modules/SidechainDetector/README.md) | [parameters](../../../../../modules/SidechainDetector/parameters.json) |
+| `stereoLink` | [DynamicEQ](../../../../../modules/DynamicEQ/README.md) | [parameters](../../../../../modules/DynamicEQ/parameters.json) |
 | `thresholdDb` | [SpectralDynamics](../../../../../modules/SpectralDynamics/README.md) | [parameters](../../../../../modules/SpectralDynamics/parameters.json) |
 | `rangeDb` | [SpectralDynamics](../../../../../modules/SpectralDynamics/README.md) | [parameters](../../../../../modules/SpectralDynamics/parameters.json) |
 | `density` | [SpectralDynamics](../../../../../modules/SpectralDynamics/README.md) | [parameters](../../../../../modules/SpectralDynamics/parameters.json) |

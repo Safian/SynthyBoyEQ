@@ -2,26 +2,30 @@
 #include <DynamicEQ/DynamicTransition.h>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <vector>
 #define CHECK(x) do {if(!(x)){std::cerr<<__LINE__<<": "<<#x<<"\n";return EXIT_FAILURE;}}while(false)
 using namespace synthyboy::dsp;
+// Levels, law and gains run in single precision, in dB.
+static constexpr double gainLimit=1e-5;
 static_assert(dynamicType(FilterType::Bell)&&dynamicType(FilterType::LowShelf)&&dynamicType(FilterType::HighShelf)&&dynamicType(FilterType::TiltShelf));
 static_assert(!dynamicType(FilterType::LowCut)&&!dynamicType(FilterType::HighCut)&&!dynamicType(FilterType::Notch)&&!dynamicType(FilterType::BandPass)&&!dynamicType(FilterType::AllPass)&&!dynamicType(FilterType::FlatTilt));
 // Largest difference in dB between the transfer measured at a held gd and H(gs+gd)/H(gs), 20 Hz to 20 kHz. A constant
-// external detector signal 12 dB over the threshold holds gd at -6 dB, between two nodes of the table.
-static double heldError(FilterType type,double q,double gs,double f){
+// external detector signal 12 dB over the threshold holds gd at -6 dB, between two nodes of the table. `whole`: the band in one
+// piece against H(gs+gd).
+static double heldError(FilterType type,double q,double gs,double f,double slope=0,bool whole=false){
  const double fs=44100,gd=-6;
- DynamicConfig c;c.enabled=true;c.type=type;c.frequency=f;c.q=q;c.staticGainDb=gs;c.rangeDb=-13;c.thresholdDb=-12;c.ratio=2;c.kneeDb=0;c.attackMs=c.releaseMs=0;c.trigger=TriggerMode::Free;c.source=DetectorSource::External;
- DynamicEQ d;if(!d.configure(fs,c))return 1e9;
+ DynamicConfig c;c.enabled=true;c.type=type;c.frequency=f;c.q=q;c.slope=slope;c.staticGainDb=gs;c.rangeDb=-13;c.thresholdDb=-12;c.ratio=2;c.kneeDb=0;c.attackMs=c.releaseMs=0;c.trigger=TriggerMode::Free;c.source=DetectorSource::External;
+ DynamicEQ d;if(!d.configure(fs,c))return 1e9;d.setWhole(whole);
  const double level=1;std::vector<double> h(1<<16);
  for(std::size_t i=0;i<64+h.size();++i){double l=i==64?1:0,r=l;d.process(l,r,0,0,&level,&level);if(i>=64)h[i-64]=l;}
- if(std::abs(d.appliedGainDb()-gd)>1e-9)return 1e9;
- const auto target=*dynamicBand(fs,type,f,q,gs+gd),base=*dynamicBand(fs,type,f,q,gs);
+ if(std::abs(d.appliedGainDb()-gd)>gainLimit)return 1e9;
+ const auto target=*dynamicSections(fs,type,f,slope,q,gs+gd),base=*dynamicSections(fs,type,f,slope,q,gs);
  double worst=0;
  for(double hz=20;hz<=20000;hz*=1.07){
   const double w=2*pi*hz/fs;std::complex<double> sum{},phase{1};const auto step=std::polar(1.,-w);
   for(double x:h){sum+=x*phase;phase*=step;}
-  worst=std::max(worst,std::abs(20*std::log10(std::abs(sum)*std::abs(base.response(w))/std::abs(target.response(w)))));
+  worst=std::max(worst,std::abs(20*std::log10(std::abs(sum)*(whole?1.:std::abs(base.response(w)))/std::abs(target.response(w)))));
   worst=std::max(worst,std::abs(20*std::log10(std::abs(*DynamicEQ::frozenResponse(fs,c,hz,gd))*std::abs(base.response(w))/std::abs(target.response(w)))));
  }
  return worst;
@@ -34,7 +38,7 @@ int main(){DynamicEQ d;DynamicConfig c;c.enabled=true;c.frequency=1000;c.q=1;c.r
  c.type=FilterType::HighShelf;CHECK(d.configure(48000,c));for(int i=0;i<48000;++i){l=r=(i&1)?-.25:.25;d.process(l,r,1,1);}CHECK(std::abs(std::abs(l)-.25*std::abs(*DynamicEQ::frozenResponse(48000,c,24000,-6)))<1e-6&&std::abs(20*std::log10(std::abs(l)/.25)+6)<.1);
  c.type=FilterType::Notch;CHECK(!d.configure(48000,c));c.type=FilterType::Bell;c.rangeDb=31;CHECK(!d.configure(48000,c));c.rangeDb=6;c.enabled=false;CHECK(d.configure(48000,c));l=.2;r=.3;d.process(l,r,1,1);CHECK(l==.2&&r==.3);// Auto threshold follows the sustained reference but responds to a sudden change.
 c={};c.enabled=true;c.autoThreshold=true;c.trigger=TriggerMode::Free;c.attackMs=0;c.releaseMs=0;c.rangeDb=-12;c.kneeDb=0;c.ratio=10;CHECK(d.configure(48000,c));
-for(int i=0;i<48000;++i){l=r=.2;d.process(l,r,.1,.1);}CHECK(std::abs(d.snapshot().effectiveThresholdDb-(-20+dynamic_parameters::autoMarginDb))<1e-9);CHECK(std::abs(d.snapshot().appliedGainDb)<1e-10);
+for(int i=0;i<48000;++i){l=r=.2;d.process(l,r,.1,.1);}CHECK(std::abs(d.snapshot().effectiveThresholdDb-(-20+dynamic_parameters::autoMarginDb))<gainLimit);CHECK(std::abs(d.snapshot().appliedGainDb)<1e-10);
 for(int i=0;i<256;++i){l=r=.2;d.process(l,r,1,1);}CHECK(d.snapshot().appliedGainDb<-10);
 for(int i=0;i<480000;++i){l=r=.2;d.process(l,r,1,1);}CHECK(std::abs(d.snapshot().effectiveThresholdDb-dynamic_parameters::autoMarginDb)<.01);CHECK(std::abs(d.snapshot().appliedGainDb)<1e-10);
 d.reset();for(int i=0;i<256;++i){l=r=0;d.process(l,r,0,0);}CHECK(d.snapshot().appliedGainDb==0);
@@ -73,8 +77,8 @@ DynamicTransition live;DynamicEQ prepared;c={};c.enabled=true;c.trigger=TriggerM
    for(int i=0;i<16;++i){l=r=0;d.process(l,r,up?1.:.1,0);}
    const double decay=std::exp(-tick/3000.);
    const double target=up?-20*decay+6:-20*(1-decay)-6;
-   CHECK(std::abs(d.snapshot().effectiveThresholdDb-target)<1e-10);
-   CHECK(std::abs(d.appliedGainDb()+12)<1e-10);
+   CHECK(std::abs(d.snapshot().effectiveThresholdDb-target)<gainLimit);
+   CHECK(std::abs(d.appliedGainDb()+12)<gainLimit);
   }
  }
  // A steady tone gets no correction, neither when it starts after silence nor when it returns after a noisy pause.
@@ -101,7 +105,7 @@ DynamicTransition live;DynamicEQ prepared;c={};c.enabled=true;c.trigger=TriggerM
   double x=.25,y=-.5,u=x,v=y;l=x;r=y;
   before.process(x,y,input,-input);after.process(u,v,input,-input);
   live.process(l,r,input,-input);
-  const double mix=std::min(1.,i/127.);
+  const double mix=fadeShape(std::min(1.,i/127.));
   CHECK(std::abs(l-((1-mix)*x+mix*u))<1e-13&&std::abs(r-((1-mix)*y+mix*v))<1e-13);
   for(int ch=0;ch<2;++ch)
    CHECK(std::abs(live.listenStereo()[ch]-((1-mix)*before.listenStereo()[ch]+mix*after.listenStereo()[ch]))<1e-13);
@@ -129,6 +133,54 @@ DynamicTransition live;DynamicEQ prepared;c={};c.enabled=true;c.trigger=TriggerM
  for(double q:{.3,1.,10.})for(double gs:{0.,6.,-9.}){
   for(double f:{100.,1000.,10000.})CHECK(heldError(FilterType::Bell,q,gs,f)<.01);
   for(auto type:{FilterType::LowShelf,FilterType::HighShelf,FilterType::TiltShelf})CHECK(heldError(type,std::min(q,4.),gs,1000)<.05);
+ }
+ // The same behind the cascade of a steep band, and it takes the slope from that band.
+ for(double slope:{24.,60.,96.})for(double gs:{0.,6.,-9.}){
+  CHECK(heldError(FilterType::Bell,1,gs,1000,slope)<.01);
+  for(auto type:{FilterType::LowShelf,FilterType::HighShelf,FilterType::TiltShelf})CHECK(heldError(type,.8,gs,1000,slope)<.05);
+ }
+ CHECK(heldError(FilterType::LowShelf,1,6,1000,6)<.05);
+ // In one piece with its static filter the band keeps the same accuracy.
+ for(double slope:{0.,6.,24.,96.})for(double gs:{0.,6.,-9.}){
+  for(double f:{100.,1000.,10000.})if(slope!=6)CHECK(heldError(FilterType::Bell,1,gs,f,slope,true)<.01);
+  for(auto type:{FilterType::LowShelf,FilterType::HighShelf,FilterType::TiltShelf})CHECK(heldError(type,.8,gs,1000,slope,true)<.05);
+ }
+ // It takes over from the static filter, and hands back to it, without a trace: the gain does not move here.
+ for(auto placement:{Placement::Stereo,Placement::Right,Placement::Side})for(double link:{100.,0.})for(double slope:{0.,96.})for(auto type:{FilterType::Bell,FilterType::LowShelf}){
+  BandConfig band;band.type=type;band.placement=placement;band.frequency=80;band.gain=9;band.cutSlope=slope;c=behindBand({},band,100);
+  c.type=type;c.placement=placement;c.frequency=80;c.stereoLink=link;c.enabled=true;c.thresholdDb=0;c.kneeDb=0;c=behindBand(c,band,100);
+  auto alone=std::make_unique<ParametricEQ>(),bank=std::make_unique<ParametricEQ>();CHECK(alone->prepare(48000)&&bank->prepare(48000)&&alone->configure(0,band)&&bank->configure(0,band)&&d.configure(48000,c));
+  CHECK(bank->matches(0,c.type,c.placement,c.frequency,c.q,c.slope,c.staticGainDb));
+  for(int k=0;k<90;++k){
+   if(k==30){d.setWhole(true);d.resume(bank->history(0));}
+   if(k==60)bank->resume(0,d.history());
+   std::array<double,32> x{},y{},u{},v{};
+   for(int i=0;i<32;++i){x[i]=u[i]=.2*std::sin(.011*(32*k+i));y[i]=v[i]=.1*std::sin(.017*(32*k+i)+1);}
+   const auto keyL=x,keyR=y;
+   for(int i=0;i<32;++i)alone->process(u[i],v[i]);
+   if(k>=30&&k<60)d.process(x.data(),y.data(),keyL.data(),keyR.data(),nullptr,nullptr,32);else bank->processBand(0,x.data(),y.data(),32);
+   for(int i=0;i<32;++i)CHECK(std::abs(x[i]-u[i])<1e-6&&std::abs(y[i]-v[i])<1e-6);
+  }
+ }
+ // Without its sidechain the band in one piece is the static filter. Blocks of any length give the same samples.
+ {
+  c={};c.enabled=true;c.staticGainDb=6;c.source=DetectorSource::External;c.thresholdDb=-60;c.attackMs=0;CHECK(d.configure(48000,c));d.setWhole(true);
+  double top=0;for(int i=0;i<48000;++i){l=r=.1*std::sin(2*pi*1000*i/48000);d.process(l,r,1,1);if(i>47000)top=std::max(top,std::abs(l));}
+  CHECK(std::abs(20*std::log10(top/.1)-6)<.01&&d.snapshot().externalMissing);
+  c.source=DetectorSource::Internal;
+  for(double slope:{0.,24.,36.,48.,72.,96.})for(double link:{20.,100.})for(bool whole:{false,true}){
+   c.slope=slope;c.stereoLink=link;DynamicEQ one,many;CHECK(one.configure(48000,c)&&many.configure(48000,c));one.setWhole(whole);many.setWhole(whole);
+   std::vector<double> x(4096),y(4096),u,v;for(int i=0;i<4096;++i){x[i]=(i/700%2?.5:.01)*std::sin(.13*i);y[i]=.3*std::sin(.05*i);}
+   u=x;v=y;const auto keyL=x,keyR=y;
+   for(int i=0;i<4096;++i)one.process(x[i],y[i],keyL[i],keyR[i]);
+   for(std::size_t i=0,m=1;i<4096;i+=m,m=m*7%199+1){m=std::min<std::size_t>(m,4096-i);many.process(&u[i],&v[i],&keyL[i],&keyR[i],nullptr,nullptr,m);}
+   CHECK(x==u&&y==v);
+  }
+ }
+ {
+  BandConfig band;band.gain=6;band.cutSlope=45;c={};c.enabled=true;
+  CHECK(behindBand(c,band,100).slope==48);band.type=FilterType::HighShelf;c.type=band.type;CHECK(behindBand(c,band,100).slope==48);
+  c.type=FilterType::Bell;CHECK(behindBand(c,band,100).slope==0);
  }
  // Below the threshold nothing changes, to the last bit.
  for(double gs:{0.,8.})for(auto placement:{Placement::Stereo,Placement::Mid,Placement::Side}){
@@ -167,4 +219,64 @@ DynamicTransition live;DynamicEQ prepared;c={};c.enabled=true;c.trigger=TriggerM
  c.detector=DetectorMode::RMS;c.placement=Placement::Stereo;c.attackMs=5000;CHECK(after.configure(48000,c));after.adoptState(before);
  for(int i=0;i<32;++i){l=r=0;after.process(l,r,.25,.25);}
  CHECK(std::abs(after.snapshot().detectorDb-20*std::log10(.25))<.01);
+ // Stereo link 0% processes L and R independently, while 100% links both channels to the louder detector.
+ for(double link:{0.,100.}){
+  c={};c.enabled=true;c.trigger=TriggerMode::Free;c.thresholdDb=-30;c.ratio=10;c.kneeDb=0;c.rangeDb=-12;c.attackMs=0;c.releaseMs=5000;c.stereoLink=link;
+  CHECK(d.configure(48000,c));
+  double rOut=0;
+  for(int i=0;i<24000;++i){
+   l=std::sin(2*pi*1000*i/48000);r=0.1*l;
+   d.process(l,r,l,r);
+   if(i>23000)rOut=std::max(rOut,std::abs(r));
+  }
+  const double db=20*std::log10(rOut/.1);
+  if(link==0.)CHECK(db>-10.&&db<-8.);else CHECK(db<-11.);
+ }
+ // A change of the link alone is taken over, and neither channel lets go of its reduction. Linking again continues from the larger one.
+ {
+  c={};c.enabled=true;c.trigger=TriggerMode::Free;c.thresholdDb=-30;c.ratio=10;c.kneeDb=0;c.rangeDb=-12;c.attackMs=20;c.releaseMs=5000;
+  CHECK(live.configure(48000,c));int n=0;
+  const auto run=[&](int samples,double right){
+   double worst=0;
+   for(int i=0;i<samples;++i,++n){const double x=std::sin(2*pi*1000*n/48000);l=x;r=right*x;live.process(l,r,l,r);worst=std::max(worst,std::abs(r)/right);}
+   return 20*std::log10(worst);
+  };
+  run(48000,1);c.stereoLink=99;CHECK(prepared.configure(48000,c)&&live.applyPrepared(prepared,240)&&live.transitioning());
+  CHECK(run(4800,1)<-11);
+  c.stereoLink=0;CHECK(prepared.configure(48000,c)&&live.applyPrepared(prepared,240));
+  run(480000,.001);c.stereoLink=100;CHECK(prepared.configure(48000,c)&&live.applyPrepared(prepared,240));
+  run(480,.001);CHECK(run(2400,.001)<-11);
+ }
+ // The law of the detector against the reference one, to 2e-5 dB of level; an expander multiplies that by its slope.
+ for(auto mode:{DynamicsMode::CompressAbove,DynamicsMode::ExpandBelow})for(double threshold:{-120.,-33.,0.})for(double knee:{0.,6.,24.})for(double ratio:{1.,2.5,20.}){
+  const GainLaw law(threshold,ratio,knee,30,mode);
+  for(double db=-140;db<20;db+=.37){
+   const float level=float(std::pow(10.,db/20));float out[4];law(Quad::of(level)).store(out);
+   CHECK(std::abs(out[0]+*dynamicGainDb(20*std::log10(double(level)),threshold,ratio,knee,30,mode))<2*gainLimit*std::max(1.,ratio-1));
+  }
+ }
+ // The table against the design, up to the largest Q and close to Nyquist, and the straight way between two reads: the damping k
+ // stays over half of the smaller one at its ends.
+ {
+  unsigned seed=3;const auto u=[&]{seed=seed*1664525u+1013904223u;return seed/4294967296.;};
+  const auto damping=[](const SvfSection& x){return double(x.e)/(2-double(x.e))/x.g-x.g;};
+  for(auto type:{FilterType::Bell,FilterType::LowShelf,FilterType::HighShelf,FilterType::TiltShelf})for(double slope:{0.,24.,48.,96.})for(int k=0;k<60;++k){
+   const double fs=44100,f=20*std::pow(1000.,u()),q=.1*std::pow(400.,u()),gs=k%4?60*u()-30:0,range=(u()<.5?-1:1)*(1+29*u());
+   DynamicTable table;if(!table.design(fs,type,f,slope,q,gs,range))continue;
+   for(int g=0;g<8;++g){
+    const double amount=std::abs(range)*u(),gd=std::copysign(amount,range),to=std::copysign(std::clamp(amount+(2*u()-1)*table.straight(),0.,std::abs(range)),range);
+    SvfSet a,b;table.read(gd,true,a);table.read(to,true,b);const auto n=table.sections(true);
+    const auto target=*dynamicSections(fs,type,f,slope,q,gs+gd);
+    for(double hz=20;hz<20000;hz*=1.6){
+     const auto s=std::complex<double>(0,std::tan(pi*hz/fs));std::complex<double> h=a.gain;
+     for(std::size_t i=0;i<n;++i){const auto& x=a.at[i];const double w=x.g,d=damping(x),v=x.q;const auto z=s/w;h*=(z*z+(2*double(x.p)-v*w+d)*z+(v+1))/(z*z+d*z+1.);}
+     CHECK(std::abs(20*std::log10(std::abs(h)/std::abs(target.response(2*pi*hz/fs))))<.5);
+    }
+    for(std::size_t i=0;i<n;++i){
+     auto m=a.at[i];const auto& y=b.at[i];const double least=std::min(damping(m),damping(y));m.g=.5f*(m.g+y.g);m.e=.5f*(m.e+y.e);
+     CHECK(least>0&&damping(m)>.5*least);
+    }
+   }
+  }
+ }
 return EXIT_SUCCESS;}

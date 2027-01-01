@@ -13,7 +13,7 @@ aarch64-linux-gnu-g++ -std=c++17 -O3 -static-libstdc++ -static-libgcc \
   -ldl -pthread -o perf01-arm64
 ```
 
-On the matching MPC, run under its device lock in a private temporary directory. Put the matching benchmark executable in that directory. Set `PLUGIN` to the verified installed effect or extracted candidate binary.
+[`tools/bench-mpc.sh`](../../../tools/bench-mpc.sh) does the following steps for a list of workloads and restarts the MPC application afterwards. On the matching MPC, run under its device lock in a private temporary directory. Put the matching benchmark executable in that directory. Set `PLUGIN` to the verified installed effect or extracted candidate binary.
 
 ```sh
 touch synthyboyeq-overlay-off
@@ -35,9 +35,9 @@ MPCKIT_TMP_DIR="$PWD" SYNTHYBOYEQ_LOG="$PWD/eq.log" \
 | `limiter-edit` | Limiter workload with threshold changes at approximately 30 Hz |
 | `spectral-fir-automation`, `spectral-oversampled-automation` | Active spectrum with only one of the two additional stages from `combined-automation`, with the same Gain writes |
 
-A suffix changes a workload: `@1023`, `@4095`, `@8191` or `@16383` chooses Linear Phase with that many taps and `@natural` Natural Phase, `+matrix` puts the bands on Left and Mid so that the linear stage runs four filters, and `+dynamics` gives every band a dynamic part at the lowest threshold.
+A suffix changes a workload: `@1023`, `@4095`, `@8191` or `@16383` chooses Linear Phase with that many taps and `@natural` Natural Phase, `+matrix` puts the bands on Left and Mid so that the linear stage runs four filters, and `+dynamics` gives every band a dynamic part at the lowest threshold: the gain goes to the full Range and rests there. `+moving` sets the threshold to −20 dB instead, so that the gain of every band moves all the time. `+slope24`, `+slope48` and `+slope96` make every bell that steep, and `+unlinked` sets the Stereo Link of the dynamic bands to 0 %. `+first12` uses 12 bands instead of 24. `+recall` switches twice a second between two saved states that differ in every band, dynamic part, the limiter, the spectral settings, dither and gain scale, and `+switch` does the same by parameter writes; `churn` loads the state it already has. With `SBEQ_TRACE=1` both print the time of every callback with its distance from the last change.
 
-The fixture checks the enabled bands, the requested structural values and the exact host-reported total delay before playing. This comparison pins the latency of the active limiter, the phase mode, the spectral stage and the oversampling to the measured implementation. The input is deterministic stereo broadband with peaks near +3.5 dBFS. Every test warms up for approximately one second, then records every callback over the requested duration. The benchmark paces callbacks on an ordinary POSIX thread and avoids catch-up bursts after an overrun. Two instances run serially on one callback thread with independent stereo input. The live MPC scheduler can place instances on different audio workers.
+The fixture checks the enabled bands, the requested structural values and the exact host-reported total delay before playing. This comparison pins the latency of the active limiter, the phase mode, the spectral stage and the oversampling to the measured implementation. The input is deterministic stereo broadband with peaks near +3.5 dBFS. Every test warms up for three seconds (one second in the results before 2026-12-31, evening), then records every callback over the requested duration: the settings of a workload replace the engine, and two engines run until the new one takes over. The benchmark paces callbacks on a thread with the priority of the audio threads of the MPC application (`SCHED_RR` 20; the normal one in earlier results, whose wall times include other threads) and avoids catch-up bursts after an overrun. Two instances run serially on one callback thread with independent stereo input. The live MPC scheduler can place instances on different audio workers.
 
 Wall time includes preemption and waits. Thread CPU time measures time spent executing on the callback thread. The reported process CPU includes workers and the warm-up. `audio_cpu_pct` is the share of the callback thread in it, so the difference is mostly the control worker. `rss_early_kib` and `rss_end_kib` are the resident memory after a tenth of the callbacks and at the end. Blocks of 32 to 1024 frames are accepted; the host announces at least 128, as the MPC does. `callback_over` counts callback durations exceeding the audio block interval, and `schedule_over` also includes wake-up lateness. `cpu_over` counts durations that exceed the interval in thread CPU time. The spectral workload reports maximum CPU time on expected FFT hop callbacks and on the intervening callbacks. Peak RSS is the test process high-water mark including workers and startup. The guarded 128 KiB thread uses a sentinel watermark to estimate the maximum touched stack, including thread startup and shutdown. It may undercount untouched gaps and it covers the test thread only. Use the separate MPC application playback probe for driver behavior and redraw.
 
@@ -119,6 +119,36 @@ At 44.1 kHz/128 the isolated optimized spectral run used at most 3.90 ms on an e
 
 The long FIR now uses a direct first block and a partitioned tail, preserving its original coefficients and latency. Spectral dynamics skips the inverse transform for unity-gain frames and uses a separate linear-domain threshold path for manual full-density controls. The limiter precomputes the absolute phase kernels and uses a mirrored absolute sample history. The final limiter independently passed 243 cases per meter with dither off and with 16-bit and 24-bit dither. Both result CSVs matched the previous measurements byte for byte.
 
+### Key 61 `perf01-arm32` round of 2026-12-28 (`f64005c`)
+
+Measured on Key 61 (MPC OS 3.11.0.12, `acvs` running) against the installed ARM32 binary (`237bf8e4...`) at 44.1 kHz / 128 frames (`budget_us = 2902.49`).
+
+| Workload | Instances / Duration | Median CPU | p99 CPU | Max CPU | `callback_over` / `cpu_over` | `rss_early` → `rss_end` (KiB) |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| `baseline` | 1 / 3 s | 83.42 µs | 112.29 µs | 133.58 µs | 0 / 0 | 15,792 → 15,800 |
+| `limiter` (24 bands + TP) | 1 / 3 s | 453.54 µs | 515.08 µs | 577.50 µs | 0 / 0 | 17,864 → 17,872 |
+| `oversampled` (4×) | 1 / 3 s | 591.50 µs | 684.25 µs | 748.13 µs | 0 / 0 | 17,856 → 17,864 |
+| `fir` (16383 taps) | 1 / 3 s | 444.79 µs | 569.33 µs | 638.75 µs | 0 / 0 | 21,868 → 21,876 |
+| `spectral` (8192-pt) | 1 / 3 s | 548.92 µs | 1,497.71 µs | 1,653.17 µs | 0 / 0 | 19,224 → 19,296 |
+| `churn` (30 Hz auto + 2/s recall) | 1 / 15 s | 591.50 µs | 769.42 µs | 980.00 µs | 0 / 0 | 17,964 → 18,216 |
+| `combined-automation` (all stages) | 1 / 3 s | 641.96 µs | 1,620.79 µs | 1,884.17 µs | 0 / 0 | 24,804 → 25,772 |
+| `combined-automation` (all stages) | 2 / 5 s | 1,355.96 µs | 2,631.42 µs | 2,849.58 µs | 394 / 0 | 39,472 → 41,408 |
+
+All runs completed with `finite=1` and exact expected delays. The 8192-point display analyzer in `AnalyzerScene` now also uses a 1024-sample hop (`fftSize >= 8192`), halving its analysis-thread FFT rate.
+
+### Key 61 `perf01-arm32` stereo `DynamicEQ` round of 2026-12-31
+
+Measured on Key 61 (MPC OS 3.11.0.12, `acvs` stopped for the isolated benchmark) at 44.1 kHz / 128 frames (`budget_us = 2902.49`), comparing the `4ee87ba` ARM32 binary (BEFORE) against the stereo-parallelized `Biquad::processStereo` / `SidechainDetector::processStereoDetailed` / `DynamicFilter::processStereo` ARM32 binary (`c3b36aaa...`, AFTER; matching ARM64 binary `5e1ac90f...` installed on XL):
+
+| Workload | Instances / Duration | BEFORE `cpu_p50` / `p99` / `max` (`cpu_over`) | AFTER `cpu_p50` / `p99` / `max` (`cpu_over`) |
+| --- | ---: | ---: | ---: |
+| `limiter+dynamics` | 1 / 3 s | 1,334.08 / 1,488.96 / 1,547.88 µs (0) | 1,222.67 / 1,394.17 / 1,446.67 µs (0) |
+| `limiter+dynamics` | 2 / 3 s | 2,727.67 / 2,923.96 / 2,968.00 µs (35) | 2,444.75 / 2,675.46 / 2,711.04 µs (0) |
+| `combined-automation` | 1 / 3 s | 648.96 / 1,595.42 / 1,943.96 µs (0) | 620.08 / 1,575.29 / 1,927.33 µs (0) |
+| `combined-automation` | 2 / 5 s | 1,349.25 / 2,572.50 / 2,843.17 µs (0) | 1,327.08 / 2,484.12 / 2,978.50 µs (1) |
+
+Two instances with 24 active dynamic bands each (`limiter+dynamics 2 3`, 48 dynamic bands on one thread) dropped by 282.9 µs median / 257.0 µs max and now fit within the 2,902.49 µs budget with `cpu_over = 0` (`finite=1`, identical `peak=0.476257`).
+
 Both MPCs finished all 23 matrix cases and three additional −52 dB active-spectral cases. Both sets returned finite output. These final measurements are single runs with ordinary Linux scheduling. [Partitioned FIR and spectral results](results/mpc-0.2.7-perf01-partitioned.csv) · [Results including the optimized limiter](results/mpc-0.2.7-perf01-limiter-optimized.csv)
 
 | 44.1 kHz, 128 frames | Key 61 p99 CPU | XL p99 CPU |
@@ -134,6 +164,38 @@ At 44.1 kHz/128 the active spectrum incurred 43 CPU deadline overruns on Key 61 
 
 The measured archive SHA-256 is `d51622d2dc07fbea28bdd7e69d31d41ff6d865f64c2c3dd08260f9de3064cca1`. Its 294 non-binary files match the baseline archive byte for byte. Builds use the original skin from `f4a0f85` and only the scoped sources from this optimization.
 
+
+### Key 61 steep slopes and Stereo Link, round of 2026-12-31
+
+ARM32 build of `a9c4778` (`baf54a6f...`), 44.1 kHz / 128 frames (`budget_us = 2902.49`), 3 s per run, one run each, MPC application stopped. Run with [`bench-mpc.sh`](../../../tools/bench-mpc.sh). All bands are bells; thread CPU time in µs. Every output was finite.
+
+| Workload | Instances | p50 | p99 | Max | `cpu_over` of 1035 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `limiter` | 1 | 444 | 520 | 577 | 0 |
+| `limiter+slope96` | 1 | 1533 | 1663 | 1764 | 0 |
+| `limiter+slope96` | 2 | 3172 | 3389 | 3436 | 1035 |
+| `limiter+dynamics` | 1 | 1247 | 1427 | 1460 | 0 |
+| `limiter+dynamics` | 2 | 2503 | 2767 | 2814 | 0 |
+| `limiter+dynamics+unlinked` | 1 | 1579 | 1783 | 1810 | 0 |
+| `limiter+dynamics+unlinked` | 2 | 3220 | 3535 | 3582 | 1035 |
+| `limiter+dynamics+slope24` | 1 | 1635 | 1854 | 1887 | 0 |
+| `limiter+dynamics+slope48` | 1 | 2474 | 2754 | 2819 | 0 |
+| `limiter+dynamics+slope48+unlinked` | 1 | 3403 | 3710 | 3790 | 1035 |
+| `limiter+dynamics+slope96` | 1 | 4078 | 4376 | 4480 | 1035 |
+| `limiter+dynamics+slope96+unlinked` | 1 | 5788 | 6119 | 6197 | 1035 |
+| `limiter+dynamics+slope96+first14` | 1 | 2476 | 2693 | 2748 | 0 |
+| `limiter+dynamics+slope96+first16` | 1 | 2820 | 3050 | 3085 | 227 |
+| `limiter+dynamics+slope96+unlinked+first9` | 1 | 2265 | 2458 | 2489 | 0 |
+| `limiter+dynamics+slope96+unlinked+first11` | 1 | 2797 | 3012 | 3085 | 160 |
+| `limiter-automation+dynamics` | 1 | 1248 | 1475 | 1498 | 0 |
+| `limiter-automation+dynamics+slope96+first12` | 1 | 2190 | 2614 | 2672 | 0 |
+| `limiter-automation+dynamics+slope96` | 1 | 4079 | 4650 | 4679 | 1035 |
+| `combined-automation` | 1 | 624 | 1565 | 1903 | 0 |
+| `combined-active@16383+matrix+dynamics` | 1 | 1387 | 2612 | 2691 | 0 |
+| `combined-active@16383+matrix+dynamics+slope24` | 1 | 1621 | 2678 | 2861 | 0 |
+| `churn+dynamics+slope96+first12` (5 s) | 1 | 2281 | 2851 | 4144 | 15 of 1725 |
+
+The workloads of the earlier rounds cost the same as before. 24 dynamic bands fit up to 48 dB/oct with the link at 100 %. At 96 dB/oct 14 of them fit, and 9 with the link at 0 %. The runs leave nothing for the other plug-ins of the project.
 
 ### CPU spectral hop without extra latency
 
@@ -221,7 +283,7 @@ The target comparison loaded the reference and candidate binaries into separate 
 | XL | Combined, one instance | 4.478 → 4.216 | 4.375 → 4.177 | 9 → 4 |
 | XL | Combined, two instances | 5.987 → 6.333 | 5.919 → 6.304 | 14 → 26 |
 
-The host gain did not generalize to the devices, so the candidate remains experimental. The non-hop column is based on the harness's global sample index. FIR automation can trigger a [prepared replacement](../../PresetManager/include/PresetManager/PresetManager.h) whose [warmup and fade](../../PresetManager/include/PresetManager/LiveEngineSwap.h) run both complete engines. Its spectral hop may fall outside the harness's estimated hop blocks. Trace the actual hop, warmup and fade work per engine before attributing these peaks to FIR alone. This trial did not measure native XRUNs for the candidate.
+The host gain did not generalize to the devices, so the candidate remains experimental. The non-hop column is based on the harness's global sample index. In this round FIR automation could trigger a prepared replacement whose warmup and fade ran both complete engines; that path no longer exists. Its spectral hop could fall outside the harness's estimated hop blocks. Trace the actual hop, warmup and fade work per engine before attributing these peaks to FIR alone. This trial did not measure native XRUNs for the candidate.
 
 ### FP32 NEON DSP, deferred spectral gain/inverse and FIR-only swap
 
@@ -314,7 +376,7 @@ Every stage on (`combined-active@16383+matrix+dynamics`), one instance:
 | 256 | 5805 | 3074 | 4229 | 4305 | 0 |
 | 512 | 11610 | 6200 | 7542 | 7577 | 0 |
 
-Below 128 frames the 8192-point spectral hop does not fit into one callback. `limiter+dynamics` fits at 32 frames (p99 464, max 500) and at 64 frames (857 / 915).
+In this round the 8192-point spectral hop did not fit into one callback below 128 frames; [since 2027-01-01](#key-61-spectral-work-across-the-frame-boundary-round-of-2027-01-01) it does. `limiter+dynamics` fits at 32 frames (p99 464, max 500) and at 64 frames (857 / 915).
 
 Two instances one after the other on one thread, 128 frames:
 
@@ -356,3 +418,163 @@ Commit `8b3ede7` (ARM64 `.so` SHA-256 `4f805ccb2866f57bd3952c62a6cae0299218ef693
 | `combined-automation` | 1958.2 / 2079.0 | 1912.8 | 2119.0 / 2139.1 | 2032.6 |
 
 No callback of either build exceeded the 2902.49 µs period in CPU or wall time, and every output was finite. The `limiter` and `fir-automation` p99 rose by about 30 µs each, and threshold changes during playback cost about 400 µs less. The highest single callback leaves 870 µs of the period. The median CPU time varies between runs of the same build, since the kernel may place the thread on a faster or slower core.
+
+### Key 61 steep dynamic bands in one piece, round of 2026-12-31
+
+ARM32 build of the commit that adds this section (`238749a3...`), otherwise as in the round above. The dynamic stage carries its static band, and all bands run in blocks ([contract](../docs/implementation.md#bands-carried-by-their-dynamic-stage)). 24 bells, thread CPU time in µs, budget 2902.49; "before" is the p99 of the round above. Every output was finite.
+
+| Workload | Instances | p50 | p99 | Max | Blocks over (CPU) | p99 before |
+|---|---:|---:|---:|---:|---:|---:|
+| `limiter` | 1 | 284 | 361 | 378 | 0 | 520 |
+| `limiter+slope96` | 1 | 663 | 766 | 807 | 0 | 1663 |
+| `limiter+dynamics` | 1 | 729 | 870 | 926 | 0 | 1427 |
+| `limiter+dynamics+unlinked` | 1 | 889 | 1078 | 1117 | 0 | 1783 |
+| `limiter+dynamics+slope24` | 1 | 842 | 1024 | 1077 | 0 | 1854 |
+| `limiter+dynamics+slope48` | 1 | 1065 | 1297 | 1332 | 0 | 2754 |
+| `limiter+dynamics+slope48+unlinked` | 1 | 1313 | 1581 | 1608 | 0 | 3710 |
+| `limiter+dynamics+slope96` | 1 | 1517 | 1805 | 1867 | 0 | 4376 |
+| `limiter+dynamics+slope96+unlinked` | 1 | 1898 | 2212 | 2269 | 0 | 6119 |
+| `limiter-automation+dynamics+slope96` | 1 | 1527 | 1950 | 1985 | 0 | 4650 |
+| `limiter-automation+dynamics+slope96+unlinked` | 1 | 1897 | 2374 | 2447 | 0 | 6308 |
+| `combined-active@16383+matrix+dynamics+slope24` | 1 | 1414 | 2611 | 2693 | 0 | 2678 |
+| `combined-active@16383+matrix+dynamics+slope96` | 1 | 2516 | 3564 | 3688 | 129 of 1035 | |
+| `churn+dynamics+slope96` | 1 | 1649 | 2343 | 3131 | 7 of 1725 | |
+| `churn+dynamics+slope96+unlinked` | 1 | 2036 | 2921 | 3878 | 18 of 1725 | |
+| `limiter+dynamics` | 2 | 1501 | 1778 | 1869 | 0 | 2767 |
+| `limiter+dynamics+unlinked` | 2 | 1814 | 2155 | 2214 | 0 | 3535 |
+| `limiter+dynamics+slope24` | 2 | 1732 | 2035 | 2057 | 0 | |
+| `limiter+slope96` | 2 | 1355 | 1539 | 1626 | 0 | 3389 |
+| `limiter+dynamics+slope96` | 2 | 3136 | 3592 | 3688 | 1035 of 1035 | |
+
+Wall time went over the callback in up to 2 of 1035 blocks with one instance and in 25 to 97 with two, where CPU time stayed far below it: other threads of the device interrupted the benchmark, which does not run at the priority of the audio thread.
+
+The same build was then installed on Key 61 and played: a Bell at 164 Hz under a held five-note chord went down by its full Range of −30 dB, and Dynamic was switched off and on twice. The PCM stream kept its trigger time throughout, so there was no XRUN restart, and the application kept running.
+
+### Key 61 moving gain at steep slopes, round of 2026-12-31
+
+ARM32 build of the commit that adds this section (`71e2fc9b...`) against the installed build of the round above (`238749a3...`), both with the present benchmark: `+moving`, three seconds of warm-up, real-time priority. 24 bells, 44.1 kHz / 128 frames, MPC application stopped, thread CPU time in µs, budget 2902.49. Every output was finite.
+
+| Workload | Instances | p50 | p99 | Max | Blocks over (CPU) | p99 before | Max before | Over before |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `limiter+dynamics+slope96` | 1 | 915 | 1056 | 1104 | 0 |  | | |
+| `limiter+moving+slope96` | 1 | 1055 | 1241 | 1256 | 0 | 2040 | 2078 | 0 |
+| `limiter+moving+unlinked+slope96` | 1 | 1259 | 1499 | 1531 | 0 | 2768 | 2810 | 0 |
+| `combined-active@16383+matrix+dynamics+slope96` | 1 | 1517 | 2350 | 2545 | 0 | 3525 | 3787 | 95 of 690 |
+| `combined-active@16383+matrix+moving+slope96` | 1 | 1706 | 2599 | 2715 | 0 | 3701 | 3913 | 126 of 690 |
+| `churn+dynamics+slope96` | 1 | 1056 | 1781 | 2413 | 0 | 2299 | 3159 | 7 of 1725 |
+| `churn+dynamics+unlinked+slope96` | 1 | 1166 | 2095 | 2815 | 0 |  | | |
+| `churn+moving+slope96` | 1 | 1174 | 1738 | 2390 | 0 | 2778 | 3683 | 11 of 1725 |
+| `churn+moving+unlinked+slope96` | 1 | 1367 | 2027 | 2711 | 0 | 3656 | 4954 | 97 of 1725 |
+| `limiter+dynamics+slope96` | 2 | 1899 | 2154 | 2176 | 0 | 3632 | 3716 | 690 of 690 |
+| `limiter+moving+slope96` | 2 | 2230 | 2487 | 2537 | 0 | 3910 | 3935 | 690 of 690 |
+| `limiter+moving+unlinked+slope96` | 2 | 2688 | 3053 | 3150 | 256 of 1380 |  | | |
+
+The round above held the gain still: at the lowest threshold it reaches the Range and stays there. What it says about dynamic bands holds for that case only; with a moving gain the build of that round needed up to 30 % more in the median.
+
+In wall time as well no block of the cases that fit went over. The last row is from the build just before this one (the FIR change does not touch it): 48 bells at 96 dB/oct with separate Left and Right and a moving gain do not fit on one audio thread.
+
+Two engines run while a replacement warms up. With every stage on (`combined-active@16383+matrix+moving+slope96`) these callbacks took 3.3 to 4.5 ms, in up to 39 blocks in a row. The [round of 2027-01-01](#key-61-preset-changes-with-every-stage-on-round-of-2027-01-01) removes the second engine. The `churn` cases above recall the state that already runs, so they say nothing about a change.
+
+The build was then installed on Key 61 and played: a Bell at 164 Hz under a held chord went down to −29.8 dB of its −30 dB Range, and Dynamic was switched off and on. The PCM stream kept its trigger time, so there was no XRUN restart, and the application kept running.
+
+### Natural Phase in blocks and one engine, round of 2027-01-01
+
+Build of the commit that adds this section (ARM32 `9046e022...`, ARM64 `8ed9b753...`) against the build of the [round below](#key-61-preset-changes-with-every-stage-on-round-of-2027-01-01). Key 61, one instance, 24 bells, 44.1 kHz / 128 frames, 3 s per run (`recall` 6 s, `switch` 8 s), one run each, MPC application stopped, thread CPU time in µs, budget 2902.49. Every output was finite; no block was over in CPU or wall time in the new build.
+
+| Workload | p50 | p99 | Max | p50 before | Max before | Over before |
+|---|---:|---:|---:|---:|---:|---:|
+| `limiter@natural` | 349 | 435 | 453 | 552 | 677 | 0 |
+| `limiter@natural+slope96` | 721 | 832 | 895 | 1812 | 2010 | 0 |
+| `limiter@natural+moving+slope96` | 2015 | 2313 | 2337 | 3102 | 3478 | all |
+| `limiter@natural+moving+unlinked+slope96` | 2323 | 2709 | 2737 | 3338 | 3468 | all |
+| `limiter@natural+matrix+moving+slope96` | 1788 | 2081 | 2104 | 2353 | 2730 | 0 |
+| `limiter@natural+moving+slope96+recall` | 1957 | 2316 | 2615 | 3034 | 3159 | all |
+| `limiter@natural+moving+slope96+switch` | 1982 | 2439 | 2734 | - | - | - |
+| `limiter@natural+moving+unlinked+slope96+recall` | 2306 | 2731 | 2889 | - | - | - |
+| `limiter@1023+moving+slope96` | 1614 | 1876 | 1900 | 1602 | 1892 | 0 |
+| `limiter+moving+slope96` | 1040 | 1204 | 1225 | - | - | - |
+| `combined-active@16383+matrix+moving+slope96+recall` | 1614 | 2437 | 2602 | 1577 | 2634 | 0 |
+
+The static sections of the phase stage ran sample by sample; they now run [band by band in blocks](../../SignalChain/docs/implementation.md#blocks). That alone left the preset changes over, at up to 3.8 ms, because all 24 sections faded at once. They now take turns, four at a time, and the dynamic bands follow after them. The heaviest case, Stereo Link 0 % with a change of preset, peaks 14 µs below the budget of one callback.
+
+The build was installed on Key 61 and played: Natural Phase chosen from the PHASE list and four changes between A and B under a held five-note chord. Graph and meters followed, the PCM stream kept its trigger time, so there was no XRUN restart, and the application kept running.
+
+On the XL (`CPUS=4-7`, the installed file) `limiter@natural+moving+slope96` took 265 / 276 / 284 µs (p50 / p99 / max), with `switch` 263 / 275 / 279, and `combined-active@16383+matrix+moving+slope96+switch` 228 / 506 / 516, no block over. The plug-in was not opened or played there in this round.
+
+### Key 61 preset changes with every stage on, round of 2027-01-01
+
+ARM32 build of the commit that adds this section (`634ebe82...`) against the installed build of the round above (`71e2fc9b...`), both with the present benchmark and two changes per second. 24 bells, 44.1 kHz / 128 frames, MPC application stopped, thread CPU time in µs, budget 2902.49. Every output was finite, and wall time went over in the same blocks as CPU time.
+
+| Workload | Instances | p50 | p99 | Max | Blocks over (CPU) | p99 before | Max before | Over before |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `combined-active@16383+matrix+moving+slope96` | 1 | 1694 | 2482 | 2767 | 0 | 2640 | 2796 | 0 |
+| `combined-active@16383+matrix+moving+slope96+recall` | 1 | 1577 | 2415 | 2634 | 0 of 3450 | 3831 | 4696 | 182 of 1725 |
+| `combined-active@16383+matrix+moving+slope96+switch` | 1 | 1602 | 2428 | 2652 | 0 of 3450 | 4102 | 4733 | 482 of 1725 |
+| `oversampled+moving+slope96+recall` | 1 | 1168 | 1534 | 1815 | 0 | 2382 | 2692 | 0 |
+| `limiter@natural+moving+slope96+recall` | 1 | 3034 | 3079 | 3159 | 1380 of 1380 | 3085 | 3149 | 1380 of 1380 |
+| `limiter+moving+slope96+recall` | 2 | 2111 | 2703 | 3454 | 3 of 1725 | 3418 | 3835 | 54 of 1380 |
+| `limiter+moving+slope96+switch` | 2 | 2125 | 2700 | 2910 | 1 of 1725 | 3596 | 3789 | 54 of 1380 |
+
+A run of the last build but one, whose code differs by a declaration only, gave 0 of 6900 blocks over for each of the two `combined-active` changes.
+
+Two causes. A second engine ran with the first one until it had warmed up; now the running engine takes the whole preset and changes four bands at a time, away from the spectral frames. After that 7 to 19 blocks per four seconds were still over, none of them in a change: the control thread designed the next filter with transforms of 65536 points and pushed the audio thread out of the shared 1 MiB cache, which made the callbacks of the spectral frames up to 40 % longer. The [split transform](../../../modules/PhaseProcessing/docs/implementation.md#design) removed that.
+
+With two instances the benchmark changes both presets in the same callback. The blocks that are still over are those in which both engines start their transaction, about 120 µs each besides four fades and the second limiter, or in which both reset after a chunk, about 450 µs each. Natural Phase with 24 moving bells at 96 dB/oct did not fit in this round, with or without a preset change; see the round above.
+
+The build was then installed on Key 61 and played: side A with a Low Cut at 21.6 kHz, side B with the band off, and five changes between them under a held chord. Graph and meters followed. The PCM stream kept its trigger time, so there was no XRUN restart, and the application kept running. The PRESET list of the MPC did not open on an injected tap, so a preset from that list was not tried on the device.
+
+### Key 61 two instances at steep slopes in longer blocks, round of 2027-01-01
+
+ARM32 build `330be958...`, 44.1 kHz / 128 frames, MPC application stopped, 24 bells per instance, thread CPU time in µs, budget 2902.49. No block was over in CPU or wall time and every output was finite. The figures before are those of the last rounds of the same case.
+
+| Workload | Instances | Seconds | p50 | p99 | Max | p99 / max before |
+|---|---:|---:|---:|---:|---:|---:|
+| `limiter+moving+unlinked+slope96` | 2 | 30 | 2319 | 2538 | 2596 | 3053 / 3150 |
+| `limiter+moving+slope96+recall` | 2 | 30 | 1815 | 2210 | 2817 | 2703 / 3454 |
+| `limiter+moving+slope96+recall`, second run | 2 | 30 | 1815 | 2208 | 2833 | |
+| `limiter+moving+slope96+switch` | 2 | 30 | 1860 | 2310 | 2714 | 2700 / 2910 |
+| `limiter+moving+slope96` | 2 | 10 | 1910 | 2066 | 2110 | |
+| `limiter+dynamics` | 2 | 10 | 971 | 1099 | 1165 | |
+| `limiter+moving+unlinked+slope96+recall` | 1 | 10 | 1105 | 1393 | 1679 | |
+| `limiter@natural+moving+unlinked+slope96+recall` | 1 | 10 | 2177 | 2537 | 2790 | |
+| `combined-active@16383+matrix+moving+slope96+recall` | 1 | 10 | 1462 | 2287 | 2404 | |
+
+Three changes of the [dynamic filter](../../../modules/DynamicEQ/docs/implementation.md#block-processing) did it. The middle value of a section has a shorter chain of dependent operations (41 instead of 52 cycles per sample of four sections), the operations of four sections alternate over four samples at a time (35 cycles), and a band runs over the whole callback instead of 32 samples. With 64 samples the first case took 2625 (p99), with 128 it took 2519. The two instances still change their preset in the same callback; the slowest blocks of these runs are single ones at different distances from the change, with 70 to 85 µs left.
+
+A single precision form with four sections in a register and Kahan sums kept the errors below -130 dB, but the whole dynamic stage ran 23 % slower with it on this core than with the double precision form, so it was dropped.
+
+The build was then installed on Key 61 and played: a Bell at 164 Hz with 30 dB of moving gain under a held chord, switched off and on. The PCM stream kept its trigger time, so there was no XRUN restart, and the application kept running.
+
+### Key 61 spectral work across the frame boundary, round of 2027-01-01
+
+Base `2c5c573` against the build that spreads the work of an 8192-point frame across 256 samples ([method](../../../modules/SpectralDynamics/docs/implementation.md#real-time-work)), plug-in `8208b3da...`. 44.1 kHz, 24 bands, MPC application stopped, 5 s per run, thread CPU time in µs. `combined-automation` runs every stage with the 16383-tap linear phase and 4x oversampling. Every output was finite and every delay the expected one.
+
+| Workload | Frames | Instances | Budget | p50 | p99 | Max | Over | p99 / max / over before |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `combined-automation` | 128 | 2 | 2902 | 1294 | 2554 | 2743 | 0 | 3038 / 3271 / 106 |
+| `spectral-automation` | 128 | 2 | 2902 | 790 | 2294 | 2490 | 0 | 2738 / 2949 / 3 |
+| `combined-automation` | 128 | 1 | 2902 | 618 | 1262 | 1457 | 0 | 1472 / 1647 / 0 |
+| `combined-automation` | 64 | 1 | 1451 | 314 | 825 | 888 | 0 | 1195 / 1292 / 0 |
+| `combined-automation` | 32 | 1 | 726 | 172 | 454 | 535 | 0 | 1059 / 1221 / 108 |
+| `spectral-active` | 32 | 1 | 726 | 99 | 396 | 469 | 0 | 1031 / 1147 / 108 |
+
+### XL steep dynamic bands in one piece, round of 2026-12-31
+
+ARM64 build of `2f5b584` (`8c40aa49...`) against its parent `d98bf95` (`c631e94d...`), 44.1 kHz / 128 frames, 3 s per run (`churn` 5 s), one run each, MPC application stopped, `CPUS=4-7` in [`bench-mpc.sh`](../../../tools/bench-mpc.sh). The XL has four Cortex-A55 (cores 0-3) and four Cortex-A76 (cores 4-7), and the MPC application runs its audio threads on the A76. Without `CPUS` the scheduler puts a run on either kind and the figures do not compare. 24 bells, thread CPU time in µs, budget 2902.49. Every output was finite; no block was over in CPU or wall time in the new build.
+
+| Workload | Instances | p50 | p99 | Max | p99 before |
+|---|---:|---:|---:|---:|---:|
+| `limiter` | 1 | 94 | 102 | 108 | 119 |
+| `limiter+slope96` | 1 | 251 | 262 | 268 | 380 |
+| `limiter+dynamics` | 1 | 241 | 252 | 256 | 366 |
+| `limiter+dynamics+unlinked` | 1 | 277 | 291 | 299 | 451 |
+| `limiter+dynamics+slope96` | 1 | 470 | 483 | 491 | 1175 |
+| `limiter+dynamics+slope96+unlinked` | 1 | 553 | 567 | 573 | 1597 |
+| `limiter-automation+dynamics+slope96+unlinked` | 1 | 554 | 609 | 615 | 1673 |
+| `combined-active@16383+matrix+dynamics+slope96` | 1 | 811 | 1129 | 1145 | 1189 |
+| `churn+dynamics+slope96+unlinked` | 1 | 609 | 851 | 1028 | 2326 |
+| `limiter+dynamics` | 2 | 467 | 486 | 493 | 715 |
+| `limiter+dynamics+slope96` | 2 | 926 | 951 | 958 | 2322 |
+| `limiter+dynamics+slope96+unlinked` | 2 | 1091 | 1117 | 1127 | 3130, all blocks over |
+
+The build was then installed on the XL and played: a Bell at 179 Hz with Dynamic on under a held five-note chord, switched off and on twice. The PCM stream kept its trigger time, so there was no XRUN restart, and the application kept running.

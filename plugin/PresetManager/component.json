@@ -1,7 +1,7 @@
 {
   "name": "PresetManager",
   "version": "0.1.3",
-  "status": "host-negotiated and scheduled complete-state recall",
+  "status": "fixed-budget live recall in one engine",
   "publicAPI": "include/PresetManager/PresetManager.h",
   "dependencies": [
     {

@@ -20,7 +20,7 @@ Host probe at 44.1 kHz with 221-sample transitions, output peak over the louder 
 | 1 to 2 octaves | 5.9 to 10.7 / 32.5 dB | 0.7 to 3.1 / 24.2 dB |
 | Any jump of the same type | 13.2 / 53.9 dB | 0.9 / 16.1 dB |
 
-The rows group random filters with Q 0.1 to 40 and ±30 dB, from 15 Hz to 15 kHz in the first two rows and from 10 Hz to 20 kHz in the last. Slot edits on a device were not measured.
+The rows group random filters with Q 0.1 to 40 and ±30 dB, from 15 Hz to 15 kHz in the first two rows and from 10 Hz to 20 kHz in the last. Slot edits on a device were not measured. Both tables were taken with moves and crossfades in a straight line; they now follow the [fade shape](../../ParameterSmoother/docs/mathematics.md) in the same time, and the tests above hold with it.
 
 A Flat Tilt moves all its poles and zeros with the slope. 150 random edits per row at 44.1 kHz, pivots 20 Hz to 20 kHz moving by at most a third of an octave, sines of 20 Hz to 8 kHz:
 

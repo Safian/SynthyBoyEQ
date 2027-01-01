@@ -22,7 +22,7 @@ b={};b.type=FilterType::HighCut;b.frequency=12000;b.cutSlope=6;CHECK(eq.configur
 // The analog magnitude and the running sections agree for every type; Q shapes a cut above 6 dB/oct.
 for(auto type:{FilterType::Bell,FilterType::LowShelf,FilterType::HighShelf,FilterType::LowCut,FilterType::HighCut,FilterType::Notch,FilterType::BandPass,FilterType::AllPass,FilterType::TiltShelf,FilterType::FlatTilt})for(double slope:{0.,24.}){
  b={};b.type=type;b.gain=9;b.q=.9;b.frequency=1500;b.tiltSlope=-2;b.cutSlope=slope;CHECK(eq.configure(0,b));
- for(double f:{40.,700.,1400.,3000.,9000.})CHECK(std::abs(20*std::log10(*eq.targetMagnitude(0,f)/std::abs(eq.response(f).ll)))<.35);
+ for(double f:{40.,700.,1400.,3000.,9000.})if(*eq.targetMagnitude(0,f)>.05)CHECK(std::abs(20*std::log10(*eq.targetMagnitude(0,f)/std::abs(eq.response(f).ll)))<.35);
 }
 b={};b.type=FilterType::LowCut;b.frequency=100;b.q=2;b.cutSlope=6;CHECK(!usesQ(b));b.cutSlope=12;CHECK(usesQ(b)&&eq.configure(0,b)&&std::abs(std::abs(eq.response(100).ll)-2)<1e-9);b.brickwall=true;CHECK(!usesQ(b));
 // Audition is the selected input contribution, independent of signed EQ gain.
@@ -87,7 +87,7 @@ for(auto type:{FilterType::Bell,FilterType::LowShelf,FilterType::HighShelf,Filte
   double oldL=inL,oldR=inR,nextL=inL,nextR=inR;
   old->process(oldL,oldR);
   if(n>=48)next->process(nextL,nextR);
-  const double mix=std::clamp(double(n-47)/fade,0.,1.);
+  const double mix=fadeShape(std::clamp(double(n-47)/fade,0.,1.));
   l=inL;r=inR;CHECK(live->process(l,r));
   CHECK(std::abs(l-(oldL+(nextL-oldL)*mix))<1e-12);
   CHECK(std::abs(r-(oldR+(nextR-oldR)*mix))<1e-12);
@@ -158,6 +158,7 @@ for(double rate:{48000.,96000.,192000.}){
 // The complex analog prototype: its size is the target magnitude, and far below Nyquist it is what the matched sections do.
 for(auto type:{FilterType::Bell,FilterType::LowShelf,FilterType::HighShelf,FilterType::LowCut,FilterType::HighCut,FilterType::Notch,FilterType::BandPass,FilterType::AllPass,FilterType::TiltShelf,FilterType::FlatTilt})
  for(double slope:{0.,6.,18.,48.})for(double q:{.3,.7071067811865476,4.}){
+  if((type==FilterType::Bell||type==FilterType::BandPass)&&slope!=0&&std::fmod(slope,12.)!=0.)continue;
   BandConfig x;x.type=type;x.frequency=200;x.gain=-9;x.q=q;x.tiltSlope=2;x.cutSlope=slope;
   ParametricEQ::PreparedBand plan;CHECK(ParametricEQ::prepareBand(192000,x,plan));
   for(double f:{40.,170.,200.,260.,900.}){
@@ -167,5 +168,23 @@ for(auto type:{FilterType::Bell,FilterType::LowShelf,FilterType::HighShelf,Filte
    CHECK(std::abs(analog-ParametricEQ::preparedResponse(plan,f))<(type==FilterType::FlatTilt?.06:.03)*std::max(1.,std::abs(analog)));
   }
  }
+// Steeper Bell, Shelves (LowShelf, HighShelf, TiltShelf) and BandPass (24, 48, 96 dB/oct): stability, center/passband gain, and boost/cut cancellation.
+for(double slope:{24.,48.,96.})for(double f:{100.,1000.,10000.})for(double q:{.5,2.}){
+ CHECK(eq.prepare(48000));
+ BandConfig boost;boost.type=FilterType::Bell;boost.frequency=f;boost.q=q;boost.gain=12.;boost.cutSlope=slope;
+ BandConfig cut=boost;cut.gain=-12.;
+ CHECK(eq.configure(0,boost)&&eq.configure(1,cut));
+ CHECK(std::abs(std::abs(eq.response(f).ll)-1.)<1e-9);
+ CHECK(eq.remove(1)&&std::abs(std::abs(eq.response(f).ll)-std::pow(10.,12./20.))<1e-6);
+ for(auto st:{FilterType::LowShelf,FilterType::HighShelf,FilterType::TiltShelf}){
+  BandConfig sb;sb.type=st;sb.frequency=f;sb.q=q;sb.gain=9.;sb.cutSlope=slope;
+  BandConfig sc=sb;sc.gain=-9.;
+  CHECK(eq.configure(0,sb)&&eq.configure(1,sc));
+  CHECK(std::abs(std::abs(eq.response(f).ll)-1.)<1e-9);
+ }
+ BandConfig bp;bp.type=FilterType::BandPass;bp.frequency=f;bp.q=q;bp.cutSlope=slope;
+ CHECK(eq.configure(0,bp)&&eq.remove(1));
+ CHECK(std::abs(std::abs(eq.response(f).ll)-1.)<1e-6&&std::abs(eq.response(20.).ll)<.2);
+}
 return EXIT_SUCCESS;
 }

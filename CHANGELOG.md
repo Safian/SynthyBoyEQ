@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.9.0 beta
+
+- Projects and presets of 0.5.0 open with their settings.
+- Steep slopes for more types: Bell, the shelves, Tilt Shelf and Band Pass have 6 to 96 dB/oct.
+- Stereo Link on the Dynamic page sets how far the two channels of a dynamic band move together, from 0 to 100 %.
+- Delta on the Output page plays the difference between the sound with and without the EQ.
+- Spectrum Grab: hold an empty place on the spectrum for half a second to get a bell at the nearest peak.
+- Leaving the EQ page during playback did not interrupt the sound in any of 20 tries on the Key 61.
+- Match Source and Match Ref switch on and off: press once to record, press again to stop. They had to be held, and on the MPC a held button records nothing, so EQ Match could only be used with the data wheel.
+- Changing Character between Subtle and Warm fades. At high levels it used to click.
+- The dB scale of the Waterfall view belongs to its front row. It used to be stretched over the whole height.
+- The Stereo page shows no mid/side ratio in silence.
+- The effect removes the picture files that earlier runs of the MPC application left behind. They could fill the space until the graph stayed empty.
+- The graph opens by itself when a band leaves its range, and goes back when everything fits again. A band at 30 dB used to stick to the edge of a 12 dB graph. The new Fit button puts range and zoom back at once. The host gets one more UI parameter at the end.
+- Undo and Redo change only what the step changed. During playback they used to take automated settings back as well.
+- Fast automation of gain, frequency and Output Gain no longer leaves faint clicks beside low tones.
+- After a preset was loaded during playback, Undo leaves the automated settings where the lanes have them.
+- Spectrum and waterfall no longer restart while you edit in Linear Phase at Very High quality.
+- Switching between A and B during playback leaves automated settings where the lanes have them.
+- Spectral Dynamics spreads its work, so the largest load of a moment is lower: two instances with every stage on now fit on one thread of the Key 61. The delay is the same.
+- Dynamic bands with steep slopes need less processing power.
+- The displays of the Q-Links show the name of the control without the band number, so it fits.
+- The archive carries the licences of the font and of the SDK.
+
 ## 0.5.0 beta
 
 - Leaving the EQ page during playback interrupts the sound for a moment less often than before. It can still happen.

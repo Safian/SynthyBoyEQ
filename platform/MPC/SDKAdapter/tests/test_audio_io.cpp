@@ -40,8 +40,8 @@ int main(){
  bands[0]=dsp::BandConfig{};
  bands[0]->gain=3;
  CHECK(manager.commitLiveStatic(bands,manager.state().output));
- CHECK(manager.resetDirectAudioQuiescent());
- CHECK(manager.replayDirectState());
+ manager.resetAudioQuiescent();
+ CHECK(manager.replay());
  CHECK(io.process(manager,in,2,out,2,9));
  CHECK(manager.state().bands[0]->gain==3);
  CHECK(manager.undoLiveStatic());

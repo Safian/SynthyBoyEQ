@@ -26,15 +26,23 @@ The FIR stage is the [partitioned convolver](../../../modules/PhaseProcessing/do
 
 On the Mac host at 44.1 kHz, single bands of every type and two mixed routings, 129 taps: at most 0.09 dB and 0.6 degrees up to 18 kHz at levels above -20 dB; 65 taps: 0.27 dB.
 
+## Blocks
+
+The sections of both phase modes run band by band over up to 128 samples, as the bands of Zero Latency do, and the FIR takes the result sample by sample. A block ends where the FIR starts to ramp, so the sections begin to change at that sample. Outside of a change the output does not depend on the length of the blocks.
+
 ## Edits while playing
 
-`preparePhase` designs a complete `PhaseBank` on the control owner, `submitPhase` hands it over, and no other bank is accepted until the old one is retired. The sections are applied to one running [ParametricEQ](../../../modules/ParametricEQ/README.md), so compatible ones keep their state and glide, and the FIR is exchanged on the [shared input history](../../../modules/PhaseProcessing/docs/implementation.md#convolution). Both change over the same 5 ms. With more than 1024 taps the ramp starts 512 to 1024 samples after the submission. Linear phase runs its all-pass sections behind the FIR, so the FIR history does not depend on them.
+`preparePhase` designs a complete `PhaseBank` on the control owner, `submitPhase` hands it over, and no other bank is accepted until the old one is retired. The sections are staged in one running [ParametricEQ](../../../modules/ParametricEQ/README.md), so compatible ones keep their state and glide, and the FIR is exchanged on the [shared input history](../../../modules/PhaseProcessing/docs/implementation.md#convolution). The sections start with the FIR and take turns: at most four fade at a time, 5 ms each, because a fade runs a band twice. Until the last one has changed, the FIR of Natural Phase already corrects for the new bank, so for about 30 ms the response is between the old and the new one. The next bank waits for the last section. With more than 1024 taps the ramp starts 512 to 1024 samples after the exchange is accepted. Linear phase runs its all-pass sections behind the FIR, so the FIR history does not depend on them.
 
-`phaseBank()->response` returns the 2x2 response of the finished stage, without its delay, at the frequencies the caller supplies. It is the curve for the graph, control owner only.
+The design of a linear-phase filter with 16383 taps takes about 80 to 110 ms on Key 61. `preparePhase` therefore calls `between`, if given, before each of the 129 parts of 256 bins and before each transform. The MPC adapter empties the analyzer queue there (`PresetManager::duringDesign`), which holds 93 ms. The callback runs on the control owner and must not commit an edit.
+
+`phaseBank()->response` returns the 2x2 response of the finished stage, without its delay, at the frequencies the caller supplies. It is the curve for the graph, control owner only. Neither the design nor the response keeps more than the targets of the filters at the length of the grid; the products of the bands are worked out for 256 bins at a time, and the transforms are [split](../../../modules/PhaseProcessing/docs/implementation.md#design), because audio shares the cache.
+
+A spectral frame of 8192 points takes a third of a 128-sample callback of Key 61. `room(samples)` tells whether work that starts now is over before the next frame, and is false in the callback of a frame and the one after it. The FIR exchange and the sections wait for it, and so do the changes of bands and limiter in [EQEngine](../../EQEngine/README.md). Below a hop of 2048 samples, or when the host blocks leave no such gap, nothing waits.
 
 The advanced spectral stage uses the paired API from [SpectralDynamics](../../../modules/SpectralDynamics/README.md), which owns the linking behavior. Configuration remains stopped-only.
 
-0.2.0: the paired spectral stage receives the external detector inputs after the existing phase-delay alignment; the [SpectralDynamics](../../../modules/SpectralDynamics/README.md) owner defines its availability and gain semantics. Full-engine live changes are orchestrated by [PresetManager](../../PresetManager/README.md), not by mutating this chain during audio processing.
+0.2.0: the paired spectral stage receives the external detector inputs after the existing phase-delay alignment; the [SpectralDynamics](../../../modules/SpectralDynamics/README.md) owner defines its availability and gain semantics. Changes of the whole setting are orchestrated by [PresetManager](../../PresetManager/README.md), not by mutating this chain during audio processing.
 
 ## 0.2.1 integration contract
 

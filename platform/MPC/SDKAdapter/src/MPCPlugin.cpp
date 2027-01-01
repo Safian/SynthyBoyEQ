@@ -12,6 +12,7 @@
 #include <SDKAdapter/QLinks.h>
 #include <SDKAdapter/FactoryPrograms.h>
 #include <SDKAdapter/HostControlChanges.h>
+#include <SDKAdapter/HostBridge.h>
 #include <SDKAdapter/EditGestures.h>
 #include <SDKAdapter/HostValueText.h>
 #include <SDKAdapter/AnalyzerMailbox.h>
@@ -21,6 +22,7 @@
 #include <SDKAdapter/AutoGainMeasure.h>
 #include <SDKAdapter/DevLog.h>
 #include <SDKAdapter/PrepareGuard.h>
+#include <SDKAdapter/HostImageCache.h>
 #include <SDKAdapter/DenormalScope.h>
 #include <cstdlib>
 #include <mutex>
@@ -94,6 +96,7 @@ class SynthyBoyEQ final : public mpc::Plugin {
   for(std::size_t f=0;f<m::dynamicFieldCount;++f)follow(m::dynamicProxyBase+int(f),m::dynamicHostIndex(slot,f));
   for(std::size_t f=0;f<m::extraFieldCount;++f)follow(m::extraProxyBase+int(f),m::extraHostIndex(slot,f));
   for(int f=0;f<m::SlotCount;++f)follow(m::slotProxyIndex(m::SlotIndex(f)),m::slotHostIndex(slot,m::SlotIndex(f)));
+  follow(m::dynamicStereoLinkProxyIndex,m::dynamicStereoLinkIndex(slot));
   refreshing_=previous;
  }
  static int bandControlIndex(std::size_t slot,int field) noexcept {
@@ -110,12 +113,14 @@ class SynthyBoyEQ final : public mpc::Plugin {
   const auto shown=synthyboy::mpc::BandBinding::edit({},synthyboy::plugin::BandParameter::Type,type);
   return shown&&(shown->type==synthyboy::dsp::FilterType::FlatTilt)==(alias==qProxy);
  }
- bool ofSelectedBand(int index)const noexcept{
+ bool ofSelectedBand(int index)const noexcept{return ofBand(index,selectedSlot());}
+ static bool ofAnyBand(int index)noexcept{for(std::size_t s=0;s<slots;++s)if(ofBand(index,s))return true;return false;}
+ static bool ofBand(int index,std::size_t slot)noexcept{
   namespace m=synthyboy::mpc;
-  const auto slot=selectedSlot();
   const auto within=[index](int start,int count){return index>=start&&index<start+count;};
   return within(m::bandHostIndex(slot,0),fields)||within(m::dynamicHostIndex(slot,0),int(m::dynamicFieldCount))
-   ||within(m::extraHostIndex(slot,0),int(m::extraFieldCount))||within(m::slotHostIndex(slot,m::SlotIndex(0)),int(m::SlotCount));
+   ||within(m::extraHostIndex(slot,0),int(m::extraFieldCount))||within(m::slotHostIndex(slot,m::SlotIndex(0)),int(m::SlotCount))
+   ||index==m::dynamicStereoLinkIndex(slot);
  }
  void writeFromAlias(int target,int alias){
   if(loading_!=this&&hiddenByType(alias)){
@@ -220,6 +225,12 @@ class SynthyBoyEQ final : public mpc::Plugin {
    values[slot][std::size_t(f)]=getNormalised(synthyboy::mpc::slotHostIndex(slot,synthyboy::mpc::SlotIndex(f)));
   return values;
  }
+ using DynamicStereoLinkValues=synthyboy::mpc::DynamicStereoLinkValues;
+ DynamicStereoLinkValues readDynamicStereoLinks()const noexcept{
+  DynamicStereoLinkValues values{};
+  for(std::size_t slot=0;slot<slots;++slot)values[slot]=getNormalised(synthyboy::mpc::dynamicStereoLinkIndex(slot));
+  return values;
+ }
  using DynamicValues=synthyboy::mpc::DynamicHostValues;
  DynamicValues readDynamics()const noexcept{
   DynamicValues values{};
@@ -259,7 +270,9 @@ class SynthyBoyEQ final : public mpc::Plugin {
  synthyboy::mpc::ChoiceListSession listSession_;
 #endif
  static constexpr int overlayIndex=proxyBase+fields;
+#ifndef SYNTHYBOYEQ_MPCKIT_OVERLAY
  synthyboy::mpc::AnalyzerMailbox analyzerMailbox_;
+#endif
  static constexpr int analyzerModeIndex=overlayIndex+1;
  static constexpr int matchBase=analyzerModeIndex+14;
  // Button releases can arrive before the control worker polls a pressed value.
@@ -270,7 +283,7 @@ class SynthyBoyEQ final : public mpc::Plugin {
   synthyboy::mpc::actionHostBase+synthyboy::mpc::ActUndo,synthyboy::mpc::actionHostBase+synthyboy::mpc::ActRedo,synthyboy::mpc::actionHostBase+synthyboy::mpc::ActAbCopy,
   synthyboy::mpc::actionHostBase+synthyboy::mpc::ActBandAdd,synthyboy::mpc::actionHostBase+synthyboy::mpc::ActBandDelete,synthyboy::mpc::actionHostBase+synthyboy::mpc::ActBandDuplicate,
   synthyboy::mpc::actionHostBase+synthyboy::mpc::ActBandSplit,synthyboy::mpc::viewIndex(synthyboy::mpc::ActZoomIn),synthyboy::mpc::viewIndex(synthyboy::mpc::ActZoomOut),
-  synthyboy::mpc::viewIndex(synthyboy::mpc::ActChipPrev),synthyboy::mpc::viewIndex(synthyboy::mpc::ActChipNext)};
+  synthyboy::mpc::viewIndex(synthyboy::mpc::ActChipPrev),synthyboy::mpc::viewIndex(synthyboy::mpc::ActChipNext),synthyboy::mpc::actViewFitIndex};
  synthyboy::mpc::MomentaryPresses<std::size(momentaryButtons)> presses_;
  static std::size_t momentaryButton(int index)noexcept{return std::size_t(std::find(std::begin(momentaryButtons),std::end(momentaryButtons),index)-std::begin(momentaryButtons));}
  static_assert(matchBase==183,"Keep analyzer ABI stable");
@@ -355,6 +368,9 @@ class SynthyBoyEQ final : public mpc::Plugin {
 #endif
  }
  bool onAudioThread()const noexcept{return audioThread_.load(std::memory_order_relaxed)==(std::uintptr_t)pthread_self();}
+ // The queue of the analyzer holds 93 ms. The design of a phase filter can take longer, and a gap in the stream starts the spectrum and the
+ // waterfall anew. Control thread, during the commits of this manager.
+ void keepAnalyzing(Manager& manager){manager.duringDesign([this,&manager]{analyzer_.drain(manager,16);});}
  void stopWorker()noexcept{stop_.store(true,std::memory_order_release);if(worker_.joinable())worker_.join();}
  Binding::NormalizedBand readValues(std::size_t slot)const noexcept{
   Binding::NormalizedBand values{};
@@ -379,8 +395,9 @@ class SynthyBoyEQ final : public mpc::Plugin {
   PageValues values{};for(std::size_t i=0;i<values.size();++i)values[i]=getNormalised(static_cast<int>(synthyboy::mpc::pageHostBase+i));return values;
  }
  // Dynamic configs are rebuilt from the seven host values, so the extras (slope, detector, mode ...) follow every rebuild.
- static bool applyDynamicAll(Config& next,const DynamicValues& dynamics,const ExtraValues& extras,const Extra2Values& extras2){
-  return synthyboy::mpc::applyDynamicHost(next,dynamics)&&synthyboy::mpc::applyExtraHost2(next,extras,extras2);
+ static bool applyDynamicAll(Config& next,const DynamicValues& dynamics,const ExtraValues& extras,const Extra2Values& extras2,const DynamicStereoLinkValues& links){
+  if(!(synthyboy::mpc::applyDynamicHost(next,dynamics)&&synthyboy::mpc::applyExtraHost2(next,extras,extras2)))return false;
+  synthyboy::mpc::applyDynamicStereoLinks(next,links);return true;
  }
  // What the control loop knows beyond the accepted state; it outlives a restart of the loop.
  // Survives a restart of the loop. The undo history does as well, so the group numbers must not start again.
@@ -388,10 +405,10 @@ class SynthyBoyEQ final : public mpc::Plugin {
  unsigned abSlot_=0;   // the A/B slot in use: the worker's, and prepare's while no worker runs
  // Thread entry: an exception must never reach std::terminate (it would take the host process down), and it must not leave the controls
  // dead either: the loop starts again from the state the engine accepted, and the settings readout shows Rejected until the next edit.
- void run(HostValues last,PageValues lastPages,DynamicValues lastDynamics,LimiterValues lastLimiter,ExtraValues lastExtras,Extra2Values lastExtras2,AdvValues lastAdv,std::optional<synthyboy::mpc::Structural> rejected,double measuredDb){
+ void run(HostValues last,PageValues lastPages,DynamicValues lastDynamics,LimiterValues lastLimiter,ExtraValues lastExtras,Extra2Values lastExtras2,AdvValues lastAdv,DynamicStereoLinkValues lastDynamicLinks,std::optional<synthyboy::mpc::Structural> rejected,double measuredDb){
   WorkerSession session{measuredDb,{}};
   for(unsigned failures=0;;++failures){
-   try{runLoop(last,lastPages,lastDynamics,lastLimiter,lastExtras,lastExtras2,lastAdv,rejected,session,failures>0);return;}
+   try{runLoop(last,lastPages,lastDynamics,lastLimiter,lastExtras,lastExtras2,lastAdv,lastDynamicLinks,rejected,session,failures>0);return;}
    catch(const std::exception& e){SBEQ_LOG(Error,"control worker: exception %s, worker restarts",e.what());(void)e;}
    catch(...){SBEQ_LOG(Error,"control worker: unknown exception, worker restarts");}
    for(unsigned waited=0;waited<(10u<<std::min(failures,7u));waited+=5){
@@ -400,17 +417,18 @@ class SynthyBoyEQ final : public mpc::Plugin {
    }
   }
  }
- void runLoop(HostValues last,PageValues lastPages,DynamicValues lastDynamics,LimiterValues lastLimiter,ExtraValues lastExtras,Extra2Values lastExtras2,AdvValues lastAdv,std::optional<synthyboy::mpc::Structural> rejected,WorkerSession& session,bool recovering){
+ void runLoop(HostValues last,PageValues lastPages,DynamicValues lastDynamics,LimiterValues lastLimiter,ExtraValues lastExtras,Extra2Values lastExtras2,AdvValues lastAdv,DynamicStereoLinkValues lastDynamicLinks,std::optional<synthyboy::mpc::Structural> rejected,WorkerSession& session,bool recovering){
   double& measuredDb=session.measuredDb;
   dropRealtimePolicy();SBEQ_THREAD_INIT();SBEQ_HOOK_CHECK("worker start");SBEQ_STACK("control worker run entry");SBEQ_LOG(Info,"control worker started");[[maybe_unused]] int sbeqIter=0;
   namespace mpcns=synthyboy::mpc;
   const auto readParameter=[this](int index){return getNormalised(index);};
   bool lastMono=getNormalised(mpcns::actionHostBase+mpcns::ActMono)>=.5f;
+  float lastOutDelta=manager_->state().output.delta?1.f:0.f;   // after a restart of the worker the engine may still play it
   if(recovering){
    // Edits accepted before the failure are the baseline; host values that differ from them are applied again.
-   mpcns::HostSnapshot accepted;accepted.bands=readHost();accepted.pages=readPages();accepted.dynamics=readDynamics();accepted.limiter=readLimiter();accepted.extras=readExtras();accepted.extras2=readExtras2();accepted.adv=readAdv();
+   mpcns::HostSnapshot accepted;accepted.bands=readHost();accepted.pages=readPages();accepted.dynamics=readDynamics();accepted.limiter=readLimiter();accepted.extras=readExtras();accepted.extras2=readExtras2();accepted.adv=readAdv();accepted.dynamicStereoLinks=readDynamicStereoLinks();
    mpcns::encodeState(manager_->state(),accepted);
-   last=accepted.bands;lastPages=accepted.pages;lastDynamics=accepted.dynamics;lastLimiter=accepted.limiter;lastExtras=accepted.extras;lastExtras2=accepted.extras2;lastAdv=accepted.adv;lastMono=accepted.mono;
+   last=accepted.bands;lastPages=accepted.pages;lastDynamics=accepted.dynamics;lastLimiter=accepted.limiter;lastExtras=accepted.extras;lastExtras2=accepted.extras2;lastAdv=accepted.adv;lastDynamicLinks=accepted.dynamicStereoLinks;lastMono=accepted.mono;
    if(measure_)measure_->stop();
   }
   mpcns::HostControlChanges::Reader hostControls(readParameter);
@@ -444,9 +462,9 @@ class SynthyBoyEQ final : public mpc::Plugin {
   bool compensate=false;     // a finished measurement waits for a free engine
   std::optional<synthyboy::mpc::Structural> offered;
   const auto setFlag=[&](int a,bool on){const float v=on?1.f:0.f;setNormalised(actionIndex(a),v);notifyHostParameterChanged(actionIndex(a));};
-  const auto hostSettled=[&]{return readHost()==last&&readPages()==lastPages&&readDynamics()==lastDynamics&&readLimiter()==lastLimiter&&readExtras()==lastExtras&&readExtras2()==lastExtras2&&!mpcns::advEditDiffers(readAdv(),lastAdv);};
+  const auto hostSettled=[&]{return readHost()==last&&readPages()==lastPages&&readDynamics()==lastDynamics&&readLimiter()==lastLimiter&&readExtras()==lastExtras&&readExtras2()==lastExtras2&&readDynamicStereoLinks()==lastDynamicLinks&&!mpcns::advEditDiffers(readAdv(),lastAdv);};
   const auto put=[&](int index,float value){if(getNormalised(index)!=value){setNormalised(index,value);notifyHostParameterChanged(index);}};
-  put(mpcns::advIndex(mpcns::OutAutoGainCapture),0.f);put(mpcns::advIndex(mpcns::SidechainListen),0.f);put(mpcns::advIndex(mpcns::SpectralDelta),0.f);   // transient: a flag stored in a project is never executed
+  put(mpcns::advIndex(mpcns::OutAutoGainCapture),0.f);put(mpcns::advIndex(mpcns::SidechainListen),0.f);put(mpcns::advIndex(mpcns::SpectralDelta),0.f);put(mpcns::outDeltaIndex,0.f);   // transient: a flag stored in a project is never executed
   put(synthyboy::mpc::viewIndex(synthyboy::mpc::ViewSketch),0.f);
   const auto resetMatchActions=[&]{
    matchPulses_.store(0,std::memory_order_release);
@@ -505,18 +523,19 @@ class SynthyBoyEQ final : public mpc::Plugin {
    if(replaceBank)invalidateBank();
    // A structural choice without effect is no edit, so lastAdv can be behind the host there.
    for(int i=0;i<mpcns::AdvCount;++i)if(mpcns::advFields[i].role=='S')lastAdv[i]=getNormalised(mpcns::advBase+i);
-   mpcns::HostSnapshot snap;snap.bands=last;snap.pages=lastPages;snap.dynamics=lastDynamics;snap.limiter=lastLimiter;snap.extras=lastExtras;snap.extras2=lastExtras2;snap.adv=lastAdv;
+   mpcns::HostSnapshot snap;snap.bands=last;snap.pages=lastPages;snap.dynamics=lastDynamics;snap.limiter=lastLimiter;snap.extras=lastExtras;snap.extras2=lastExtras2;snap.adv=lastAdv;snap.dynamicStereoLinks=lastDynamicLinks;
    mpcns::encodeState(manager_->state(),snap);
    for(std::size_t s=0;s<slots;++s){
     for(int f=0;f<fields;++f)if(snap.bands[s][f]!=last[s][f])put(mpcns::bandHostIndex(s,f),snap.bands[s][f]);
     for(std::size_t f=0;f<mpcns::dynamicFieldCount;++f)if(snap.dynamics[s][f]!=lastDynamics[s][f])put(mpcns::dynamicHostIndex(s,f),snap.dynamics[s][f]);
     for(std::size_t f=0;f<mpcns::extraFieldCount;++f)if(snap.extras[s][f]!=lastExtras[s][f])put(mpcns::extraHostIndex(s,f),snap.extras[s][f]);
     for(int f=0;f<mpcns::SlotCount;++f)if(snap.extras2[s][f]!=lastExtras2[s][f])put(mpcns::slotHostIndex(s,mpcns::SlotIndex(f)),snap.extras2[s][f]);
+    if(snap.dynamicStereoLinks[s]!=lastDynamicLinks[s])put(mpcns::dynamicStereoLinkIndex(s),snap.dynamicStereoLinks[s]);
    }
    for(int i=0;i<mpcns::AdvCount;++i)if(snap.adv[i]!=lastAdv[i])put(mpcns::advBase+i,snap.adv[i]);
    for(std::size_t i=0;i<snap.pages.size();++i)if(snap.pages[i]!=lastPages[i])put(int(mpcns::pageHostBase+i),snap.pages[i]);
    for(std::size_t i=0;i<snap.limiter.size();++i)if(snap.limiter[i]!=lastLimiter[i])put(mpcns::limiterHostBase+int(i),snap.limiter[i]);
-   last=snap.bands;lastPages=snap.pages;lastDynamics=snap.dynamics;lastLimiter=snap.limiter;lastExtras=snap.extras;lastExtras2=snap.extras2;lastAdv=snap.adv;
+   last=snap.bands;lastPages=snap.pages;lastDynamics=snap.dynamics;lastLimiter=snap.limiter;lastExtras=snap.extras;lastExtras2=snap.extras2;lastAdv=snap.adv;lastDynamicLinks=snap.dynamicStereoLinks;
    if(lastMono!=snap.mono){lastMono=snap.mono;setFlag(mpcns::ActMono,lastMono);}
    curveDirty=true;refreshProxies();displayUpdatePending=true;
   };
@@ -531,7 +550,7 @@ class SynthyBoyEQ final : public mpc::Plugin {
    // A factory slot is still occupied in the fixed host array. Reusing its
    // old id would redirect an in-flight gesture to the newly created band.
    for(std::size_t s=0;s<slots;++s)if(auto& b=next.bands[s];b&&(s==target||(added>>s&1u)))b->id=0;
-   if(!(applyDynamicAll(next,bank.dynamics,bank.extras,bank.extras2)&&mpcns::applyAutoGain(next,lastAdv,currentFs(),measuredDb)&&hostSettled()&&manager_->commitLivePadded(next)))return false;
+   if(!(applyDynamicAll(next,bank.dynamics,bank.extras,bank.extras2,bank.dynamicStereoLinks)&&mpcns::applyAutoGain(next,lastAdv,currentFs(),measuredDb)&&hostSettled()&&manager_->commitLivePadded(next)))return false;
    editRefused=false;advDisplayDirty=true;
    const auto edit=[&](int index,float value){if(getNormalised(index)!=value){setNormalised(index,value);reportEdit(index);}};
    for(std::size_t s=0;s<slots;++s){
@@ -539,15 +558,18 @@ class SynthyBoyEQ final : public mpc::Plugin {
     for(std::size_t f=0;f<mpcns::dynamicFieldCount;++f)if(bank.dynamics[s][f]!=lastDynamics[s][f])edit(mpcns::dynamicHostIndex(s,f),bank.dynamics[s][f]);
     for(std::size_t f=0;f<mpcns::extraFieldCount;++f)if(bank.extras[s][f]!=lastExtras[s][f])edit(mpcns::extraHostIndex(s,f),bank.extras[s][f]);
     for(int f=0;f<mpcns::SlotCount;++f)if(bank.extras2[s][f]!=lastExtras2[s][f])edit(mpcns::slotHostIndex(s,mpcns::SlotIndex(f)),bank.extras2[s][f]);
+    if(bank.dynamicStereoLinks[s]!=lastDynamicLinks[s])edit(mpcns::dynamicStereoLinkIndex(s),bank.dynamicStereoLinks[s]);
    }
-   last=bank.bands;lastDynamics=bank.dynamics;lastExtras=bank.extras;lastExtras2=bank.extras2;reassert=true;
+   last=bank.bands;lastDynamics=bank.dynamics;lastExtras=bank.extras;lastExtras2=bank.extras2;lastDynamicLinks=bank.dynamicStereoLinks;reassert=true;
    for(std::size_t f=0;f<mpcns::dynamicFieldCount;++f)lastPages[f]=bank.dynamics[0][f];
    if(focus)newBands.added(manager_->state().bands,target,from);
    if(focus)put(selectionIndex,float(target)/float(slots-1));
    curveDirty=true;refreshProxies();displayUpdatePending=true;
    return true;
   };
-  const auto currentBank=[&]{mpcns::HostBank bank;bank.bands=last;bank.dynamics=lastDynamics;bank.extras=lastExtras;bank.extras2=lastExtras2;return bank;};
+  const auto currentBank=[&]{mpcns::HostBank bank;bank.bands=last;bank.dynamics=lastDynamics;bank.extras=lastExtras;bank.extras2=lastExtras2;bank.dynamicStereoLinks=lastDynamicLinks;return bank;};
+  // For Undo, Redo and A/B: the estimated gain belongs to the bands as they are now, automation included.
+  const auto settle=[&](Config& c){if(c.autoGainEnabled&&c.autoGainMode==0)c.output.autoGainDb=mpcns::estimatedCompensation(c,currentFs());};
   // One dispatcher; returns after at most one action per tick. While the engine still takes in the edit before, a press waits.
   const auto runActions=[&]{
    const auto pressed=[&](int a){return presses_.waiting(momentaryButton(actionIndex(a)))&&manager_->acceptsPaddedEdit()&&hostSettled();};
@@ -555,7 +577,7 @@ class SynthyBoyEQ final : public mpc::Plugin {
    const auto history=[&](int a){
     const auto bands=manager_->state().bands;const auto slot=selectedSlot();
     const auto group=selection.bits();const bool grouped=isMulti()&&lastMulti;
-    if(a==mpcns::ActUndo?manager_->undoLivePadded():manager_->redoLivePadded()){
+    if(a==mpcns::ActUndo?manager_->undoLivePadded(settle):manager_->redoLivePadded(settle)){
      publish();
      const auto& now=manager_->state().bands;
      const auto next=newBands.selected(bands,now,slot,a==mpcns::ActUndo);
@@ -572,7 +594,7 @@ class SynthyBoyEQ final : public mpc::Plugin {
     // Switching A/B keeps the state being left in its slot; a slot that was never stored takes over the current state.
     const unsigned to=unsigned(std::lround(abValue));
     manager_->saveAB(abSlot);
-    if(manager_->hasAB(to)){if(manager_->recallLivePaddedAB(to))publish();else{setNormalised(actionIndex(mpcns::ActAbSlot),float(abSlot));notifyHostParameterChanged(actionIndex(mpcns::ActAbSlot));return;}}
+    if(manager_->hasAB(to)){if(manager_->recallLivePaddedAB(to,settle))publish();else{setNormalised(actionIndex(mpcns::ActAbSlot),float(abSlot));notifyHostParameterChanged(actionIndex(mpcns::ActAbSlot));return;}}
     else{manager_->saveAB(to);invalidateBank();}
     abSlot=to;
    }
@@ -636,10 +658,15 @@ class SynthyBoyEQ final : public mpc::Plugin {
    }
   };
   const auto zoomIndex=[&]{return std::clamp(int(std::lround(double(getNormalised(mpcv::viewIndex(mpcv::ViewZoom)))*6)),0,6);};
+  bool fitGraph=false;
   const auto runViewActions=[&]{
    const auto pulse=[&](mpcv::ViewParam a){const int i=mpcv::viewIndex(a);const auto button=momentaryButton(i);if(!presses_.waiting(button))return false;put(i,0.f);presses_.take(button);return true;};
    if(pulse(mpcv::ActZoomIn))put(mpcv::viewIndex(mpcv::ViewZoom),float(std::min(6,zoomIndex()+1))/6.f);
    if(pulse(mpcv::ActZoomOut)){const int z=std::max(0,zoomIndex()-1);put(mpcv::viewIndex(mpcv::ViewZoom),float(z)/6.f);if(z==0)put(mpcv::viewIndex(mpcv::ViewPan),.5f);}
+   if(const auto button=momentaryButton(mpcv::actViewFitIndex);presses_.waiting(button)){
+    put(mpcv::actViewFitIndex,0.f);presses_.take(button);
+    put(mpcv::viewIndex(mpcv::ViewRange),1.f/3.f);put(mpcv::viewIndex(mpcv::ViewZoom),0.f);put(mpcv::viewIndex(mpcv::ViewPan),.5f);fitGraph=true;
+   }
    if(pulse(mpcv::ActChipPrev))put(mpcv::viewIndex(mpcv::ChipPage),0.f);
    if(pulse(mpcv::ActChipNext))put(mpcv::viewIndex(mpcv::ChipPage),1.f);
    const auto slot=selectedSlot();
@@ -679,11 +706,13 @@ class SynthyBoyEQ final : public mpc::Plugin {
   };
 #endif
   std::uint64_t lastDisplayRevision=0;
+  mpcns::GraphRange graphRange;
   const auto curves=std::make_unique<synthyboy::mpc::CurveCache>();
   synthyboy::plugin::EQTelemetry latestTelemetry{};
   // Pictures for the overlay: an edit is shown sooner than what only follows the sound. The overlay draws 30 or 60 of them in a second.
   constexpr std::chrono::milliseconds editPicture{16},soundPicture{33};
   auto lastPicture=std::chrono::steady_clock::now()-soundPicture,lastRead=lastPicture;
+  auto lastRangeStep=lastPicture;
   bool dynamicsMoved=false,edited=true,pictureWaiting=true;
   bool wasPlaying=false;
   float lastMode=-1;
@@ -692,16 +721,18 @@ class SynthyBoyEQ final : public mpc::Plugin {
   // alias, a list or a Q-Link, when the host cannot automate the parameter, or when a finger is on the host's controls.
   // Ways to listen are no step either.
   const auto isEdit=[&](int index,[[maybe_unused]] mpcns::EditGestures::Clock::time_point now){
-   if(index==mpcns::advIndex(mpcns::SpectralDelta)||index==mpcns::advIndex(mpcns::StereoMonitor))return false;
+   if(index==mpcns::advIndex(mpcns::SpectralDelta)||index==mpcns::advIndex(mpcns::StereoMonitor)||index==mpcns::outDeltaIndex)return false;
 #ifdef SYNTHYBOYEQ_MPCKIT_OVERLAY
    if(overlaySlot_<0||!playing_.load(std::memory_order_acquire)||!param(index).automatable||ownWrites_.marked(index))return true;
+   if(ofAnyBand(index))return false;   // the controls of a band write through their aliases, so a finger elsewhere is no sign
    const auto kind=param(index).kind;
    return overlay_->finger.writes(kind==mpc::Param::Kind::Float||kind==mpc::Param::Kind::Int,now);
 #else
    return true;
 #endif
   };
-  // The finger can be seen up to a frame after the first value it wrote: that value becomes part of the step then.
+  // The finger can be seen up to a frame after the first value it wrote: that value becomes part of the step then. The values of the
+  // bands that arrive in between are automation and no part of it.
   struct Unclaimed{Config before;std::vector<int> changed;mpcns::EditGestures::Clock::time_point at;};
   std::optional<Unclaimed> unclaimed;
   constexpr std::chrono::milliseconds claimWindow{100};
@@ -744,7 +775,7 @@ class SynthyBoyEQ final : public mpc::Plugin {
     rebaseActions();
     lastMono=getNormalised(actionIndex(mpcns::ActMono))>=.5f;soloSlot=listenSlot=slots;reassert=reassertSolo=reassertListen=false;
     if(capturing){measure_->stop();capturing=false;}
-    put(mpcns::advIndex(mpcns::OutAutoGainCapture),0.f);put(mpcns::advIndex(mpcns::SidechainListen),0.f);put(mpcns::advIndex(mpcns::SpectralDelta),0.f);   // transient: never restored from a project
+    put(mpcns::advIndex(mpcns::OutAutoGainCapture),0.f);put(mpcns::advIndex(mpcns::SidechainListen),0.f);put(mpcns::advIndex(mpcns::SpectralDelta),0.f);put(mpcns::outDeltaIndex,0.f);   // transient: never restored from a project
     put(synthyboy::mpc::viewIndex(synthyboy::mpc::ViewSketch),0.f);
     listSession_.reset();
     compensate=false;replay=true;
@@ -765,7 +796,7 @@ class SynthyBoyEQ final : public mpc::Plugin {
    listSession_.poll(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count());
    if(syncQLinks())displayUpdatePending=true;
    if(replay){
-    if(manager_->replayPaddedState())replay=false;
+    if(manager_->replay())replay=false;
    }else if(!swapInFlight){
     {
      std::lock_guard<std::mutex> lock(programMutex_);
@@ -783,6 +814,8 @@ class SynthyBoyEQ final : public mpc::Plugin {
     const auto& extras=requested.extras;
     const auto& extras2=requested.extras2;
     const auto& adv=requested.adv;
+    const auto& dynamicLinks=requested.dynamicStereoLinks;
+    const float outDelta=requested.outDelta;
     const auto request=mpcns::structuralFrom(adv);
     if(request!=shownRequest){shownRequest=request;advDisplayDirty=true;}
     if(unclaimed){
@@ -794,11 +827,11 @@ class SynthyBoyEQ final : public mpc::Plugin {
       manager_->insertStep(unclaimed->before,gestures.group(mine,now));gestures.accepted(mine,now);unclaimed.reset();
      }
 #endif
-     if(unclaimed&&now-unclaimed->at>claimWindow)unclaimed.reset();
+     if(unclaimed&&now-unclaimed->at>claimWindow){manager_->carryAB(unclaimed->before,manager_->state());unclaimed.reset();}
     }
     // Keep retrying while the audio thread is busy, even if there is no new SDK write. An edit refused although there was
     // room is invalid: it is taken back, so that it cannot block the edits after it.
-    if(requested.bands!=last||pages!=lastPages||dynamics!=lastDynamics||limiter!=lastLimiter||extras!=lastExtras||extras2!=lastExtras2||mpcns::advEditDiffers(adv,lastAdv)){
+    if(requested.bands!=last||pages!=lastPages||dynamics!=lastDynamics||limiter!=lastLimiter||extras!=lastExtras||extras2!=lastExtras2||dynamicLinks!=lastDynamicLinks||outDelta!=lastOutDelta||mpcns::advEditDiffers(adv,lastAdv)){
      auto values=requested.bands;
      // Link L+R: an edit of one half of a split pair is copied to the other half (host values, so the skin shows both).
      if(getNormalised(mpcns::advIndex(mpcns::StereoLink))>=.5f){
@@ -807,8 +840,8 @@ class SynthyBoyEQ final : public mpc::Plugin {
        for(std::size_t s=0;s<slots;++s)for(int f=0;f<fields;++f)if(values[s][f]!=edited[s][f])put(mpcns::bandHostIndex(s,f),values[s][f]);
      }
      mpcns::HostSnapshot from,to;
-     from.bands=last;from.pages=lastPages;from.dynamics=lastDynamics;from.limiter=lastLimiter;from.extras=lastExtras;from.extras2=lastExtras2;from.adv=lastAdv;
-     to.bands=values;to.pages=pages;to.dynamics=dynamics;to.limiter=limiter;to.extras=extras;to.extras2=extras2;to.adv=adv;
+     from.bands=last;from.pages=lastPages;from.dynamics=lastDynamics;from.limiter=lastLimiter;from.extras=lastExtras;from.extras2=lastExtras2;from.adv=lastAdv;from.dynamicStereoLinks=lastDynamicLinks;from.outDelta=lastOutDelta;
+     to.bands=values;to.pages=pages;to.dynamics=dynamics;to.limiter=limiter;to.extras=extras;to.extras2=extras2;to.adv=adv;to.dynamicStereoLinks=dynamicLinks;to.outDelta=outDelta;
      if(retryPart<wholeSet){
       const auto all=to;
       while(retryPart<wholeSet&&!mpcns::HostControlChanges::keepPart(from,to,retryPart)){to=all;++retryPart;}
@@ -821,19 +854,33 @@ class SynthyBoyEQ final : public mpc::Plugin {
      const bool step=!mine.empty();
      const auto group=[&]{return step?gestures.group(mine,editTime):0;};
      const bool room=manager_->acceptsPaddedEdit();
+     const auto build=[&](Config& c,const mpcns::HostSnapshot& h){
+      mpcns::applyStructural(c.advanced,mpcns::structuralFrom(h.adv));c.output.delta=h.outDelta>=.5f;
+      return applyValues(c,h.bands,&last)&&synthyboy::mpc::applyPageHost(c,h.pages,&lastPages)&&applyDynamicAll(c,h.dynamics,h.extras,h.extras2,h.dynamicStereoLinks)&&synthyboy::mpc::applyLimiterHost(c,h.limiter)&&
+       mpcns::applyAdvLive(c,h.adv)&&mpcns::applyAutoGain(c,h.adv,currentFs(),measuredDb);
+     };
      auto next=manager_->state();
-     mpcns::applyStructural(next.advanced,mpcns::structuralFrom(to.adv));
-     if(!step&&!unclaimed)unclaimed=Unclaimed{manager_->state(),{},editTime};
-     if(applyValues(next,to.bands,&last)&&synthyboy::mpc::applyPageHost(next,to.pages,&lastPages)&&applyDynamicAll(next,to.dynamics,to.extras,to.extras2)&&synthyboy::mpc::applyLimiterHost(next,to.limiter)&&
-        mpcns::applyAdvLive(next,to.adv)&&mpcns::applyAutoGain(next,to.adv,currentFs(),measuredDb)&&room&&manager_->commitLivePadded(next,retrying?retryGroup:group(),step)){
+     // An edit and automation that arrive together are one change for the engine; only the edit belongs to the step.
+     std::optional<Config> moved;
+     if(step&&mine.size()<changed.size()){moved=manager_->state();if(!build(*moved,mpcns::HostControlChanges::without(from,to,mine)))moved.reset();}
+     const bool automation=!step&&std::all_of(changed.begin(),changed.end(),ofAnyBand);
+     const auto present=manager_->state();
+     if(!step&&!automation&&!unclaimed)unclaimed=Unclaimed{manager_->state(),{},editTime};
+     if(build(next,to)&&room&&manager_->commitLivePadded(next,retrying?retryGroup:group(),step,moved?&*moved:nullptr)){
       if(retrying)++retryPart;else gestures.accepted(mine,editTime);
       if(step&&std::chrono::steady_clock::now().time_since_epoch().count()-restoredAt_.load(std::memory_order_acquire)>std::chrono::steady_clock::duration(std::chrono::seconds{2}).count())
        restoredProgram_.store(-1,std::memory_order_release);   // an edit of the user: the program can be selected again
-      if(step)unclaimed.reset();else unclaimed->changed.insert(unclaimed->changed.end(),changed.begin(),changed.end());
+      if(moved)manager_->carryAB(present,*moved);
+      if(step){if(unclaimed)manager_->carryAB(unclaimed->before,present);unclaimed.reset();}
+      else if(!automation)unclaimed->changed.insert(unclaimed->changed.end(),changed.begin(),changed.end());
+      else{
+       manager_->carryAB(present,manager_->state());
+       if(unclaimed)synthyboy::plugin::StepFields::restore(unclaimed->before,manager_->state(),present);
+      }
       for(const int i:changed)ownWrites_.clear(i);
       acceptedSince=true;
       if(editRefused&&refusedPart<wholeSet){auto part=to;if(mpcns::HostControlChanges::keepPart(from,part,refusedPart))editRefused=false;}
-      last=to.bands;lastPages=to.pages;lastDynamics=to.dynamics;lastLimiter=to.limiter;lastExtras=to.extras;lastExtras2=to.extras2;lastAdv=to.adv;curveDirty=true;reassert=true;advDisplayDirty=true;
+      last=to.bands;lastPages=to.pages;lastDynamics=to.dynamics;lastLimiter=to.limiter;lastExtras=to.extras;lastExtras2=to.extras2;lastAdv=to.adv;lastDynamicLinks=to.dynamicStereoLinks;lastOutDelta=to.outDelta;curveDirty=true;reassert=true;advDisplayDirty=true;
      }else if(room&&!retrying&&mpcns::HostControlChanges::changedParts(from,to)>1){
       retryPart=0;retryGroup=group();gestures.accepted(mine,editTime);
      }else if(room){
@@ -843,6 +890,7 @@ class SynthyBoyEQ final : public mpc::Plugin {
       SBEQ_LOG(Error,"host edit refused as invalid: %zu parameters taken back, first index %d",changes.size(),changes.empty()?-1:changes.front().index);
       for(const auto& c:changes){if(getNormalised(c.index)==c.requested)put(c.index,c.accepted);ownWrites_.clear(c.index);}
       editRefused=true;advDisplayDirty=true;displayUpdatePending=true;
+      synthyboy::mpc::FileHostBridge::instance().showToast("SynthyBoyEQ","Host edit refused");
      }
     }else retryPart=wholeSet;
     // Structural settings (FIR taps, spectral FFT, character, oversampling) and a limiter with another delay: a rebuilt manager with
@@ -856,15 +904,16 @@ class SynthyBoyEQ final : public mpc::Plugin {
      auto candidate=manager_->snapshot();
      mpcns::applyStructural(candidate.advanced,structural?request:mpcns::structuralOf(manager_->running().advanced));
      const double curFs=currentFs();
-     bool ok=applyDynamicAll(candidate,lastDynamics,lastExtras,lastExtras2)&&mpcns::applyAdvLive(candidate,lastAdv)&&mpcns::applyAutoGain(candidate,lastAdv,curFs,measuredDb);
+     bool ok=applyDynamicAll(candidate,lastDynamics,lastExtras,lastExtras2,lastDynamicLinks)&&mpcns::applyAdvLive(candidate,lastAdv)&&mpcns::applyAutoGain(candidate,lastAdv,curFs,measuredDb);
+     if(ok)candidate.output.delta=lastOutDelta>=.5f;
      if(ok)try{
       auto built=std::make_unique<Manager>(curFs,candidate,mpcns::latencyBudget(curFs,candidate));
-      built->configureAnalyzerStopped(analyzer_.configure(curFs));
+      built->configureAnalyzerStopped(analyzer_.configure(curFs));keepAnalyzing(*built);
       manager_->handOver(*built);
       next_=std::move(built);
       if(swap_.offer(next_.get()))swapInFlight=true;else{next_.reset();ok=false;}
      }catch(...){ok=false;SBEQ_LOG(Error,"exception caught while building the structural replacement manager");}
-     if(!ok){if(structural)rejected=request;else refusedTopology=topology;advDisplayDirty=true;}
+     if(!ok){if(structural)rejected=request;else refusedTopology=topology;advDisplayDirty=true;synthyboy::mpc::FileHostBridge::instance().showToast("SynthyBoyEQ",structural?"Settings rejected":"Limiter settings rejected");}
     }
    }
    if(editRefused&&acceptedSince&&mpcns::EditGestures::Clock::now()-refusedAt>=std::chrono::seconds{1}){editRefused=false;advDisplayDirty=true;}
@@ -908,6 +957,15 @@ class SynthyBoyEQ final : public mpc::Plugin {
       if(hostSettled()){applySketch(*pendingGraph);pendingGraph.reset();}
      }
      else if(hostSettled()){
+      bool grabQ=false;
+      if(pendingGraph->action==synthyboy::mpc::GraphAction::GrabPeak){
+       if(const auto peak=analyzer_.findPeakNear(pendingGraph->a,0.35,-80.)){
+        pendingGraph->action=synthyboy::mpc::GraphAction::Add;
+        pendingGraph->a=peak->frequencyHz;
+        pendingGraph->b=0.;
+        grabQ=true;
+       }else{pendingGraph.reset();continue;}
+      }
       auto staged=currentBank();auto& encoded=staged.bands;auto& dynamic=staged.dynamics;
       // The edit follows its band by the persistent id; a band that is gone drops the edit.
       const auto& state=manager_->state();
@@ -922,17 +980,18 @@ class SynthyBoyEQ final : public mpc::Plugin {
       const auto slot=target?mpcns::stageGraphEdit(*pendingGraph,encoded,dynamic,&staged,applied,state.staticGainScale):std::optional<std::size_t>{};
       if(!slot)pendingGraph.reset();
       else{
+       if(grabQ)if(const auto qn=synthyboy::plugin::ParameterRegistry::toNormalized(synthyboy::plugin::BandParameter::Q,4.0))encoded[*slot][std::size_t(synthyboy::plugin::BandParameter::Q)]=float(*qn);
        if(group)mpcns::stageGroupMove(*pendingGraph,member,last,state.bands,state.staticGainScale,scale,encoded,dynamic);
        const auto from=selectedId();
        auto next=manager_->state();
        // The extras (slope, detector ...) belong to the band: a moved band takes them along, a reset or new band starts from the factory.
-       auto& extras=staged.extras;auto& extras2=staged.extras2;
-       if(pendingGraph->action==synthyboy::mpc::GraphAction::MoveSlot){std::swap(extras[pendingGraph->slot],extras[*slot]);std::swap(extras2[pendingGraph->slot],extras2[*slot]);}
-       else if(pendingGraph->action==synthyboy::mpc::GraphAction::Add||pendingGraph->action==synthyboy::mpc::GraphAction::Reset){extras[*slot]=synthyboy::mpc::factoryExtras();extras2[*slot]=synthyboy::mpc::factoryExtras2();}
+       auto& extras=staged.extras;auto& extras2=staged.extras2;auto& dynamicLinks=staged.dynamicStereoLinks;
+       if(pendingGraph->action==synthyboy::mpc::GraphAction::MoveSlot){std::swap(extras[pendingGraph->slot],extras[*slot]);std::swap(extras2[pendingGraph->slot],extras2[*slot]);std::swap(dynamicLinks[pendingGraph->slot],dynamicLinks[*slot]);}
+       else if(pendingGraph->action==synthyboy::mpc::GraphAction::Add||pendingGraph->action==synthyboy::mpc::GraphAction::Reset){extras[*slot]=synthyboy::mpc::factoryExtras();extras2[*slot]=synthyboy::mpc::factoryExtras2();dynamicLinks[*slot]=1.f;}
        if((pendingGraph->action==mpcns::GraphAction::Add||pendingGraph->action==mpcns::GraphAction::Reset)&&next.bands[*slot])next.bands[*slot]->id=0;
-       const bool changed=mpcns::graphIdentityChange(pendingGraph->action)||encoded!=last||dynamic!=lastDynamics||extras!=lastExtras||extras2!=lastExtras2;
+       const bool changed=mpcns::graphIdentityChange(pendingGraph->action)||encoded!=last||dynamic!=lastDynamics||extras!=lastExtras||extras2!=lastExtras2||dynamicLinks!=lastDynamicLinks;
        const auto commitGraph=[&]{
-        if(!applyValues(next,encoded,&last)||!applyDynamicAll(next,dynamic,extras,extras2)||!mpcns::applyAutoGain(next,lastAdv,currentFs(),measuredDb))return false;
+        if(!applyValues(next,encoded,&last)||!applyDynamicAll(next,dynamic,extras,extras2,dynamicLinks)||!mpcns::applyAutoGain(next,lastAdv,currentFs(),measuredDb))return false;
         mpcns::carryMovedIds(next.bands,manager_->state().bands,*pendingGraph,*slot);
         return hostSettled()&&pendingGraph->generation==queue.generation()&&manager_->commitLivePadded(next,pendingGraph->historyGroup);
        };
@@ -949,9 +1008,10 @@ class SynthyBoyEQ final : public mpc::Plugin {
          for(std::size_t f=0;f<mpcns::dynamicFieldCount;++f)publishGraphValue(mpcns::dynamicHostIndex(s,f),lastDynamics[s][f],dynamic[s][f]);
          for(std::size_t f=0;f<mpcns::extraFieldCount;++f)publishGraphValue(mpcns::extraHostIndex(s,f),lastExtras[s][f],extras[s][f]);
          for(int f=0;f<mpcns::SlotCount;++f)publishGraphValue(mpcns::slotHostIndex(s,mpcns::SlotIndex(f)),lastExtras2[s][f],extras2[s][f]);
+         publishGraphValue(mpcns::dynamicStereoLinkIndex(s),lastDynamicLinks[s],dynamicLinks[s]);
         }
         if(changed){
-         last=encoded;lastDynamics=dynamic;lastExtras=extras;lastExtras2=extras2;reassert=true;
+         last=encoded;lastDynamics=dynamic;lastExtras=extras;lastExtras2=extras2;lastDynamicLinks=dynamicLinks;reassert=true;
          for(std::size_t f=0;f<synthyboy::mpc::dynamicFieldCount;++f)lastPages[f]=dynamic[0][f];
          curveDirty=true;
         }
@@ -977,7 +1037,7 @@ class SynthyBoyEQ final : public mpc::Plugin {
    const bool settingsChanged=analyzer_.settings(readAnalyzerSettings());
    auto& match=analyzer_.match();
    const auto flag=[&](int i){return getNormalised(matchBase+i)>=.5f;};
-   // Capture flags are held by the gesture. Commands are one-shot and
+   // A capture lasts while its button is on. Commands are one-shot and
    // acknowledged even when a missing capture makes the command invalid.
    const unsigned pulses=matchPulses_.exchange(0,std::memory_order_acq_rel);
    const bool clear=pulses&(1u<<7),generate=pulses&(1u<<2),apply=pulses&(1u<<6);
@@ -989,21 +1049,39 @@ class SynthyBoyEQ final : public mpc::Plugin {
    if(generate&&!clear)match.generate(1+unsigned(std::lround(getNormalised(matchBase+3)*23)),getNormalised(matchBase+4),getNormalised(matchBase+8),cancelMatch);
    if(apply&&!clear&&!canEdit)matchPulses_.fetch_or(1u<<6,std::memory_order_release);
    if(apply&&!clear&&canEdit&&!cancelMatch()){
-    const auto hostBefore=readHost();
-    auto next=manager_->state();
-    if(hostBefore==last&&match.stage(next)){
-     auto encoded=last;bool ok=true;
-     for(std::size_t slot=0;slot<slots;++slot)if(next.bands[slot]){
-      for(int f=0;f<fields;++f){auto n=Binding::read(*next.bands[slot],synthyboy::plugin::bandFields[f].field);if(!n){ok=false;break;}encoded[slot][f]=static_cast<float>(*n);}
-     }
-     if(ok&&hostSettled()&&applyDynamicAll(next,lastDynamics,lastExtras,lastExtras2)&&synthyboy::mpc::applyAutoGain(next,lastAdv,currentFs(),measuredDb)&&!cancelMatch()&&manager_->commitLivePadded(next)){
-      for(std::size_t slot=0;slot<slots;++slot)for(int f=0;f<fields;++f)if(encoded[slot][f]!=last[slot][f]){
-       const int index=synthyboy::mpc::bandHostIndex(slot,f);setNormalised(index,encoded[slot][f]);plainWrites_.mark(index);
+    const auto& result=match.result();
+    if(!result||match.capturing())match.applied(false);
+    else{
+     const auto bank=currentBank();
+     if(result->bands.size()>mpcns::hostVacancies(bank))match.noCapacity();
+     else if(const auto staged=mpcns::hostSketchBank(bank,result->bands,manager_->state().staticGainScale)){
+      auto next=manager_->state();
+      bool ok=applyValues(next,staged->bank.bands,&last);
+      if(ok){
+       for(std::size_t s=0;s<slots;++s)if(auto& b=next.bands[s];b&&(staged->slots>>s&1u))b->id=0;
+       ok=applyDynamicAll(next,staged->bank.dynamics,staged->bank.extras,staged->bank.extras2,staged->bank.dynamicStereoLinks)&&
+          mpcns::applyAutoGain(next,lastAdv,currentFs(),measuredDb)&&
+          hostSettled()&&!cancelMatch()&&manager_->commitLivePadded(next);
       }
-      invalidateBank();
-    editRefused=false;advDisplayDirty=true;last=encoded;refreshProxies();match.applied(true);curveDirty=true;
+      if(ok){
+       const auto publishMatch=[&](int index,float previous,float value){
+        if(previous!=value){setNormalised(index,value);plainWrites_.mark(index);}
+       };
+       for(std::size_t s=0;s<slots;++s){
+        for(int f=0;f<fields;++f)publishMatch(mpcns::bandHostIndex(s,f),last[s][f],staged->bank.bands[s][f]);
+        for(std::size_t f=0;f<mpcns::dynamicFieldCount;++f)publishMatch(mpcns::dynamicHostIndex(s,f),lastDynamics[s][f],staged->bank.dynamics[s][f]);
+        for(std::size_t f=0;f<mpcns::extraFieldCount;++f)publishMatch(mpcns::extraHostIndex(s,f),lastExtras[s][f],staged->bank.extras[s][f]);
+        for(int f=0;f<mpcns::SlotCount;++f)publishMatch(mpcns::slotHostIndex(s,mpcns::SlotIndex(f)),lastExtras2[s][f],staged->bank.extras2[s][f]);
+        publishMatch(mpcns::dynamicStereoLinkIndex(s),lastDynamicLinks[s],staged->bank.dynamicStereoLinks[s]);
+       }
+       invalidateBank();
+       editRefused=false;advDisplayDirty=true;reassert=true;
+       last=staged->bank.bands;lastDynamics=staged->bank.dynamics;lastExtras=staged->bank.extras;lastExtras2=staged->bank.extras2;lastDynamicLinks=staged->bank.dynamicStereoLinks;
+       for(std::size_t f=0;f<mpcns::dynamicFieldCount;++f)lastPages[f]=staged->bank.dynamics[0][f];
+       refreshProxies();match.applied(true);curveDirty=true;
+      }else match.applied(false);
      }else match.applied(false);
-    }else if(hostBefore!=last)match.applied(false);
+    }
    }
    unsigned matchSignature=unsigned(match.status())+unsigned(match.sourceFrames())*31u+unsigned(match.referenceFrames())*997u;
    auto& display=analyzer_.displayTelemetry();
@@ -1012,6 +1090,17 @@ class SynthyBoyEQ final : public mpc::Plugin {
    for(unsigned i=0;i<32&&manager_->pollTelemetry(telemetry);++i){if(received)latestTelemetry.follow(telemetry);else latestTelemetry=telemetry;received=true;}
    // Graph view: a changed zoom window needs resampled curves; the other settings are carried in the frame as they are.
    auto viewNow=readView(selMask);
+   {
+    mpcns::GraphRange::Touch touch;touch.playing=playing_.load(std::memory_order_acquire);
+#ifdef SYNTHYBOYEQ_MPCKIT_OVERLAY
+    touch.graph=overlay_->finger.onGraph();touch.dial=overlay_->finger.onDial();
+#endif
+    const double reach=display.reachDb();
+    graphRange.update(viewNow.rangeDb,reach,touch,std::chrono::steady_clock::now());
+    if(fitGraph){fitGraph=false;graphRange.fit(reach);}
+    viewNow.rangeDb=display.view.rangeDb;
+    if(const auto at=std::chrono::steady_clock::now();at-lastRangeStep>=editPicture){lastRangeStep=at;viewNow.rangeDb=graphRange.step();}
+   }
    if(viewNow.sketch)viewNow.freeBands=unsigned(mpcns::hostVacancies(currentBank()));
    if(!(display.view==viewNow)){
     if(display.view.zoom!=viewNow.zoom||display.view.pan!=viewNow.pan)curveDirty=true;
@@ -1119,25 +1208,30 @@ public:
    const auto table=synthyboy::mpc::hostParams();
    for(const auto& h:table)addParam(toParam(h));
    for(const auto& p:synthyboy::mpc::factoryPrograms())addProgram(p.name,{});   // the names; loadProgram writes the values
+   const int oldPictures=synthyboy::mpc::imagecache::sweepOnce();(void)oldPictures;
 #if SYNTHYBOYEQ_DEV_LOG
    std::uint64_t hash=1469598103934665603ull;   // FNV-1a over the ordered parameter ids: a changed table (host ABI) shows as another hash
    for(const auto& h:table){for(const char c:h.id){hash^=std::uint8_t(c);hash*=1099511628211ull;}hash^=0xff;hash*=1099511628211ull;}
+   if(oldPictures>=0)SBEQ_LOG(Info,"host picture cache: %d files of an earlier run removed",oldPictures);
    SBEQ_LOG(Info,"plugin constructed this=%p params=%zu table_hash=%016llx initial_latency=%d",static_cast<const void*>(this),table.size(),(unsigned long long)hash,info().latencySamples);
 #endif
   }
 #ifdef SYNTHYBOYEQ_MPCKIT_OVERLAY
+  overlay_->hostBridge=&synthyboy::mpc::FileHostBridge::instance();
+  overlay_->hostBridge->pollState();
   overlaySlot_=synthyboy::mpc::attachAnalyzer(*overlay_);
-  if(overlaySlot_<0)SBEQ_LOG(Error,"overlay attach returned %d (negative = no free overlay plane, unverified against the kit)",overlaySlot_);else SBEQ_LOG(Info,"overlay attached slot=%d",overlaySlot_);
+  if(overlaySlot_<0){SBEQ_LOG(Error,"overlay attach returned %d (negative = no free overlay plane, unverified against the kit)",overlaySlot_);overlay_->hostBridge->showToast("SynthyBoyEQ Display","No free overlay plane");}else SBEQ_LOG(Info,"overlay attached slot=%d",overlaySlot_);
   setNormalised(overlayIndex,synthyboy_mpc::overlay::instanceParamValue(overlaySlot_));
 #endif
   rebuildThread_=std::thread([this]{rebuildLoop();});
  }
  int qLinkTarget(int knob)const noexcept{return synthyboy::mpc::QLinks::target(knob,[this](int i){return getNormalised(i);});}
- // Name and unit of a Q-Link are those of its control, empty while it has none. Null for every other parameter.
+ // Title and unit of a Q-Link are those of its control, empty while it has none. Null for every other parameter.
  const char* qLinkText(int index,bool unit)const noexcept{
   const int knob=qLinkOf(index);if(knob<0)return nullptr;
   const int target=qLinkTarget(knob);
-  return target<0?"":(unit?param(target).unit:param(target).name).c_str();
+  if(target<0)return "";
+  return unit?param(target).unit.c_str():synthyboy::mpc::qLinkTitle(param(target).name).data();
  }
  // Normalized fields show the physical value or the choice, every other number its declared unit (HostValueText.h). Declared choices and flags keep the SDK text.
  bool formatValue(int index,float plainValue,std::string& out) override {
@@ -1182,13 +1276,16 @@ public:
    writeFromAlias(synthyboy::mpc::extraHostIndex(selectedSlot(),std::size_t(index-synthyboy::mpc::extraProxyBase)),index);
   }else if(index>=synthyboy::mpc::advProxyBase&&index<synthyboy::mpc::advProxyBase+int(synthyboy::mpc::SlotCount)){
    writeFromAlias(synthyboy::mpc::slotHostIndex(selectedSlot(),synthyboy::mpc::SlotIndex(index-synthyboy::mpc::advProxyBase)),index);
+  }else if(index==synthyboy::mpc::dynamicStereoLinkProxyIndex){
+   writeFromAlias(synthyboy::mpc::dynamicStereoLinkIndex(selectedSlot()),index);
   }else if(ofSelectedBand(index))refreshProxies();
  }
  ~SynthyBoyEQ()override{
   SBEQ_LOG(Info,"plugin destroyed this=%p",static_cast<const void*>(this));
-  (void)gate_.begin();
+  gate_.hold();
   rebuildStop_.store(true,std::memory_order_release);
   joinRebuild();
+  (void)gate_.begin();
   stopWorker();
 #ifdef SYNTHYBOYEQ_MPCKIT_OVERLAY
   if(overlay_&&!synthyboy::mpc::detachAnalyzer(*overlay_)) (void)overlay_.release();
@@ -1227,7 +1324,7 @@ public:
     const auto builtBlock=builtBlock_.load(std::memory_order_acquire);
     if(!synthyboy::mpc::prepareUnchanged(builtBlock!=0,sr,builtSr_.load(std::memory_order_acquire),block,builtBlock))doPrepare(sr,block);
    }catch(...){SBEQ_LOG(Error,"exception caught in the rebuild helper");}
-   if(rebuildRequested_.load(std::memory_order_acquire))gate_.hold();
+   if(rebuildStop_.load(std::memory_order_acquire)||rebuildRequested_.load(std::memory_order_acquire))gate_.hold();
    else gate_.end();
   }
  }
@@ -1261,6 +1358,7 @@ public:
    const auto extras2=readExtras2();
    const auto limiter=readLimiter();
    const auto adv=readAdv();
+   const auto dynamicLinks=readDynamicStereoLinks();
    const double measuredDb=mpcns::advPlain(mpcns::OutAutoGainDb,adv[mpcns::OutAutoGainDb]);   // the measured value survives a project reload in its display parameter
    // The requested structural settings (phase mode, FIR taps, spectral FFT, character, oversampling) are applied here; a request the engine
    // cannot realise falls back to zero latency and shows as Rejected.
@@ -1269,6 +1367,7 @@ public:
     if(!applyValues(initial,values)||!mpcns::applyPageHost(initial,pages)||!mpcns::applyDynamicHost(initial,dynamics))return {};
     mpcns::applyStructural(initial.advanced,request);
     if(!mpcns::applyExtraHost2(initial,extras,extras2)||!mpcns::applyLimiterHost(initial,limiter)||!mpcns::applyAdvLive(initial,adv)||!mpcns::applyAutoGain(initial,adv,sr,measuredDb))return {};
+    mpcns::applyDynamicStereoLinks(initial,dynamicLinks);
     try{return std::make_unique<Manager>(sr,initial,mpcns::latencyBudget(sr,initial));}catch(...){SBEQ_LOG(Error,"exception caught while constructing the Manager");return {};}
    };
    const auto request=mpcns::structuralFrom(adv);
@@ -1277,23 +1376,17 @@ public:
    if(!manager_&&!(request==mpcns::Structural{})){rejected=request;manager_=build(mpcns::Structural{});SBEQ_LOG(Warn,"structural request rejected, fell back to zero latency");}
    if(!manager_){SBEQ_LOG(Error,"prepare: no manager could be built, plugin passes silence");return;}
    if(past)past->handOver(*manager_);
-   manager_->configureAnalyzerStopped(analyzer_.configure(sr));
+   manager_->configureAnalyzerStopped(analyzer_.configure(sr));keepAnalyzing(*manager_);
    measure_=std::make_unique<mpcns::AutoGainMeasure>(sr);
    analyzer_.packetTap([this](const synthyboy::plugin::AnalyzerPacket& p){if(measure_)measure_->consume(p);});
    swap_.install(manager_.get());
    reportLatency(static_cast<int>(manager_->latency()));   // only when it differs from the value already announced (constructor), never from the audio thread (prepare defers)
    SBEQ_LOG(Info,"prepared latency=%d announced=%d",static_cast<int>(manager_->latency()),info().latencySamples);
    if(!past)abSlot_=unsigned(std::lround(getNormalised(mpcns::actionHostBase+mpcns::ActAbSlot)));   // else the slot goes on with the history
-   stop_.store(false,std::memory_order_release);worker_=std::thread([this,values,pages,dynamics,limiter,extras,extras2,adv,rejected,measuredDb]{run(values,pages,dynamics,limiter,extras,extras2,adv,rejected,measuredDb);});
+   stop_.store(false,std::memory_order_release);worker_=std::thread([this,values,pages,dynamics,limiter,extras,extras2,adv,dynamicLinks,rejected,measuredDb]{run(values,pages,dynamics,limiter,extras,extras2,adv,dynamicLinks,rejected,measuredDb);});
    // Only publish success once worker construction has succeeded.
    builtSr_.store(sr,std::memory_order_release);builtBlock_.store(io_.capacity(),std::memory_order_release);
   }catch(...){SBEQ_LOG(Error,"exception caught in prepare");stopWorker();swap_.install(nullptr);manager_.reset();}
- }
- // Single overlay consumer; must stop before plugin destruction.
- bool takeAnalyzerFrame(synthyboy::mpc::AnalyzerFrame& out) noexcept {
-  SBEQ_CALLBACK("takeAnalyzerFrame");
-  SBEQ_ONCE_LOG(Info,"first takeAnalyzerFrame");
-  return analyzerMailbox_.takeLatest(out);
  }
  void reset()override{
   // SDK can call reset from audio after chunk load. Never join/allocate here.
@@ -1324,7 +1417,7 @@ public:
   Manager* manager=leaving?before:swap_.acquire(stopped);
   if(manager!=before&&manager)fade_.wait(manager->latency());
   if(manager&&resetPhase_.load(std::memory_order_acquire)==ResetPhase::Quiescent){
-   manager->resetPaddedAudioQuiescent();
+   manager->resetAudioQuiescent();
    resetPhase_.store(ResetPhase::Idle,std::memory_order_release);
   }
   bool rendered=false;
@@ -1351,9 +1444,9 @@ VstIntPtr dispatchSdk(AEffect* effect,VstInt32 opcode,VstInt32 index,VstIntPtr v
   const auto* bytes=static_cast<const std::uint8_t*>(ptr);
   constexpr std::string_view transient[]={
    "act_undo","act_redo","act_ab_copy","act_band_add","act_band_delete",
-   "act_band_duplicate","act_band_split","selected_solo","sidechain_listen","spectral_delta",
+   "act_band_duplicate","act_band_split","selected_solo","sidechain_listen","spectral_delta","out_delta",
    "out_autoGainCapture","act_zoom_in","act_zoom_out","act_chip_prev",
-   "act_chip_next","view_sketch","match_capture_source",
+   "act_chip_next","act_view_fit","view_sketch","match_capture_source",
    "match_capture_reference","match_generate","match_apply","match_clear"
   };
   const auto mark=[&](std::string_view id,const std::uint8_t* values,std::size_t length){

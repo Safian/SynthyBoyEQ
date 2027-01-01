@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <dlfcn.h>
 #include <functional>
+#include <set>
 #include <string>
 #include <thread>
 #include <tuple>
@@ -256,7 +257,7 @@ bool knobsFollowTheView(AEffect& p){
  bool ok=true;
  const auto check=[&](bool good,const char* what){if(!good){std::fprintf(stderr,"Q-Links: %s\n",what);ok=false;}};
  const auto shows=[&](int q,int target){
-  const bool same=p.getParameter(&p,q)==p.getParameter(&p,target)&&read(effGetParamName,q)==read(effGetParamName,target)&&
+  const bool same=p.getParameter(&p,q)==p.getParameter(&p,target)&&read(effGetParamName,q)==qLinkTitle(read(effGetParamName,target))&&
    read(effGetParamLabel,q)==read(effGetParamLabel,target)&&read(effGetParamDisplay,q)==read(effGetParamDisplay,target)&&!read(effGetParamName,q).empty();
   if(!same)std::fprintf(stderr,"Parameter %d (\"%s\" \"%s\" %g) does not show %d (\"%s\" \"%s\" %g)\n",q,read(effGetParamName,q).c_str(),read(effGetParamDisplay,q).c_str(),p.getParameter(&p,q),
    target,read(effGetParamName,target).c_str(),read(effGetParamDisplay,target).c_str(),p.getParameter(&p,target));
@@ -270,7 +271,16 @@ bool knobsFollowTheView(AEffect& p){
  for(int i=0;i<200;++i)processBlock(p);
  check(p.getParameter(&p,bandHostIndex(2,qGain))==.4f+8.f/128.f&&edits[bandHostIndex(2,qGain)]==123&&shows(knob(0,3),selection+1+qGain),"Gain does not follow its knob");
  // The type decides between Q and Tilt Slope, and whether there is a Slope.
- check(shows(knob(0,4),selection+1+qQ)&&read(effGetParamName,knob(0,6)).empty()&&read(effGetParamDisplay,knob(0,6)).empty(),"a bell has Q and no Slope");
+ check(shows(knob(0,4),selection+1+qQ)&&shows(knob(0,6),slotProxyIndex(CutSlopeFine)),"a bell has Q and Slope");
+ p.setParameter(&p,selection+1+qType,5.f/(types-1));wait();
+ // The titles leave out the section of the page, and no two knobs of a page read the same.
+ check(read(effGetParamName,knob(0,1))=="Band"&&read(effGetParamName,knob(1,1))=="Threshold"&&read(effGetParamName,knob(4,7))=="Release","a title names the section of its page");
+ for(int tab=0;tab<qLinkCount/qLinksPerTab;++tab){
+  std::set<std::string> titles;
+  for(int number=1;number<=qLinksPerTab;++number)if(const auto title=read(effGetParamName,knob(tab,number));!title.empty())check(titles.insert(title).second,title.c_str());
+ }
+ check(read(effGetParamName,knob(0,6)).empty()&&read(effGetParamDisplay,knob(0,6)).empty(),"a notch has no Slope");
+ p.setParameter(&p,selection+1+qType,0.f);wait();
  const float q=p.getParameter(&p,bandHostIndex(2,qQ));
  p.setParameter(&p,selection+1+qType,1.f);wait();
  check(shows(knob(0,4),slotProxyIndex(FlatTiltSlope)),"a Flat Tilt has the slope at the place of Q");
@@ -592,6 +602,9 @@ bool phaseEditsNeverStick(AEffect& p){
 
 // An exception in the control worker: the monitor it had switched on is released, edits made while it is down are applied, history survives.
 bool workerRecovers(AEffect& p){
+#ifndef SYNTHYBOYEQ_TEST_FAULT
+ std::puts("Worker recovery: left out, this plug-in has no fault to switch on");return true;
+#endif
  constexpr int mono=actionHostBase+ActMono;
  const auto fail=[&]{workerFault=1;for(int i=0;i<400&&workerFault.load();++i)processBlock(p,.125f);return !workerFault.load();};
  const auto lost=[](const char* what){std::fprintf(stderr,"Worker recovery: %s\n",what);return false;};
@@ -1135,7 +1148,7 @@ class EveryParameter {
  bool readout(int i)const{return starts(i,"adv_")||starts(i,"overlay_instance")||starts(i,"out_autoGainDb");}
  // Buttons that act and go back, or that change other parameters on purpose. The other cases press them.
  bool button(int i)const{
-  for(const char* s:{"act_","match_capture","match_generate","match_apply","match_clear","view_list","view_sketch","selected_solo","spectral_delta","sidechain_listen","out_autoGainCapture","ab_slot","stereo_mono","selected_band"})if(starts(i,s))return true;
+  for(const char* s:{"act_","match_capture","match_generate","match_apply","match_clear","view_list","view_sketch","selected_solo","spectral_delta","out_delta","sidechain_listen","out_autoGainCapture","ab_slot","stereo_mono","selected_band"})if(starts(i,s))return true;
   return false;
  }
  bool setting(int i)const{return !readout(i)&&!button(i)&&!alias(i)&&i<qLinkBase;}   // knobsFollowTheView turns the Q-Links
@@ -1213,7 +1226,7 @@ public:
   // the filter has, and a value that the type of its band does not use may differ.
   const auto heard=[&](int i){
    if(!setting(i)||starts(i,"analyzer_")||starts(i,"match_")||starts(i,"view_")||starts(i,"chip_")||starts(i,"stereo_link")||starts(i,"phase_")||starts(i,"spectral_enabled")||starts(i,"spectral_fft")||
-      starts(i,"out_character")||starts(i,"out_oversampling")||starts(i,"out_autoGain"))return false;
+      starts(i,"out_character")||starts(i,"out_oversampling")||starts(i,"out_autoGain")||starts(i,"stereo_monitor"))return false;   // the monitor is a way to listen: both sides share it
    return table[std::size_t(i)].id.find("cutSlopeFine")==std::string::npos&&table[std::size_t(i)].id.find("cutMode")==std::string::npos;
   };
   constexpr int ab=actionHostBase+ActAbSlot;
@@ -1333,6 +1346,12 @@ class Recall {
  static void play(AEffect& e,bool on){transportPlays=on;transportKnown=!on;run(e,4);}
  static void prepare(AEffect& e,double rate){e.dispatcher(&e,effMainsChanged,0,0,nullptr,0);e.dispatcher(&e,effSetSampleRate,0,0,nullptr,float(rate));e.dispatcher(&e,effSetBlockSize,0,block,nullptr,0);e.dispatcher(&e,effMainsChanged,0,1,nullptr,0);}
  static Chunk save(AEffect& e){void* d=nullptr;const auto n=e.dispatcher(&e,effGetChunk,0,0,&d,0);return n>0&&d?Chunk(static_cast<char*>(d),static_cast<char*>(d)+n):Chunk{};}
+ // The state as version 0.5.0 wrote it: the host table ended at index 802, and the SDK stores a record (id, two values) for each parameter.
+ static Chunk from050(const Chunk& c){
+  constexpr std::uint32_t known=803;std::uint32_t count=0;std::memcpy(&count,c.data()+8,4);if(count<=known)return {};
+  std::size_t at=12,cut=0;for(std::uint32_t i=0;i<count;++i){if(i==known)cut=at;at+=1+std::uint8_t(c[at])+8;}
+  Chunk out(c.begin(),c.begin()+std::ptrdiff_t(cut));out.insert(out.end(),c.begin()+std::ptrdiff_t(at),c.end());std::memcpy(out.data()+8,&known,4);return out;
+ }
  static bool load(AEffect& e,const Chunk& c){return e.dispatcher(&e,effSetChunk,0,VstIntPtr(c.size()),const_cast<char*>(c.data()),0)!=0;}
  AEffect& fresh(const Chunk& c,double rate=44100){
   auto* e=make(host);made.push_back(e);
@@ -1342,7 +1361,7 @@ class Recall {
  // Readouts, the overlay number, the Q-Links and the buttons that go back by themselves are not part of the state.
  bool stored(int i)const{
   if(i<1||i>=qLinkBase)return false;
-  for(const char* s:{"adv_","overlay_instance","out_autoGainDb","act_","match_","view_list","view_sketch","selected_solo","spectral_delta","sidechain_listen","out_autoGainCapture"})if(table[std::size_t(i)].id.rfind(s,0)==0)return false;
+  for(const char* s:{"adv_","overlay_instance","out_autoGainDb","act_","match_","view_list","view_sketch","selected_solo","spectral_delta","out_delta","sidechain_listen","out_autoGainCapture"})if(table[std::size_t(i)].id.rfind(s,0)==0)return false;
   return true;
  }
  std::string difference(AEffect& a,AEffect& b)const{
@@ -1396,6 +1415,7 @@ public:
   auto& wantFull=fresh(full);auto& wantLight=fresh(light);
   if(wantFull.initialDelay<2047||wantLight.initialDelay!=0)fault("a new instance has the wrong delay");
   same("project into a new instance",wantFull,source);same("second project into a new instance",wantLight,second);
+  {const Chunk older=from050(full);if(older.empty())fault("no parameters after 0.5.0");else same("project of 0.5.0 into a new instance",fresh(older),source);}
   // Into the running instance.
   const auto values=[&]{std::vector<float> v;for(int i=1;i<viewHostBase;++i)v.push_back(p.getParameter(&p,i));return v;};
   const auto shown=values();for(auto& v:reported)v=-1.f;
@@ -1462,6 +1482,152 @@ public:
  }
 };
 
+namespace {
+// A song at the pace of the host: lanes that never rest, whole states that arrive between them, and what the output does meanwhile.
+class Timeline {
+ using Field=synthyboy::plugin::BandParameter;
+ using Clock=std::chrono::steady_clock;
+ static constexpr double pi=3.14159265358979323846,fs=44100,amplitude=.1;
+ AEffect& p;Clock::time_point next=Clock::now();double phase=0;bool good=true;
+ void fault(const char* what){std::fprintf(stderr,"Timeline: %s\n",what);good=false;}
+ void set(Field f,double plain,synthyboy::dsp::BandConfig b={}){
+  if(f==Field::Gain)b.gain=plain;else if(f==Field::Frequency)b.frequency=plain;else b.q=plain;
+  p.setParameter(&p,bandHostIndex(0,std::size_t(f)),float(*BandBinding::read(b,f)));
+ }
+ void adv(AdvIndex i,float plain){p.setParameter(&p,advIndex(i),advNorm(i,plain));}
+ static float outputNorm(double db){using namespace synthyboy::dsp::output_parameters;return float((db-outputGainMin)/(outputGainMax-outputGainMin));}
+ // One block of a sine (hz > 0) or of a constant, in real time. Appends the left output.
+ void play(std::vector<float>* out,double hz=0,int frames=block){
+  std::vector<float> c(std::size_t(frames)*4);float* io[]={c.data(),c.data()+frames,c.data()+2*frames,c.data()+3*frames};
+  for(int i=0;i<frames;++i){io[0][i]=io[1][i]=float(hz>0?amplitude*std::sin(phase):amplitude);phase=std::fmod(phase+2*pi*hz/fs,2*pi);}
+  next=std::max(next+std::chrono::nanoseconds(std::int64_t(frames*1e9/fs)),Clock::now()-20ms);std::this_thread::sleep_until(next);
+  p.processReplacing(&p,io,io+2,frames);
+  for(int i=0;i<frames;++i)if(!std::isfinite(io[2][i])){fault("output is not finite");break;}
+  if(out)out->insert(out->end(),io[2],io[2]+frames);
+ }
+ void run(int blocks,double hz=0){for(int i=0;i<blocks;++i)play(nullptr,hz);}
+ // Peak above `corner`, 48 dB/oct: what a step leaves behind, far from the tone. In dB below the loudest sample.
+ static double splatter(std::vector<double> x,double corner){
+  double top=0;for(double v:x)top=std::max(top,std::abs(v));
+  const double w=2*pi*corner/fs,c=std::cos(w);
+  for(const double q:{.5098,.6013,.9,2.5629}){
+   const double a=std::sin(w)/(2*q),a0=1+a;double x1=0,x2=0,y1=0,y2=0;
+   for(double& v:x){const double y=((1+c)/2*(v-2*x1+x2)+2*c*y1-(1-a)*y2)/a0;x2=x1;x1=v;y2=y1;y1=y;v=y;}
+  }
+  double rest=0;for(std::size_t i=4096;i<x.size();++i)rest=std::max(rest,std::abs(x[i]));
+  return 20*std::log10(std::max(rest,1e-12)/top);
+ }
+ // The gain of a bell follows a lane with a new value in every block, +12 to -12 dB in 1.5 dB steps and then from end to end. The tone stands on
+ // the bell, so it gets louder and softer and nothing else. Beside it the same lane without smoothing.
+ void smoothing(){
+  for(const auto& [name,mode,dynamic]:{std::tuple{"Zero Latency",0.f,false},{"Zero Latency, dynamic",0.f,true},{"Natural Phase",1.f,false},{"Linear 4095",2.f,false}}){
+   transportPlays=false;adv(PhaseMode,mode);
+   p.setParameter(&p,enabledDynamic(),dynamic?1.f:0.f);run(60,100);if(!reaches(p,advIndex(AdvState),0))return fault(name);
+   transportPlays=true;run(40,100);
+   for(const int lane:{0,1,2,3,4}){
+    const double tone=lane==2?1000:100;
+    set(Field::Frequency,tone);set(Field::Gain,lane==2?12:0);run(80,tone);
+    std::vector<float> out;std::vector<double> hard,heard;double angle=0;
+    for(int b=0;b<400;++b){
+     const double step=std::abs(b%32-16)/16.;   // 1 .. 0 .. 1
+     const double db=lane==0||lane==3?24*step-12:lane==2?12:b%2?12:-12;
+     if(lane>2)p.setParameter(&p,outputGain,outputNorm(db));
+     else if(lane==2)set(Field::Frequency,250*std::pow(16.,step));else set(Field::Gain,db);
+     play(&out,tone);
+     if(lane!=2)for(int i=0;i<block;++i){hard.push_back(std::pow(10.,db/20)*std::sin(angle));angle+=2*pi*tone/fs;}
+    }
+    heard.assign(out.begin(),out.end());const double corner=lane==2?8000:2000,rest=splatter(heard,corner);
+    p.setParameter(&p,outputGain,outputNorm(0));
+    if(lane!=2)std::printf("%-22s %-26s above 2 kHz %6.1f dB, without smoothing %6.1f dB\n",name,std::array{"Gain, 1.5 dB steps","Gain, 12 to -12 dB","","Output Gain, 1.5 dB steps","Output Gain, 12 to -12 dB"}[std::size_t(lane)],rest,splatter(hard,corner));
+    else std::printf("%-22s %-26s above 8 kHz %6.1f dB\n",name,"Freq, 250 Hz to 4 kHz",rest);
+    std::fflush(stdout);worst_=std::max(worst_,rest);
+   }
+  }
+  p.setParameter(&p,enabledDynamic(),0.f);transportPlays=false;adv(PhaseMode,0);run(80);transportPlays=true;
+ }
+ static int enabledDynamic(){static const int index=[]{const auto t=hostParams();for(std::size_t i=0;i<t.size();++i)if(t[i].id=="DYNAMIC_enabled")return int(i);return -1;}();return index;}
+ double worst_=-200;
+ // The Output Gain lane runs on while a stored state, a program, Undo and the other side arrive. Every sample must lie between two values the lane
+ // has had in the last blocks, or near 0 while the output fades.
+ void recalls(){
+  run(40);void* data=nullptr;
+  p.setParameter(&p,outputGain,outputNorm(6));set(Field::Gain,3);run(200);   // the stored state is louder than the whole lane
+  const auto size=p.dispatcher(&p,effGetChunk,0,0,&data,0);const std::vector<char> saved(static_cast<char*>(data),static_cast<char*>(data)+size);
+  const auto level=[](double db){return amplitude*std::pow(10.,db/20);};
+  const char* names[]{"no change","stored state","program","Undo","side B","side A","reset"};
+  for(int what=0;what<7;++what){
+   std::vector<float> out;double db=-3;float written=0;
+   const auto lane=[&](int b){db=-3-9*std::abs(b%64-32)/32.;if(b%4==0)p.setParameter(&p,outputGain,written=outputNorm(db));};
+   for(int b=0;b<128;++b){lane(b);play(nullptr);}
+   for(int b=0;b<256;++b){
+    if(b==2){
+     if(what==1)p.dispatcher(&p,effSetChunk,0,size,const_cast<char*>(saved.data()),0);
+     if(what==2)p.dispatcher(&p,effSetProgram,0,programByName("Harshness Control"),nullptr,0);
+     if(what==3)p.setParameter(&p,undo,1);
+     if(what==4||what==5)p.setParameter(&p,actionHostBase+ActAbSlot,what==4?1.f:0.f);
+     if(what==6){p.dispatcher(&p,effMainsChanged,0,0,nullptr,0);p.dispatcher(&p,effMainsChanged,0,1,nullptr,0);}
+    }
+    if(b==6&&what==3)p.setParameter(&p,undo,0);
+    lane(b);play(&out);
+   }
+   std::size_t loud=0,low=0,last=0;
+   for(std::size_t i=0;i<out.size();++i){
+    if(out[i]>level(-3)*1.003){++loud;last=i;}
+    if(out[i]<level(-12)*.9){++low;last=i;}
+   }
+   std::printf("Lane and %-14s louder than the lane %5.1f ms, softer %5.1f ms, settled after %5.1f ms\n",names[what],loud*1000/fs,low*1000/fs,last?double(last)*1000/fs-2*block*1000/fs:0.);std::fflush(stdout);
+   run(8);if(p.getParameter(&p,outputGain)!=written)fault("the lane lost its last value");
+   louder_=std::max(louder_,double(loud)*1000/fs);
+  }
+ }
+ double louder_=0;
+ // What a listener misses: from the last full sample to the next one.
+ static std::size_t gap(const std::vector<float>& out,double level){
+  std::size_t longest=0,since=0;for(std::size_t i=0;i<out.size();++i){if(std::abs(out[i]-level)<level*.01)since=i;else longest=std::max(longest,i-since);}return longest;
+ }
+ void mutes(){
+  p.setParameter(&p,outputGain,outputNorm(0));set(Field::Gain,0);p.setParameter(&p,bandHostIndex(0,std::size_t(Field::Enabled)),0);
+  struct Case {const char* name;float phase,quality,spectral,character,oversampling;};
+  for(const Case& c:{Case{"Natural Phase",1,1,0,0,0},{"Linear 4095",2,1,0,0,0},{"Linear 16383",2,3,0,0,0},{"Spectral 8192",0,1,1,0,0},{"Warm 4x",0,1,0,2,2},{"Linear 16383, all",2,3,1,2,2},{"Zero Latency",0,1,0,0,0}}){
+   transportPlays=true;run(60);
+   adv(PhaseMode,c.phase);adv(PhaseQuality,c.quality);adv(SpectralEnabled,c.spectral);adv(SpectralFft,4);adv(SpectralRange,0);adv(OutCharacter,0);adv(OutOversampling,c.oversampling);
+   std::vector<float> out;for(int b=0;b<150;++b)play(&out);
+   const auto during=gap(out,amplitude);out.clear();
+   transportPlays=false;transportKnown=true;const auto asked=Clock::now();double taken=-1;const int was=p.initialDelay;
+   for(int b=0;b<1200;++b){play(&out);if(taken<0&&p.initialDelay!=was)taken=std::chrono::duration<double>(Clock::now()-asked).count();if(b>300&&p.getParameter(&p,advIndex(AdvState))==0)break;}
+   run(4+p.initialDelay/block);const auto away=gap(out,amplitude);
+   std::printf("STOP, %-18s delay %5d, before STOP %zu samples, after it %6zu samples = %5.1f ms beside the delay\n",c.name,p.initialDelay,during,away,(double(away)-p.initialDelay)*1000/fs);std::fflush(stdout);
+   if(during>0)fault("a delay changed while the song played");
+   if(away>std::size_t(p.initialDelay)+8*block)fault("the output stayed away too long after STOP");
+   // The host prepares the effect again, as after a new buffer size.
+   for(const int size:{256,block}){
+    const auto from=Clock::now();
+    p.dispatcher(&p,effMainsChanged,0,0,nullptr,0);p.dispatcher(&p,effSetBlockSize,0,size,nullptr,0);p.dispatcher(&p,effMainsChanged,0,1,nullptr,0);
+    const double blocked=std::chrono::duration<double>(Clock::now()-from).count();
+    out.clear();next=Clock::now();for(int b=0;b<(p.initialDelay+44100)/size;++b)play(&out,0,size);
+    std::size_t first=0;while(first<out.size()&&std::abs(out[first]-amplitude)>=amplitude*.01)++first;
+    std::printf("  prepared for %3d frames in %6.1f ms, full output after %6zu samples\n",size,blocked*1000,first);std::fflush(stdout);
+    if(first>std::size_t(p.initialDelay)+std::size_t(fs*.06))fault("the output stayed away too long after prepare");
+   }
+  }
+ }
+public:
+ explicit Timeline(AEffect& e):p(e){}
+ bool test(){
+  synthyboy::dsp::BandConfig bell;bell.frequency=100;bell.gain=0;bell.q=1;
+  for(const auto f:{Field::Type,Field::Frequency,Field::Gain,Field::Q})p.setParameter(&p,bandHostIndex(0,std::size_t(f)),float(*BandBinding::read(bell,f)));
+  p.setParameter(&p,bandHostIndex(0,std::size_t(Field::Enabled)),1.f);
+  transportKnown=true;transportPlays=true;run(60);
+  if(enabledDynamic()<0)fault("no dynamics switch");
+  smoothing();if(worst_>-75)fault("a lane is heard as steps");
+  recalls();if(louder_>40)fault("a recall held the lane up");   // a program's own value stands until the lane writes again
+  mutes();
+  transportPlays=transportKnown=false;
+  return good;
+ }
+};
+}   // namespace
+
 int main(int argc,char** argv){
  if(argc<3)return 2;
  std::array<int,completeHostParamTotal> counts{};
@@ -1485,7 +1651,7 @@ int main(int argc,char** argv){
   p->dispatcher(p,effSetSampleRate,0,0,nullptr,44100);
   p->dispatcher(p,effSetBlockSize,0,block,nullptr,0);
   p->dispatcher(p,effMainsChanged,0,1,nullptr,0);
-  passed=recall?Recall(*p,entry).test():delays?delaysMatchTheReport(*p):programs?programsLoad(*p):past?historyOutlivesRebuilds(*p):every?EveryParameter(*p).test():knobs?knobsFollowTheView(*p):buttons?viewButtons(*p)&&bandButtons(*p):slopes?stoppedLimiter(*p)&&stoppedSlopes(*p):dynamic?DynamicPage(*p).run():lists?listsApplyTheirRows(*p,counts):unitsReachHost(*p)&&exerciseState(*p)&&phaseEditsNeverStick(*p)&&blockSizeKeepsState(*p)&&workerRecovers(*p)&&exercise(*p)&&selectedEditsRepaintStableSlot(*p)&&aliasEditsAreRecordable(*p)&&unusedValuesStay(*p);
+  passed=std::strcmp(argv[2],"timeline")==0?Timeline(*p).test():recall?Recall(*p,entry).test():delays?delaysMatchTheReport(*p):programs?programsLoad(*p):past?historyOutlivesRebuilds(*p):every?EveryParameter(*p).test():knobs?knobsFollowTheView(*p):buttons?viewButtons(*p)&&bandButtons(*p):slopes?stoppedLimiter(*p)&&stoppedSlopes(*p):dynamic?DynamicPage(*p).run():lists?listsApplyTheirRows(*p,counts):unitsReachHost(*p)&&exerciseState(*p)&&phaseEditsNeverStick(*p)&&blockSizeKeepsState(*p)&&workerRecovers(*p)&&exercise(*p)&&selectedEditsRepaintStableSlot(*p)&&aliasEditsAreRecordable(*p)&&unusedValuesStay(*p);
   p->dispatcher(p,effMainsChanged,0,0,nullptr,0);
  }else std::fprintf(stderr,"Unexpected parameter count or audio interface\n");
  p->dispatcher(p,effClose,0,0,nullptr,0);

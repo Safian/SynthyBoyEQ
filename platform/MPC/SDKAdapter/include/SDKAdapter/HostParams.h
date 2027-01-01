@@ -38,7 +38,7 @@ inline bool hostParamAutomatable(std::string_view id) noexcept {
     id=="limiter_enabled"||id=="limiter_lookaheadMs"||id=="limiter_mode")return false;
  for(const auto& f:advFields)if(f.id==id)return f.role=='L'&&id!="spectral_delta";   // a way to listen
  if(id.rfind("adv_latency",0)==0||id.rfind("view_",0)==0||id.rfind("q_",0)==0||id.rfind("act_",0)==0||id.rfind("selected_",0)==0)return false;
- if(id=="match_capture_source"||id=="match_capture_reference"||id=="match_generate"||id=="match_apply"||id=="match_clear")return false;
+ if(id=="match_capture_source"||id=="match_capture_reference"||id=="match_generate"||id=="match_apply"||id=="match_clear"||id=="out_delta")return false;
  return true;
 }
 // Names the MPC shows in the value editor, the Q-Link overlay and the automation list: full words, one name per parameter, at most 31 characters (the SDK's
@@ -217,6 +217,14 @@ inline std::vector<HostParam> hostParams(){
  choice("view_output","Output View",{"Main","Advanced"});
  // The hardware knobs of each tab (QLinks.h). The host shows the name and the value of the control a knob turns now.
  for(const std::string tab:qLinkTabs)for(int k=1;k<=qLinksPerTab;++k)flt("q_"+tab+"_"+std::to_string(k),"Q-Link "+tab+" "+std::to_string(k),0.f,1.f,0.f,"",3);
+ // 1.0 scope extensions appended after Q-Links (indices 803..829), preserving all existing indices 0..802.
+ flag("out_delta","EQ Delta Listen",false);
+ flt("selected_dynamic_stereoLink","Dynamic Stereo Link",0.f,100.f,100.f,"%",0);
+ for(std::size_t slot=0;slot<slots;++slot){
+  const auto n=std::to_string(slot+1);
+  flt("d"+n+"_stereoLink",bandName(n)+"Dynamic Stereo Link",0.f,100.f,100.f,"%",0);
+ }
+ flag("act_view_fit","Fit Graph",false);
  return p;
 }
 }

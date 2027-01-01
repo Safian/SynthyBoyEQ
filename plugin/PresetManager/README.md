@@ -6,6 +6,4 @@
 
 [Component manifest](component.json).
 
-[Fixed-budget live engine swap](include/PresetManager/LiveEngineSwap.h).
-
 [Factory and user preset storage](include/PresetManager/PresetStore.h).

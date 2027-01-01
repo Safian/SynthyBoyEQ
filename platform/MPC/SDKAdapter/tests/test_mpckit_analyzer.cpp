@@ -53,6 +53,19 @@ int main(){
   }
   if(labels!=31||clipped!=AnalyzerFrame::scopePoints)return 90;
  }
+ // The dB scale of the waterfall is the scale of its front row, which takes the front part of the plot height (352 pixels above the frequency labels).
+ {
+  auto fall=factory.make(pages.page(2));
+  read.mode=AnalyzerMode::Waterfall;read.settings.range=96;++read.sequence;
+  if(!fall->update(input))return 95;
+  gpu::SceneBuilder page(*data);if(!fall->describe(page,2,GraphW,PageH)||page.overflow)return 96;
+  float top=0,low=0;
+  for(unsigned i=0;i<data->numOps;++i){
+   const auto& op=data->ops[i];if(op.op!=gpu::kOpText||op.f[0]>60)continue;
+   const auto text=gpu::textString(*data,op);if(text=="0")top=op.f[1];if(text=="-84")low=op.f[1];
+  }
+  if(std::abs(low-top-float(waterfallFront)*84/96*351)>1.5f)return 97;
+ }
  // The correlation block of the Stereo page keeps clear of the frequency labels above it and of the box edge below it.
  {
   auto stereo=factory.make(pages.page(3));++read.sequence;
@@ -345,6 +358,44 @@ int main(){
   gpu::SceneBuilder keyed(*data);if(!fullView->describe(keyed,5,fullDef.region.w,fullDef.region.h)||keyed.overflow||data->numOps<=plainOps+20)return 66;
   // every band colour comes from BandPalette.def
   if(bandRgba(0)!=((bandColour(0).rgb<<8)|255)||bandColour(3).rgb==bandColour(0).rgb||bandColour(23).rgb!=bandColour(17).rgb)return 67;
+ }
+ // Host bridge hides overlay, drops gestures/touches, and closes open popups before evdev fallback.
+ {
+  struct FakeBridge final:IHostBridge{
+   HostBridgeState st;int closes=0;
+   void pollState()override{}
+   bool live()const noexcept override{return st.live;}
+   HostBridgeState state()const override{return st;}
+   bool closePopup(int,int)override{++closes;return st.live;}
+   bool showToast(const std::string&,const std::string& = {})override{return st.live;}
+   bool requestMode(const std::string&)override{return st.live;}
+   bool pressFKey(int)override{return st.live;}
+  } fake;
+  instance.hostBridge=&fake;
+  instance.mailbox.publish(isolated);
+  fake.st={true,"3.11","Track Edit","Q-Links"};
+  if(!instance.readLive(&read,sizeof read))return 102;
+  fake.st={true,"3.11","Main",""};
+  instance.mailbox.publish(isolated);
+  if(instance.readLive(&read,sizeof read))return 103;
+  eq->update(input);
+  input.live=nullptr;eq->update(input);
+  if(eq->valid())return 104;
+  if(eq->onTouch({Touch::Down,GraphX+GraphW-20,GraphY+40,1000},ui,instance,1))return 105;
+  fake.st={true,"3.11","Track Edit","Other"};
+  {
+   // A drag on a popup of the host makes an Undo step during playback, a drag on the plugin's own graph does not count as one.
+   auto popup=std::make_unique<AnalyzerOverlayInstance>(),graph=std::make_unique<AnalyzerOverlayInstance>();popup->hostBridge=&fake;
+   for(auto* on:{popup.get(),graph.get()}){eq->onTouch({Touch::Down,mx,my,1000},ui,*on,1);eq->onTouch({Touch::Move,mx+30,my,2000},ui,*on,2);}
+   const auto now=std::chrono::steady_clock::now();
+   if(!popup->finger.writes(true,now)||graph->finger.writes(true,now))return 108;
+  }
+  instance.listOpened(1);instance.listSession.chosen();
+  if(instance.takeNativePopupClose()||fake.closes!=1)return 106;
+  fake.st={true,"3.11","Track Edit",""};
+  instance.listOpened(1);instance.listSession.chosen();
+  if(!instance.takeNativePopupClose()||fake.closes!=1)return 107;
+  instance.hostBridge=nullptr;
  }
  return EXIT_SUCCESS;
 }

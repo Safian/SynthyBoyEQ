@@ -113,7 +113,12 @@ class HostTable(unittest.TestCase):
         list_keys = ([f"view_list_{k}" for k in range(1, gen.LIST_SLOTS + 1)] + [f"view_list_row_{r}" for r in range(1, gen.LIST_ROWS + 1)] +
                      ["view_list_prev", "view_list_next", "view_list_page"])
         knobs = [f"q_{tab.lower()}_{k}" for tab in gen.TABS for k in range(1, 17)]
-        self.assertEqual(expected + view_ids[:-7] + list_keys + view_ids[-4:] + knobs, list(host.index))
+        ext = ["out_delta", "selected_dynamic_stereoLink"] + [f"d{s}_stereoLink" for s in range(1, 25)]
+        self.assertEqual(expected + view_ids[:-10] + list_keys + view_ids[-7:-3] + knobs + ext + view_ids[-1:], list(host.index))
+        self.assertEqual(host.index["out_delta"], 803)
+        self.assertEqual(host.index["selected_dynamic_stereoLink"], 804)
+        self.assertEqual(host.index["d24_stereoLink"], 828)
+        self.assertEqual(host.index["act_view_fit"], 829)
         self.assertEqual(host.index["view_range"], 663)
         self.assertEqual(host.index["out_gainScale"], 503)
         self.assertEqual(host.index["view_list_1"], 682)
@@ -244,6 +249,7 @@ class GeneratedSkin(unittest.TestCase):
         for name, polarity in (("eq value editor", "Unipolar"), ("eq value editor bipolar", "Bipolar")):
             [overlay] = definitions[name]["componentsData"]
             self.assertEqual((overlay["componentData"]["type"], overlay["componentData"]["data"]["polarityType"]), ("KnobOverlay", polarity))
+            self.assertEqual(overlay["bounds"]["acceptsHWFocus"], "Yes")
         # Both "version" keys of the overlay widget reach the file.
         self.assertEqual(len(re.findall(r'"type": "KnobOverlay",\s+"data": \{\s+"version": 2,\s+"version": 1,', text)), 2)
 
@@ -669,6 +675,14 @@ class GeneratedSkin(unittest.TestCase):
         for name, count in (("fft size", 2), ("window", 2), ("Range dial", 2),
                             ("Smoothing dial", 2), ("Speed dial", 1)):
             self.assertEqual(names.count(name), count, name)
+
+    def test_match_recording_outlasts_the_touch(self):
+        """The host writes a ResetOnGestureEnd button only when the finger lifts, so the two capture buttons must keep their state."""
+        text = json.dumps(self.files)
+        for key in ("match_capture_source", "match_capture_reference"):
+            handle = self.host.p(key)
+            self.assertIn(f'"{handle}"', text, key)
+            self.assertNotIn(f'ResetOnGestureEnd/{handle}"', text, key)
 
     def test_analyzer_exposes_only_active_controls(self):
         parts = self.tabs()["ANALYZER"]["tui"]["componentDefinition"]["componentsData"]

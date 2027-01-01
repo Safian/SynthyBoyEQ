@@ -12,6 +12,11 @@ int main(int argc,char**){using namespace synthyboy::dsp;OutputProcessing o;CHEC
  // Monitor: L / R / M / S replace both output channels by that component (the same law as midSide()).
  {OutputProcessing m;CHECK(m.prepare(48000));const struct {OutputMonitor mode;double l,r;} cases[]={{OutputMonitor::Left,.5,.5},{OutputMonitor::Right,-.25,-.25},{OutputMonitor::Mid,.125,.125},{OutputMonitor::Side,.375,.375},{OutputMonitor::Off,.5,-.25}};
   for(const auto& k:cases){OutputConfig mc;mc.monitor=k.mode;OutputProcessing::PreparedOutput mp;CHECK(OutputProcessing::prepareOutput(mc,mp));m.applyPrepared(mp,0);auto mi=m.input(.5,-.25);auto my=m.finish(mi.left,mi.right,.5,-.25);CHECK(std::abs(my.left-k.l)<1e-12&&std::abs(my.right-k.r)<1e-12);}}
+ // Whole-EQ Delta: outputs wet - dry when delta=true and bypass=false; bypass overrides delta.
+ {OutputProcessing dp;CHECK(dp.prepare(48000));OutputConfig dc;dc.delta=true;OutputProcessing::PreparedOutput dprep;CHECK(OutputProcessing::prepareOutput(dc,dprep));dp.applyPrepared(dprep,0);
+  auto dy=dp.finish(.8,.1,.5,.3);CHECK(std::abs(dy.left-.3)<1e-12&&std::abs(dy.right-(-.2))<1e-12);
+  dc.bypass=true;CHECK(OutputProcessing::prepareOutput(dc,dprep));dp.applyPrepared(dprep,0);
+  dy=dp.finish(.8,.1,.5,.3);CHECK(std::abs(dy.left-.5)<1e-12&&std::abs(dy.right-.3)<1e-12);}
 
  // Independent matrix: gain -> M/S -> swap -> balance -> polarity and output compensation.
  for(double balance:{-1.,-.25,0.,.75,1.})for(double width:{0.,100.,150.})for(bool swap:{false,true}){
@@ -42,6 +47,29 @@ int main(int argc,char**){using namespace synthyboy::dsp;OutputProcessing o;CHEC
    const auto v=chain.finish(0,0,j?0:.75,j?0:-.5);
    CHECK(v.left==(j==chain.latency()?.75:0)&&v.right==(j==chain.latency()?-.5:0));
   }
+ }
+ // A limiter of another mode and lookahead takes the place of the running one: the delay stays, a signal under the ceiling passes
+ // unchanged throughout, a loud one ends at the new ceiling, and the next one waits until the old one is back.
+ for(bool interrupted:{false,true}){
+  LimiterConfig from,to;from.enabled=to.enabled=true;from.thresholdDb=from.ceilingDb=-1;from.lookaheadMs=5;to.lookaheadMs=1;to.mode=LimiterMode::TruePeak;to.thresholdDb=to.ceilingDb=-12;
+  OutputProcessing chain;CHECK(chain.prepare(48000)&&chain.configureLimiter(from,std::size_t{400})&&chain.latency()==400);
+  CHECK(!chain.limiterBusy()&&!chain.prepareLimiterControls(to));
+  auto* next=chain.submitLimiter(to);CHECK(next&&chain.limiterBusy()&&!chain.submitLimiter(from)&&chain.prepareLimiterControls(to));
+  const auto in=[](int i){return .1*std::sin(.05*i);};
+  int done=0;
+  for(int i=0;i<3000;++i){
+   if(i==1000){chain.exchangeLimiter(next,240);CHECK(chain.limiterWaiting()&&chain.exchangeSamples()==640);}
+   if(i==1100)chain.startLimiter();
+   if(interrupted&&i==1200)chain.reset();
+   const auto v=chain.finish(in(i),in(i),0,0);
+   const int since=interrupted&&i>=1200?1200:0;
+   CHECK(std::abs(v.left-(i-400>=since?in(i-400):0.))<1e-9);
+   if(!done&&i>=1000&&!chain.limiterBusy())done=i;
+  }
+  CHECK(done==(interrupted?1200:1100+640-1)&&chain.latency()==400);
+  double peak=0;for(int i=0;i<4000;++i)peak=std::max(peak,std::abs(chain.finish(.9,.9,0,0).left));
+  const double ceiling=std::pow(10.,-12./20);CHECK(peak<=ceiling&&peak>.88*ceiling&&chain.submitLimiter(from));
+  LimiterConfig longer=from;longer.lookaheadMs=20;OutputProcessing tight;CHECK(tight.prepare(48000)&&tight.configureLimiter(to)&&!tight.submitLimiter(longer)&&!tight.limiterBusy());
  }
  // Dither pauses after 0.7 s of silence on both channels and is back with the first sample of a signal.
  {

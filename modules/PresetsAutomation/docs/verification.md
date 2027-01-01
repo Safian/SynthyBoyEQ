@@ -60,6 +60,42 @@ The [ABI test](../../../platform/MPC/SDKAdapter/tests/test_choice_list_host.cpp)
 
 MPC XL runs the same source and gets the short check of the release rehearsal. Local traces are under `build-local/band-automation/`.
 
+### Undo, A/B and programs beside running lanes on Key 61 (2027-01-01)
+
+MPC OS 3.11.0.12, 44.1 kHz / 128 frames, EQ page open and drawing, traced build. Lanes: Gain of band 1 (56 points), Gain and Frequency of band 2 (59 points), played in Read with band 3 selected.
+
+| Case | Result |
+| --- | --- |
+| Two passes from MMC Locate Zero | the same values in the same order, 0 to 1 block apart; each one in the filter 1 to 7 blocks after the host wrote it; no transaction refused; band 3 untouched |
+| Gain of band 3 by hand, then four times Undo and Redo | band 3 alone moves; all 244 states of bands 1 and 2 are on their lanes |
+| Four A/B switches | all 172 states of bands 1 and 2 are on their lanes |
+| Side B, a program from the PRESET list, Undo, back to A and B | first run without lanes: one Undo takes the whole program back, side A keeps its own |
+| The same, and two more programs, beside the running lanes | found and fixed: Undo brought back the lane values from before the program. Now the lanes keep bands 1 and 2, and only the values of the program itself are off them, until the next point of the lane (1 to 4 of 178 to 188 states per pass) |
+| Init program as a full reset, Undo, Redo | the same: 4 of 184 states, until the next point of the lane |
+
+The [host test](../../../platform/MPC/SDKAdapter/tests/test_choice_list_host.cpp) `timeline` ran on Key 61 against the installed clean build (`synthyboyeq-arm32.so` `284dc8e4…`), with a lane that writes a new value in every block:
+
+| Case | Result on Key 61 |
+| --- | --- |
+| Undo, side A or B, reset beside the lane | level never leaves the lane |
+| Stored state or program beside the lane | its own value sounds until the next write of the lane: 8 to 16 ms, settled after 14 to 21 ms, in some runs not at all |
+| Impossible request among good ones | only that one is taken back, after 1.6 s; the others stay |
+| Delay changes at STOP, seven settings up to 16383 samples | nothing changes before STOP; silent for the new delay and 7.8 ms |
+| Host prepares the effect again (128 and 256 frames) | the call returns at once; full output after the new delay and at most 35 ms |
+
+The PCM stream kept its trigger time in every pass, so there was no XRUN restart. Before this round Undo and A/B brought back values that a lane had left. The browser of the MPC did not accept an injected tap on a saved preset, so loading a file that was saved on side B is covered by the host test only.
+
+The analyzer beside the lanes, EQ page open, per second of playback:
+
+| Load | Lost packets | Pictures per second | Longest pass of the control thread |
+| --- | --- | --- | --- |
+| Programs, Undo and A/B, Zero Latency | 0 | at least 28 | 14 ms |
+| Band dragged without a pause, Linear Phase with 16383 taps, before | 22 to 25 % (69 to 89 of about 350) | 14 to 16 | 108 ms |
+| The same, now | 0 | 15 to 16 | 84 ms |
+| A/B and a program, Linear Phase with 16383 taps, now | 0 | 13 to 19 | 115 ms |
+
+The queue holds 93 ms, and the design of one long filter took longer. The control thread now empties the queue [between the parts of a design](../../../plugin/SignalChain/docs/implementation.md#edits-while-playing). The gap that remains is the one at STOP, when a new engine starts its own stream.
+
 For the loaded playback follow-up, pair the existing setter and applied-state trace with two internal stereo resamples after independent MMC Locate Zero commands. Use a repeatable, continuously audible input through the two EQ bands, then replay in Read with a third band selected and active drawing. Align each take on the first expected transient, compare automation change timing, and count unexpected silent or repeated 128-frame regions. Record native playback XRUN evidence separately. SynthyBoy's m-1164 and m-1165 used this capture method and found a local 32-sample offset between takes on both models. Verify timing against the EQ trace before interpreting sample differences as a regression.
 
 Run the replay analyzer with Python and NumPy on the 44.1 kHz, stereo, 24-bit PCM exports. It reports the frame of the first audible onset, the longest quiet and repeated runs, and the beat-by-beat lag after onset alignment. Use the actual sequence tempo and a continuous nonrepeating fixture. The existing SynthyBoy takes for both models reproduce the recorded repeat and lag results.

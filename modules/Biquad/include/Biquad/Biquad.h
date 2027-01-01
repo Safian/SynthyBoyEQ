@@ -2,6 +2,8 @@
 #include <cmath>
 #include <complex>
 #include <optional>
+#include <array>
+#include <Biquad/Lanes.h>
 namespace synthyboy::dsp {
 inline constexpr double pi=3.1415926535897932384626433832795;
 struct BiquadCoefficients {
@@ -50,12 +52,41 @@ public:
  // every linear blend of two valid sets is valid, because the stability triangle of (a1,a2) is convex.
  void glide(const BiquadCoefficients& c) noexcept {c_=c;}
  void adoptState(const Biquad& from) noexcept {s1_=from.s1_;s2_=from.s2_;}
+ // Transposed direct form II states.
+ std::array<double,2> state() const noexcept {return {s1_,s2_};}
+ void resume(const std::array<double,2>& s) noexcept {s1_=s[0];s2_=s[1];}
  // One comparison each for the two rare cases: on an ARM32 core a comparison waits for the arithmetic before it.
  double process(double x) noexcept {
   const double y=c_.b0*x+s1_, n1=c_.b1*x-c_.a1*y+s2_, n2=c_.b2*x-c_.a2*y, size=std::abs(n1)+std::abs(n2);
   if(!std::isfinite(size+std::abs(y))){reset();return 0;}   // a non-finite input ends up in one of the three
   if(size<1e-300)s1_=s2_=0;else{s1_=n1;s2_=n2;}
   return y;
+ }
+ // A block in place. The states stay in registers, and the two rare cases of process() are looked for once behind it.
+ void process(double* x,std::size_t n) noexcept {process(x,x,n);}
+ void process(const double* in,double* out,std::size_t n) noexcept {run<Mono>(*this,*this,in,in,out,out,n);}
+ // Two channels at once, with the coefficients of `a`.
+ static void processStereo(Biquad& a,Biquad& b,double* x1,double* x2,std::size_t n) noexcept {processStereo(a,b,x1,x2,x1,x2,n);}
+ static void processStereo(Biquad& a,Biquad& b,const double* in1,const double* in2,double* x1,double* x2,std::size_t n) noexcept {run<Pair>(a,b,in1,in2,x1,x2,n);}
+private:
+ template<class V> static void run(Biquad& a,Biquad& b,const double* in1,const double* in2,double* x1,double* x2,std::size_t n) noexcept {
+  const auto b0=V::of(a.c_.b0,a.c_.b0),b1=V::of(a.c_.b1,a.c_.b1),b2=V::of(a.c_.b2,a.c_.b2),a1=V::of(a.c_.a1,a.c_.a1),a2=V::of(a.c_.a2,a.c_.a2);
+  auto s1=V::load(&a.s1_,&b.s1_),s2=V::load(&a.s2_,&b.s2_);
+  for(std::size_t i=0;i<n;++i){
+   const auto x=V::load(in1+i,in2+i),y=V::add(s1,x,b0);
+   s1=V::add(V::sub(s2,y,a1),x,b1);s2=V::sub(x*b2,y,a2);
+   y.store(x1+i,x2+i);
+  }
+  s1.store(&a.s1_,&b.s1_);s2.store(&a.s2_,&b.s2_);
+  // A value that is not finite stays in the histories: it restarts the filter, and the block is silent. Histories too small to
+  // matter end.
+  const bool two=&a!=&b;const double states[4]={a.s1_,a.s2_,b.s1_,b.s2_};
+  const auto top=Magnitude::of(Magnitude{}.add(states,2),Magnitude{}.add(states+2,2),{},{});
+  a.settle(top[0],x1,n);if(two)b.settle(top[1],x2,n);
+ }
+ void settle(std::uint32_t size,double* x,std::size_t n) noexcept {
+  if(size>=Magnitude::notFinite){reset();for(std::size_t i=0;i<n;++i)x[i]=0;}
+  else if(size<Magnitude::negligible)reset();
  }
 };
 }

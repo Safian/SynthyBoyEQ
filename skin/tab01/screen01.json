@@ -626,7 +626,7 @@
           "componentData": {
             "version": 1,
             "name": "range",
-            "type": "eqDropdown_140x40_range_list_1",
+            "type": "eqDropdown_114x40_range_list_1",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -655,7 +655,7 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "742 12 140 40",
+            "bounds": "742 12 114 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 719"
             ]
@@ -666,7 +666,7 @@
           "componentData": {
             "version": 1,
             "name": "zoom",
-            "type": "eqDropdown_140x40_zoom_list_2",
+            "type": "eqDropdown_114x40_zoom_list_2",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -695,7 +695,51 @@
             "showWhenDataModelInvalid": "Hide",
             "whenVisible": "Always",
             "boundsType": "Absolute",
-            "bounds": "894 12 140 40",
+            "bounds": "868 12 114 40",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/0/2/Parameter 719"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "fit",
+            "type": "focusButton_btn_drawn_fit__40x40_on_press",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "FromGesture/Parameter 829"
+              },
+              {
+                "key": "Touch",
+                "value": "ResetOnGestureEnd/Parameter 829"
+              },
+              {
+                "key": "Press",
+                "value": "Parameter 829"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 735"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "994 12 40 40",
             "additionalInvalidatingHandles": [
               "IndexedEnabling/0/2/Parameter 719"
             ]
@@ -4550,7 +4594,89 @@
             "boundsType": "Absolute",
             "bounds": "496 564 124 40",
             "additionalInvalidatingHandles": [
-              "RangedEnabling/3/4/10/Parameter 166",
+              "RangedEnabling/0/4/10/Parameter 166",
+              "IndexedEnabling/0/2/Parameter 670"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "slope",
+            "type": "eqDropdown_124x40_list_6",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 538"
+              },
+              {
+                "key": "Open",
+                "value": "Parameter 687"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 727"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "496 564 124 40",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/6/10/Parameter 166",
+              "IndexedEnabling/0/2/Parameter 670"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "slope",
+            "type": "eqDropdown_124x40_list_6",
+            "data": {
+              "version": 1,
+              "handleName": "Data"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 538"
+              },
+              {
+                "key": "Open",
+                "value": "Parameter 687"
+              },
+              {
+                "key": "QBank",
+                "value": "Parameter 727"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "Yes",
+            "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "496 564 124 40",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/8/10/Parameter 166",
               "IndexedEnabling/0/2/Parameter 670"
             ]
           }
@@ -4614,7 +4740,7 @@
               },
               "type": "Text",
               "handleName": "Data",
-              "text": "Low Cut and High Cut only"
+              "text": "No slope for this type"
             }
           },
           "handle remapping": {
@@ -4634,7 +4760,7 @@
             "boundsType": "Absolute",
             "bounds": "496 564 228 40",
             "additionalInvalidatingHandles": [
-              "RangedEnabling/0/2/10/Parameter 166",
+              "IndexedEnabling/5/10/Parameter 166",
               "IndexedEnabling/0/2/Parameter 670"
             ]
           }
@@ -4661,7 +4787,7 @@
               },
               "type": "Text",
               "handleName": "Data",
-              "text": "Low Cut and High Cut only"
+              "text": "No slope for this type"
             }
           },
           "handle remapping": {
@@ -4681,7 +4807,54 @@
             "boundsType": "Absolute",
             "bounds": "496 564 228 40",
             "additionalInvalidatingHandles": [
-              "RangedEnabling/5/9/10/Parameter 166",
+              "IndexedEnabling/7/10/Parameter 166",
+              "IndexedEnabling/0/2/Parameter 670"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "componentData": {
+            "version": 1,
+            "name": "no slope",
+            "type": "Label",
+            "data": {
+              "version": 1,
+              "textStyle": {
+                "version": 1,
+                "font": {
+                  "version": 1,
+                  "name": "Titillium Web",
+                  "style": "Bold",
+                  "height": 22.8
+                },
+                "colour": "ff9b8e7b",
+                "justification": "left verticallyCentred",
+                "case": "Original"
+              },
+              "type": "Text",
+              "handleName": "Data",
+              "text": "No slope for this type"
+            }
+          },
+          "handle remapping": {
+            "version": 1,
+            "map": [
+              {
+                "key": "Data",
+                "value": "Parameter 0"
+              }
+            ]
+          },
+          "bounds": {
+            "version": 2,
+            "acceptsHWFocus": "No",
+            "showWhenDataModelInvalid": "Show",
+            "whenVisible": "Always",
+            "boundsType": "Absolute",
+            "bounds": "496 564 228 40",
+            "additionalInvalidatingHandles": [
+              "IndexedEnabling/9/10/Parameter 166",
               "IndexedEnabling/0/2/Parameter 670"
             ]
           }

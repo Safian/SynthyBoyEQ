@@ -28,6 +28,19 @@ public:
  double level() const noexcept {return env_.level();}
  void reset() noexcept {band_.reset();hp_.reset();lp_.reset();env_.reset();}
  DetectorSample processDetailed(double x) noexcept {if(!std::isfinite(x)){reset();return {0,0,0};}if(linked_)x=band_.process(x);if(high_>0)x=hp_.process(x);if(low_>0)x=lp_.process(x);double level;const double envelope=env_.process(x,level);return {x,level,envelope};}
+ // The filters alone for a block of finite samples, for one detector or two with the same settings. The caller follows the level
+ // (EnvelopeBank).
+ void filter(const double* in,double* x,std::size_t n) noexcept {
+  bool first=true;const auto run=[&](Biquad& f){f.process(first?in:x,x,n);first=false;};
+  if(linked_)run(band_);if(high_>0)run(hp_);if(low_>0)run(lp_);
+  if(first)std::copy_n(in,n,x);
+ }
+ static void filterStereo(SidechainDetector& d1,SidechainDetector& d2,const double* in1,const double* in2,double* x1,double* x2,std::size_t n) noexcept {
+  bool first=true;const auto run=[&](Biquad& f,Biquad& g){Biquad::processStereo(f,g,first?in1:x1,first?in2:x2,x1,x2,n);first=false;};
+  if(d1.linked_)run(d1.band_,d2.band_);if(d1.high_>0)run(d1.hp_,d2.hp_);if(d1.low_>0)run(d1.lp_,d2.lp_);
+  if(first){std::copy_n(in1,n,x1);std::copy_n(in2,n,x2);}
+ }
+ const EnvelopeFollower& follower() const noexcept {return env_;}
  double process(double x) noexcept {return processDetailed(x).envelope;}
 };
 }

@@ -18,6 +18,13 @@ public:
  void process(double& l,double& r) noexcept {
   switch(p_){case Placement::Stereo:l=l_.process(l);r=r_.process(r);break;case Placement::Left:l=l_.process(l);break;case Placement::Right:r=r_.process(r);break;case Placement::Mid:{const auto ms=midSide(l,r);double m=ms.mid,s=ms.side;m=l_.process(m);l=m+s;r=m-s;break;}case Placement::Side:{const auto ms=midSide(l,r);double m=ms.mid,s=ms.side;s=l_.process(s);l=m+s;r=m-s;break;}}
  }
+ // A block in place. Mid and Side expect mid in the first and side in the second channel, so that a cascade converts once.
+ void process(double* l,double* r,std::size_t n) noexcept {
+  switch(p_){case Placement::Stereo:Biquad::processStereo(l_,r_,l,r,n);break;case Placement::Left:case Placement::Mid:l_.process(l,n);break;case Placement::Right:r_.process(r,n);break;case Placement::Side:l_.process(r,n);break;}
+ }
+ // Direct form states by channel; the first channel is the one a mono placement filters.
+ std::array<double,2> state(unsigned channel) const noexcept {return (channel||p_==Placement::Right?r_:l_).state();}
+ void resume(unsigned channel,const std::array<double,2>& s) noexcept {if(p_==Placement::Right){if(!channel)r_.resume(s);}else(channel?r_:l_).resume(s);}
  // Filter only the selected component, return its contribution in L/R coordinates (zeros elsewhere).
  void processSelected(double& l,double& r) noexcept {
   const auto original=p_;selectComponents(original,l,r);l=l_.process(l);

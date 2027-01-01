@@ -132,5 +132,6 @@ public:
   next=std::move(candidate);return true;
  }
  void applied(bool ok)noexcept{status_=ok?MatchStatus::Applied:MatchStatus::Conflict;}
+ void noCapacity()noexcept{status_=MatchStatus::NoCapacity;}
 };
 }

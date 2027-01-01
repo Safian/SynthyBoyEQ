@@ -72,6 +72,19 @@ struct DisplayTelemetry {
  double eqHighHz=20000,lowHz=20,highHz=20000;   // eqHighHz: the top of the full range; [lowHz, highHz]: the window the curves were sampled over
  GraphView view;
  bool spectralOn=false,spectralAdaptive=false,spectralDelta=false;double spectralThresholdDb=0,spectralRangeDb=0,spectralTilt=0,spectralLowHz=20,spectralHighHz=20000;
+ // How far the graph goes up or down: the markers of the bands that are shown, and the top of the curve while no band moves with the sound.
+ // The bottom of a cut or a notch has no end and does not count.
+ double reachDb()const noexcept{
+  if(!eqValid)return 0;
+  double reach=0;bool moving=false;
+  const auto see=[&](double db){if(std::isfinite(db)&&db>-40)reach=std::max(reach,std::abs(db));};
+  for(std::size_t s=0;s<bands.size();++s){
+   const auto& b=bands[s];if(!b.present||(!b.enabled&&!b.dynamic&&s!=dynamicSlot))continue;
+   see(b.markerDb);if(b.dynamic){moving=true;see(b.markerDb+b.rangeDb);}
+  }
+  if(!moving)for(std::size_t i=0;i<curvePoints;++i)see(std::max({0.,double(eqLeft[i]),double(eqRight[i])}));
+  return reach;
+ }
  // Points in even steps on the log axis would cut off a peak that falls between two of them (up to 1.4 dB at Q 20 and +30 dB). So the
  // point nearest to a band moves to the band, less than a pixel of the drawn curve; bands closer than one step take neighbouring points.
  void placeCurvePoints()noexcept {

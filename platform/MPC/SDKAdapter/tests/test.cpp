@@ -1,4 +1,4 @@
-#include <SDKAdapter/SelectedBand.h>
+#include <SDKAdapter/BandBinding.h>
 #include <cstdlib>
 #include <limits>
 #include <iostream>
@@ -26,18 +26,5 @@ int main(){
  CHECK(!B::edit(c,F::Gain,-1));
  CHECK(!B::edit(c,F::Gain,std::numeric_limits<double>::quiet_NaN()));
  CHECK(!B::edit(c,static_cast<F>(999),0));
- Sink sink;mpc::SelectedBand::Bank bank{};bank[7]=c;bank[8]=c;
- mpc::SelectedBand selection;
- CHECK(!selection.select(bank,6));CHECK(!selection.select(bank,bank.size()));
- CHECK(selection.select(bank,7));auto id=selection.target(bank,F::Gain);CHECK(id);
- sink.accepts=false;CHECK(!B::enqueue(sink,*id,bank,1));CHECK(bank[7]->gain==0);
- sink.accepts=true;CHECK(selection.select(bank,8));
- CHECK(selection.editCaptured(sink,bank,*id,1));CHECK(sink.slot==7);
- CHECK(bank[7]->gain==dsp::eq_parameters::gainMax);CHECK(bank[8]->gain==0);
- CHECK(selection.read(bank,F::Gain)==.5);
- CHECK(!B::enqueue(sink,0,bank,0));
- bank[7].reset();CHECK(!selection.editCaptured(sink,bank,*id,0));
- bank[8].reset();selection.reconcile(bank);CHECK(!selection.target(bank,F::Q));
- bank[7]=c;bank[8]=c;
  return EXIT_SUCCESS;
 }

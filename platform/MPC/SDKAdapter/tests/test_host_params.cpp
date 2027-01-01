@@ -51,6 +51,7 @@ int main(int argc,char** argv){
    mpc::applyStructural(c.advanced,mpc::structuralFrom(h.adv));
    if(!mpc::applyPageHost(c,h.pages)||!mpc::applyDynamicHost(c,h.dynamics)||!mpc::applyExtraHost2(c,h.extras,h.extras2)||
       !mpc::applyLimiterHost(c,h.limiter)||!mpc::applyAdvLive(c,h.adv)||!mpc::applyAutoGain(c,h.adv,fs,-3))return {};
+   mpc::applyDynamicStereoLinks(c,h.dynamicStereoLinks);
    return c;
   };
   const auto base=reader.snapshot();
@@ -59,6 +60,7 @@ int main(int argc,char** argv){
   for(const int i:inputs){
    const auto& p=params[std::size_t(i)];const float before=sdk[std::size_t(i)];
    const int adv=i-mpc::advBase;const bool advanced=adv>=0&&adv<mpc::AdvCount;
+   if(i==mpc::outDeltaIndex)continue;   // transient audition switch, not encoded back in state
    if(advanced&&(mpc::advFields[adv].role=='D'||mpc::advFields[adv].role=='X'))continue;   // readouts and momentary switches have no setting
    int slot=0;while(slot<24&&i!=mpc::slotHostIndex(std::size_t(slot),mpc::CutSlopeFine)&&i!=mpc::slotHostIndex(std::size_t(slot),mpc::CutMode))++slot;
    const int type=slot<24?mpc::bandHostIndex(std::size_t(slot),int(plugin::BandParameter::Type)):-1;
@@ -91,7 +93,7 @@ int main(int argc,char** argv){
    if(type>=0){sdk[std::size_t(type)]=oldType;changes.mark(type);}
    reader.update(changes,read);
   }
-  CHECK(covered==24*(mpc::BandBinding::NormalizedBand{}.size()+mpc::dynamicFieldCount+mpc::extraFieldCount+mpc::SlotCount)+(mpc::pageHostCount-mpc::dynamicFieldCount)+std::size(mpc::limiterHostFields)+std::size_t(std::count_if(std::begin(mpc::advFields),std::end(mpc::advFields),[](const auto& f){return f.role=='L'||f.role=='S';})));
+  CHECK(covered==24*(mpc::BandBinding::NormalizedBand{}.size()+mpc::dynamicFieldCount+mpc::extraFieldCount+mpc::SlotCount+1)+(mpc::pageHostCount-mpc::dynamicFieldCount)+std::size(mpc::limiterHostFields)+std::size_t(std::count_if(std::begin(mpc::advFields),std::end(mpc::advFields),[](const auto& f){return f.role=='L'||f.role=='S';})));
  }
  // The index constants used by the plugin and the skins agree with the table.
  CHECK(params[0].id=="reserved"&&params[0].kind==mpc::HostParam::Kind::Bool);
@@ -102,14 +104,17 @@ int main(int argc,char** argv){
  CHECK(params[mpc::dynamicProxyBase].id=="selected_dynamic_thresholdDb");
  CHECK(params[mpc::limiterHostBase].id=="limiter_enabled");
  CHECK(mpc::actionHostBase==367&&std::size_t(mpc::actionHostBase)==std::size_t(mpc::limiterHostBase)+mpc::LimiterHostValues{}.size());
- CHECK(mpc::hostParamCount==503&&mpc::hostParamTotal==663&&params.size()==std::size_t(mpc::completeHostParamTotal));
+ CHECK(mpc::hostParamCount==503&&mpc::hostParamTotal==663&&params.size()==std::size_t(mpc::completeHostParamTotal)&&mpc::completeHostParamTotal==830);
+ CHECK(params[mpc::outDeltaIndex].id=="out_delta"&&params[mpc::dynamicStereoLinkProxyIndex].id=="selected_dynamic_stereoLink");
+ CHECK(params[mpc::dynamicStereoLinkIndex(0)].id=="d1_stereoLink"&&params[mpc::dynamicStereoLinkIndex(23)].id=="d24_stereoLink");
  CHECK(params[mpc::advBase].id=="out_gainScale"&&params[mpc::advProxyBase].id=="selected_cutSlopeFine"&&params[mpc::slotHostIndex(23,mpc::ScLpf)].id=="d24_lpf");
  CHECK(params[mpc::slotProxyIndex(mpc::FlatTiltSlope)].id=="selected_flatTiltSlope"&&params[mpc::slotHostIndex(0,mpc::FlatTiltSlope)].id=="b1_flatTiltSlope"&&params[mpc::slotHostIndex(23,mpc::FlatTiltSlope)].id=="b24_flatTiltSlope");
  CHECK(params[mpc::listGateIndex(1)].id=="view_list_1"&&params[mpc::listGateIndex(24)].id=="view_list_24"&&params[mpc::listGateIndex(1)].choices.size()==3);
  CHECK(params[mpc::listRowBase].id=="view_list_row_1"&&params[mpc::listPrevIndex].id=="view_list_prev"&&params[mpc::listPageIndex].id=="view_list_page"&&params[mpc::listPageIndex].choices.size()==mpc::listPages);
  CHECK(mpc::listGateIndex(1)==682&&!mpc::hostParamAutomatable("view_list_1")&&!mpc::hostParamAutomatable("view_list_row_1"));
  CHECK(params[mpc::pageViewBase+mpc::ViewToolbar].id=="view_toolbar"&&params[mpc::pageViewBase+mpc::ViewOutput].id=="view_output");
- CHECK(params[mpc::qLinkBase].id=="q_eq_1"&&params[mpc::completeHostParamTotal-1].id=="q_output_16"&&!mpc::hostParamAutomatable("q_eq_1"));
+ CHECK(params[mpc::qLinkBase].id=="q_eq_1"&&params[mpc::v1ExtBase-1].id=="q_output_16"&&params[mpc::completeHostParamTotal-1].id=="act_view_fit"&&!mpc::hostParamAutomatable("q_eq_1"));
+ CHECK(!mpc::hostParamAutomatable("out_delta")&&!mpc::hostParamAutomatable("selected_dynamic_stereoLink")&&mpc::hostParamAutomatable("d1_stereoLink"));
  // UI-only, reserved, proxy, momentary action and readout parameters must not be marked automatable.
  {
   const auto isAuto=[&](std::string_view id){return mpc::hostParamAutomatable(id);};
@@ -138,17 +143,32 @@ int main(int argc,char** argv){
    requested.bands[3][1]=.5f;requested.adv[mpc::AdvState]=1.f;requested.adv[mpc::PhaseMode]=1.f;
    const auto differences=mpc::HostControlChanges::differences(accepted,requested);
    CHECK(differences.size()==2&&differences[0].index==mpc::bandHostIndex(3,1)&&differences[0].accepted==0.f&&differences[0].requested==.5f&&differences[1].index==mpc::advIndex(mpc::PhaseMode));
+   const auto rest=mpc::HostControlChanges::without(accepted,requested,std::array{mpc::bandHostIndex(3,1)});
+   CHECK(mpc::HostControlChanges::differences(accepted,rest).size()==1&&rest.bands[3][1]==0.f&&rest.adv[mpc::PhaseMode]==requested.adv[mpc::PhaseMode]);
    requested=accepted;requested.adv[mpc::PhaseQuality]=1.f;CHECK(mpc::HostControlChanges::differences(accepted,requested).empty());   // taps without effect
+  }
+  {
+   // The graph opens for what leaves it, holds still under a finger and goes back when everything fits again.
+   using namespace std::chrono_literals;mpc::GraphRange g;mpc::GraphRange::Clock::time_point t{1h};
+   const auto shows=[&](double db,double chosen,double reach,mpc::GraphRange::Touch touch,std::chrono::milliseconds later=0ms){g.update(chosen,reach,touch,t+=later);return g.target()==db;};
+   CHECK(shows(12,12,5,{})&&g.step()==12);
+   CHECK(shows(33,12,30,{false,true})&&g.step()>12&&g.step()<33);for(int i=0;i<30;++i)g.step();CHECK(g.step()==33);
+   for(int i=0;i<30;++i)CHECK(shows(33,12,8,{false,true},100ms));   // the finger is still on the dial
+   CHECK(shows(33,12,8,{},600ms)&&shows(12,12,8,{},200ms));
+   CHECK(shows(12,12,20,{true})&&shows(30,12,20,{})&&shows(30,12,11.5,{})&&shows(18,12,11.5,{},1s));
+   CHECK(shows(18,12,5,{false,false,true})&&shows(18,12,5,{false,false,true},3s)&&shows(12,12,5,{false,false,true},3s));
+   CHECK(shows(30,30,5,{})&&shows(6,6,5,{})&&shows(12,6,7,{}));
+   g.fit(2);CHECK(g.target()==6);
   }
   {
    // A drag on the host's dials writes continuous controls, a tap buttons and lists; a touch on the graph writes neither.
    using Touch=mpc::HostFinger::Event;using namespace std::chrono_literals;
    mpc::HostFinger finger;const std::chrono::steady_clock::time_point t{1h};
    CHECK(!finger.writes(false,t));
-   finger.note(Touch::Down,300,600,false,t);CHECK(finger.writes(false,t+10ms)&&!finger.writes(true,t+10ms)&&finger.downBefore(t+1ms)&&!finger.downBefore(t-1ms));
+   finger.note(Touch::Down,300,600,false,t);CHECK(finger.onDial()&&!finger.onGraph()&&finger.writes(false,t+10ms)&&!finger.writes(true,t+10ms)&&finger.downBefore(t+1ms)&&!finger.downBefore(t-1ms));
    finger.note(Touch::Move,302,601,false,t+20ms);CHECK(!finger.writes(true,t+20ms));
    finger.note(Touch::Move,300,590,false,t+40ms);finger.note(Touch::Up,300,580,false,t+90ms);CHECK(finger.writes(true,t+500ms)&&!finger.writes(true,t+600ms));
-   finger.note(Touch::Down,300,300,true,t+2s);finger.note(Touch::Move,340,300,true,t+2s);CHECK(!finger.writes(true,t+2s)&&!finger.writes(false,t+2s));
+   finger.note(Touch::Down,300,300,true,t+2s);finger.note(Touch::Move,340,300,true,t+2s);CHECK(!finger.onDial()&&finger.onGraph()&&!finger.writes(true,t+2s)&&!finger.writes(false,t+2s));
    finger.note(Touch::Down,300,600,false,t+3s);CHECK(!finger.writes(true,t+3s));
    mpc::AliasWrites own;own.mark(65);CHECK(own.marked(65)&&!own.marked(64));own.clear(65);CHECK(!own.marked(65));
    // Many values are told in small portions, each once.

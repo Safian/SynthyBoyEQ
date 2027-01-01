@@ -95,14 +95,30 @@ public:
   for(std::size_t i=0;i<bins();++i){const double db=held&&hold_?peakDb_[i]:powerToDb(power(i));out[i]=db+tiltDbPerOct*(first+octaves_[i]);}
   return true;
  }
- // Nearest local maximum on the log-frequency axis; parabola in log amplitude refines bin position.
+ // Nearest peak that stands out on the log-frequency axis: ripples of a noise floor or on the flank of a peak do not count. A peak
+ // stands out by its prominence, the height over the higher of the two valleys that part it from anything higher; it counts from
+ // half the largest prominence within reach. A parabola in log amplitude refines the bin position.
  std::optional<SpectrumPeak> findPeakNear(double targetHz,double fs,double maxOctaves,double minimumDb=-100) const noexcept {
   if(first_||!std::isfinite(targetHz)||targetHz<=0||!std::isfinite(fs)||fs<=0||!std::isfinite(maxOctaves)||maxOctaves<0||!std::isfinite(minimumDb))return {};
-  const double df=fs/(2*(bins()-1));std::optional<SpectrumPeak> result;double nearest=maxOctaves;
-  for(std::size_t i=1;i+1<bins();++i){const double a=powerToDb(power(i-1)),b=powerToDb(power(i)),c=powerToDb(power(i+1));if(!(b>=a&&b>c&&b>=minimumDb))continue;
-   const double denominator=a-2*b+c;const double delta=denominator<0?std::clamp(.5*(a-c)/denominator,-.5,.5):0;
-   const double f=(i+delta)*df,d=std::abs(std::log2(f/targetHz));if(d<=nearest){nearest=d;result=SpectrumPeak{f,b-.25*(a-c)*delta,i};}
-  }return result;
+  const double df=fs/(2*(bins()-1)),floor=std::pow(10.,minimumDb/10);
+  const auto prominence=[&](std::size_t i){
+   const double top=power(i);double left=top,right=top;
+   for(std::size_t k=i;k-->0&&power(k)<=top;)left=std::min(left,power(k));
+   for(std::size_t k=i+1;k<bins()&&power(k)<=top;++k)right=std::min(right,power(k));
+   return powerToDb(top)-powerToDb(std::max({left,right,floor}));
+  };
+  const auto eachPeak=[&](auto&& visit){
+   for(std::size_t i=1;i+1<bins();++i){
+    if(!(power(i)>=power(i-1)&&power(i)>power(i+1)&&power(i)>=floor))continue;
+    const double a=powerToDb(power(i-1)),b=powerToDb(power(i)),c=powerToDb(power(i+1)),denominator=a-2*b+c;
+    const double delta=denominator<0?std::clamp(.5*(a-c)/denominator,-.5,.5):0,f=(i+delta)*df,distance=std::abs(std::log2(f/targetHz));
+    if(distance<=maxOctaves)visit(SpectrumPeak{f,b-.25*(a-c)*delta,i},distance);
+   }
+  };
+  double tallest=0;eachPeak([&](const SpectrumPeak& p,double){tallest=std::max(tallest,prominence(p.bin));});
+  std::optional<SpectrumPeak> result;double nearest=maxOctaves;
+  eachPeak([&](const SpectrumPeak& p,double distance){if(distance<=nearest&&prominence(p.bin)>=.5*tallest){nearest=distance;result=p;}});
+  return result;
  }
 };
 // Overlapping windows of a continuous sample stream. A gap (including overflow) restarts filling.

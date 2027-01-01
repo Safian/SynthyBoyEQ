@@ -1,6 +1,6 @@
 # SpectralDynamics — mathematical / formal model
 
-For even N, w[n]=sqrt(0.5-0.5 cos(2πn/N)) and hop H=N/R with R in {4,2}. The squared windows of R shifted frames add up to R/2, so the synthesis window is 2w/R. Conjugate bin pairs get the same real gain. Zero correction reconstructs the input with N samples of delay. Envelope rate Fs/H.
+For even N, hop H=N/R with R in {4,2} and slack S (N/64 from 2048 points up, 0 below): h[n]=0.5-0.5 cos(2π(n-S)/(N-2S)) for S≤n<N-S and 0 outside, and w[n]=sqrt(h[n]·(R/2)/Σ_j h[(n+jH) mod N]). With S=0 this is the square root of a Hann window. The squared windows of R shifted frames add up to R/2 for every S, so the synthesis window is 2w/R. Conjugate bin pairs get the same real gain. Zero correction reconstructs the input with N samples of delay. Envelope rate Fs/H.
 
 ## Band level
 

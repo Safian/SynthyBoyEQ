@@ -8,7 +8,7 @@ int main(){using namespace synthyboy;plugin::PresetManager m(48000);CHECK(m.late
  plugin::PresetManager live(48000);auto desired=live.state();dsp::BandConfig band;band.gain=6;desired.bands[0]=band;desired.output.outputGainDb=6;CHECK(live.commitLiveStatic(desired.bands,desired.output));CHECK(live.state().bands[0]->gain==6&&live.saveAB(0));auto invalid=desired;invalid.bands[0]->frequency=48000;CHECK(!live.commitLiveStatic(invalid.bands,invalid.output));
  std::array<float,2048> left{},right{};for(std::size_t i=0;i<left.size();++i)left[i]=right[i]=.1f*std::cos(2*dsp::pi*1000*i/48000);live.configureAnalyzerStopped(true);CHECK(live.process(left.data(),right.data(),left.size()));plugin::EQTelemetry reading;CHECK(live.pollTelemetry(reading)&&reading.appliedTransactions==1);plugin::AnalyzerPacket packet;CHECK(live.pollAnalyzer(packet));
  desired.output.outputGainDb=3;CHECK(live.commitLiveStatic(desired.bands,desired.output));CHECK(live.resetStopped());CHECK(live.state().output.outputGainDb==3);CHECK(live.recallLiveStaticAB(0)&&live.state().output.outputGainDb==6);CHECK(live.resetStopped());
- auto phase=live.state();phase.advanced.naturalPhaseTaps=128;CHECK(live.commit(phase));CHECK(!live.commitLiveStatic(desired.bands,desired.output));
+ auto phase=live.state();phase.advanced.naturalPhaseTaps=128;CHECK(live.commit(phase));CHECK(live.commitLiveStatic(desired.bands,desired.output)&&live.state().output.outputGainDb==3);
 plugin::PresetManager history(48000);auto next=history.state();next.output.outputGainDb=3;CHECK(history.commitLiveStatic(next.bands,next.output));next.output.outputGainDb=6;CHECK(history.commitLiveStatic(next.bands,next.output));CHECK(history.undoLiveStatic()&&history.state().output.outputGainDb==3);CHECK(history.redoLiveStatic()&&history.state().output.outputGainDb==6);CHECK(!history.undoLiveStatic()&&history.state().output.outputGainDb==6); // queue full
 for(int i=0;i<4;++i){left.fill(.1f);right.fill(.1f);CHECK(history.process(left.data(),right.data(),left.size()));}CHECK(history.pollTelemetry(reading)&&reading.appliedTransactions==4);CHECK(history.undoLiveStatic()&&history.state().output.outputGainDb==3);CHECK(history.resetStopped());next=history.state();next.advanced.spectral.autoTiming=true;CHECK(history.commit(next));CHECK(!history.undoLiveStatic()&&history.state().advanced.spectral.autoTiming);CHECK(history.undo()&&!history.state().advanced.spectral.autoTiming);CHECK(!history.redoLiveStatic());
 // Managed live split, codec recall, audition and failure atomicity.
@@ -78,20 +78,6 @@ CHECK(dyn.commitLive(plugin::PluginConfig{}));CHECK(dyn.recallLiveAB(1)&&dyn.dec
  CHECK(store.recallFactoryStopped(mgr,0)&&mgr.state().output.outputGainDb==0);
  CHECK(store.recallUserStopped(mgr,4)&&mgr.state().output.outputGainDb==3);
  CHECK(store.saveUser(mgr,1)&&store.recallUserStopped(mgr,1)&&mgr.state().output.outputGainDb==3);
-}
-{
- plugin::PresetManager mgr(48000,{},plugin::HostNegotiatedLatency{});
- auto target=mgr.state();target.advanced.spectralFFT=128;
- auto request=mgr.requestHostRecall(target);CHECK(request);
- left.fill(.1f);right.fill(.1f);
- CHECK(mgr.process(left.data(),right.data(),left.size())&&mgr.hostRecallReady(request->token));
- CHECK(!mgr.processHostBoundary(left.data(),right.data(),128,request->token,127));
- CHECK(mgr.processHostBoundary(left.data(),right.data(),128,request->token,128));
- target.output.outputGainDb=3;
- CHECK(!mgr.commitLive(target)&&mgr.state().advanced.spectralFFT==0);
- auto result=mgr.pollHostRecall();CHECK(result&&result->applied&&result->token==request->token);
- CHECK(mgr.commitLive(target)&&mgr.process(left.data(),right.data(),left.size()));
- CHECK(!mgr.fullRecallBusy()&&!mgr.pollHostRecall()&&mgr.state().output.outputGainDb==3);
 }
 // Multiple accepted moves in one graph gesture share a history entry.
 {
@@ -197,7 +183,34 @@ for(bool linear:{true,false}){
  auto invalid=phase.state();invalid.bands[0]->q=-1;CHECK(!phase.commitLivePadded(invalid)&&phase.acceptsPaddedEdit());
  c=phase.state();c.output.outputGainDb=-6;CHECK(phase.commitLivePadded(c));
 }
-// Limiter controls join the running engine: the next edit is accepted at once and no replacement engine is faded in (the swap counts those as applied transactions). A topology change still warms a new engine.
+// A preset that changes every setting with the same latency goes live in the running engine, in every phase mode: its block count goes
+// on, and the output ends at that of a manager which started with the preset.
+for(int mode=0;mode<3;++mode){
+ plugin::PluginConfig a;auto& adv=a.advanced;
+ (mode==1?adv.linearPhaseTaps:adv.naturalPhaseTaps)=mode==1?2047:mode==2?255:0;adv.spectralFFT=1024;adv.spectral.rangeDb=-6;adv.spectral.thresholdDb=-50;
+ for(std::size_t i=0;i<dsp::ParametricEQ::capacity;++i){
+  dsp::BandConfig b;b.type=dsp::FilterType::Bell;b.enabled=true;b.frequency=60*std::pow(1.25,double(i));b.gain=i%2?2:-2;b.placement=i%3==1?dsp::Placement::Mid:i%3==2?dsp::Placement::Left:dsp::Placement::Stereo;a.bands[i]=b;
+  dsp::DynamicConfig d;d.enabled=true;d.type=b.type;d.frequency=b.frequency;d.rangeDb=-4;d.thresholdDb=-40;d.placement=b.placement;a.dynamics[i]=d;
+ }
+ a.limiter.enabled=true;a.limiter.lookaheadMs=5;a.limiter.thresholdDb=a.limiter.ceilingDb=-6;a.ditherBits=16;
+ auto b=a;b.limiter.mode=dsp::LimiterMode::TruePeak;b.limiter.lookaheadMs=2;b.limiter.thresholdDb=b.limiter.ceilingDb=-9;b.ditherBits=0;b.staticGainScale=50;b.advanced.spectral.rangeDb=-3;b.output.outputGainDb=2;
+ for(std::size_t i=0;i<b.bands.size();++i){b.bands[i]->gain*=-1.5;b.bands[i]->frequency*=1.05;b.dynamics[i]->frequency*=1.05;b.dynamics[i]->rangeDb=3;}
+ const std::size_t budget=1024+1024+400;
+ plugin::PresetManager changed(48000,a,budget),fresh(48000,b,budget);
+ plugin::EQTelemetry t;std::uint64_t blocks=0;double worst=0;
+ for(int i=0;i<1500;++i){
+  std::array<float,128> l,r,x,y;
+  for(std::size_t k=0;k<l.size();++k){const double at=double(i*128+int(k))/48000;l[k]=x[k]=float(.4*std::sin(2*dsp::pi*200*at)+.3*std::sin(2*dsp::pi*3100*at));r[k]=y[k]=float(.4*std::sin(2*dsp::pi*330*at));}
+  if(i==300)CHECK(changed.commitLivePadded(b)&&!changed.acceptsPaddedEdit());
+  CHECK(changed.process(l.data(),r.data(),l.size())&&fresh.process(x.data(),y.data(),x.size()));++blocks;
+  while(changed.pollTelemetry(t)){}
+  if(i==400)CHECK(changed.acceptsPaddedEdit());
+  if(i>=1400)for(std::size_t k=0;k<l.size();++k)worst=std::max({worst,double(std::abs(l[k]-x[k])),double(std::abs(r[k]-y[k]))});
+ }
+ CHECK(t.block==blocks&&t.rejectedTransactions==0&&t.appliedTransactions==1&&changed.latency()==budget);
+ if(!(worst<1e-3)){std::cerr<<"mode "<<mode<<" differs by "<<worst<<'\n';return EXIT_FAILURE;}
+}
+// Limiter controls join the running engine: the next edit is accepted at once. Another lookahead brings another limiter into the same engine, and the next edit waits for it.
 {
  plugin::PluginConfig start;start.limiter.enabled=true;start.limiter.lookaheadMs=5;start.limiter.thresholdDb=-6;start.limiter.ceilingDb=-3;start.limiter.releaseMs=500;
  plugin::PresetManager limited(48000,start,std::size_t{960});
@@ -206,7 +219,7 @@ for(bool linear:{true,false}){
  CHECK(run(100,1.)&&limited.acceptsPaddedEdit());step=0;CHECK(run(20,1.));const double steady=step;step=0;
  for(double threshold:{-7.,-8.,-9.}){auto c=limited.state();c.limiter.thresholdDb=threshold;c.limiter.releaseMs=400;CHECK(limited.commitLivePadded(c)&&limited.acceptsPaddedEdit());CHECK(run(4,1.));}
  CHECK(run(100,1.)&&step<1.1*steady);
- CHECK(t.appliedTransactions==0&&t.rejectedTransactions==0&&std::abs(t.limiter.leftReductionDb+9)<.1);
+ CHECK(t.appliedTransactions==3&&t.rejectedTransactions==0&&std::abs(t.limiter.leftReductionDb+9)<.1);
  auto c=limited.state();c.limiter.lookaheadMs=2;CHECK(limited.commitLivePadded(c)&&!limited.acceptsPaddedEdit());
 }
 // A limiter that needs more delay than the budget stays off in the running engine: the rest of the edit goes live, the request is kept,
@@ -222,7 +235,7 @@ for(bool linear:{true,false}){
  CHECK(held.redoLivePadded()&&held.latencyPending()&&held.latency()==0&&level(held)>0);
  c=held.state();c.limiter.enabled=false;c.output.outputGainDb=0;CHECK(held.commitLivePadded(c)&&!held.latencyPending()&&level(held)>0);
  CHECK(held.recallLivePaddedAB(0)&&held.latencyPending()&&held.latency()==0&&level(held)>0);
- CHECK(held.resetPaddedAudioQuiescent()&&held.replayPaddedState()&&held.latency()==0&&level(held)>0);
+ held.resetAudioQuiescent();CHECK(held.replay()&&held.latency()==0&&level(held)>0);
  const auto budget=*dsp::LookaheadLimiter::latencyFor(48000,held.state().limiter);
  plugin::PresetManager rebuilt(48000,held.snapshot(),budget);
  held.handOver(rebuilt);
@@ -248,12 +261,75 @@ for(bool linear:{true,false}){
  const auto settle=[&]{for(int i=0;i<20;++i)m.process(x.data(),y.data(),x.size());return true;};
  CHECK(set(1,0,true)&&set(2,0,true));
  for(int i=0;i<100;++i)CHECK(set(3+.01*i,0,false));
- CHECK(m.undoLivePadded()&&gain()==1&&settle());
+ CHECK(m.undoLivePadded()&&std::abs(gain()-3.99)<1e-9&&settle());   // automation has the setting now, so the edits behind it cannot bring it back
  for(int i=0;i<100;++i)CHECK(set(5+.01*i,0,false));
- CHECK(m.redoLivePadded()&&std::abs(gain()-3.99)<1e-9&&settle()&&m.undoLivePadded()&&settle()&&m.undoLivePadded()&&gain()==0&&settle());
+ CHECK(m.redoLivePadded()&&std::abs(gain()-5.99)<1e-9&&settle()&&m.undoLivePadded()&&settle()&&m.undoLivePadded()&&std::abs(gain()-5.99)<1e-9&&settle()&&!m.undoLivePadded()&&set(0,0,false));
  const auto before=m.state();
  CHECK(set(4,0,false)&&!m.undoLivePadded());
  m.insertStep(before,7);CHECK(set(5,7,true)&&m.undoLivePadded()&&gain()==0);
+}
+// Undo and Redo take back what the step changed and leave what automation moves where it is, also when it moved during the gesture.
+{
+ plugin::PluginConfig c;dsp::BandConfig bell;c.bands[0]=c.bands[1]=c.bands[2]=bell;dsp::DynamicConfig d;c.dynamics[0]=d;
+ plugin::PresetManager m(48000,c,std::size_t{0});std::array<float,128> x{},y{};
+ const auto put=[&](std::size_t band,double gain,std::uint64_t group,bool step){auto n=m.state();n.bands[band]->gain=gain;const bool ok=m.commitLivePadded(n,group,step);for(int i=0;i<20;++i)m.process(x.data(),y.data(),x.size());return ok;};
+ const auto are=[&](double a,double b,double e){const auto& s=m.state().bands;const auto& r=m.running().bands;for(int i=0;i<40;++i)m.process(x.data(),y.data(),x.size());return s[0]->gain==a&&s[1]->gain==b&&s[2]->gain==e&&r[0]->gain==a&&r[1]->gain==b&&r[2]->gain==e;};
+ CHECK(put(0,1,0,false)&&put(2,3,5,true)&&put(0,2,0,false)&&put(2,6,5,true)&&put(0,4,0,false)&&put(1,5,5,true)&&put(0,7,0,false)&&are(7,5,6));
+ CHECK(m.undoLivePadded()&&are(7,0,0)&&put(0,8,0,false)&&m.redoLivePadded()&&are(8,5,6)&&put(0,9,0,false)&&m.undoLivePadded()&&are(9,0,0)&&!m.undoLivePadded());
+ // An edit and automation in one change: only the edit is the step.
+ auto moved=m.state();moved.bands[0]->gain=10;auto both=moved;both.bands[1]->gain=2;
+ CHECK(m.commitLivePadded(both,0,true,&moved)&&are(10,2,0)&&m.undoLivePadded()&&are(10,0,0)&&put(0,9,0,false));
+ // A and B differ in the edits, not in what automation moves.
+ const auto automate=[&](double gain){const auto before=m.state();const bool ok=put(0,gain,0,false);m.carryAB(before,m.state());return ok;};
+ CHECK(m.saveAB(0)&&put(1,4,0,true)&&m.saveAB(1)&&automate(11)&&m.recallLivePaddedAB(0)&&are(11,0,0)&&automate(9)&&m.recallLivePaddedAB(1)&&are(9,4,0)&&m.recallLivePaddedAB(0)&&are(9,0,0));
+ // A program brings bands of its own. What a lane has moved on them since stays, before and after Undo and Redo; the rest goes back.
+ auto program=m.state();for(int i=0;i<2;++i){program.bands[i]=bell;program.bands[i]->gain=1;program.bands[i]->q=4;}
+ const auto q=[&]{return m.state().bands[0]->q;};
+ CHECK(m.commitLivePadded(program)&&are(1,1,0)&&put(0,-7,0,false)&&m.undoLivePadded()&&are(-7,0,0)&&q()==bell.q);
+ CHECK(put(0,-8,0,false)&&m.redoLivePadded()&&are(-8,1,0)&&q()==4&&m.undoLivePadded()&&are(-8,0,0)&&put(0,9,0,false));
+ // A band that a step has added goes as a whole.
+ auto n=m.state();n.bands[3]=bell;CHECK(m.commitLivePadded(n)&&are(9,0,0)&&put(3,4,0,false)&&m.undoLivePadded()&&are(9,0,0)&&!m.state().bands[3]&&m.redoLivePadded()&&are(9,0,0)&&m.state().bands[3]->gain==4);
+}
+// Every setting of a state belongs to a step: one that is left out of StepFields would survive Undo.
+{
+ plugin::PluginConfig a;for(std::size_t i=0;i<3;++i){a.bands[i]=dsp::BandConfig{};a.dynamics[i]=dsp::DynamicConfig{};}
+ auto b=a;auto& band=*b.bands[1];band={dsp::FilterType::LowCut,dsp::Placement::Side,300,2,3,false,24,0,true,0};
+ dsp::DynamicConfig d;d.type=dsp::FilterType::LowShelf;d.placement=dsp::Placement::Mid;d.frequency=300;d.q=3;d.rangeDb=-5;d.thresholdDb=-31;d.ratio=7;d.kneeDb=5;d.attackMs=33;d.releaseMs=333;d.highPassHz=50;d.lowPassHz=5000;
+ d.stereoLink=40;d.mode=dsp::DynamicsMode::ExpandBelow;d.detector=dsp::DetectorMode::RMS;d.source=dsp::DetectorSource::External;d.trigger=dsp::TriggerMode::Free;d.enabled=true;d.autoThreshold=true;d.autoTiming=!d.autoTiming;b.dynamics[1]=d;
+ b.output.inputGainDb=1;b.output.outputGainDb=2;b.output.width=.5;b.output.balance=.3;b.output.invertPolarity=b.output.bypass=b.output.swap=true;b.output.midGainDb=3;b.output.sideGainDb=4;b.output.autoGainDb=-2;
+ b.limiter={true,-3,-2,77,2,.5,dsp::LimiterMode::TruePeak};
+ auto& s=b.advanced.spectral;s.thresholdDb-=5;s.rangeDb=-7;s.ratio+=1;s.attackMs+=5;s.releaseMs+=5;s.lowHz=100;s.highHz=9000;s.tiltDbPerOct+=1;s.density*=.5;s.stereoLink=!s.stereoLink;s.autoTiming=!s.autoTiming;s.autoThreshold=!s.autoThreshold;s.autoRange=!s.autoRange;
+ s.externalSidechain=!s.externalSidechain;b.advanced.linearPhaseTaps=255;b.advanced.spectralFFT=2048;b.advanced.character=dsp::CharacterMode::Warm;b.advanced.oversampling=2;
+ b.ditherBits=16;b.autoGainEnabled=true;b.autoGainMode=1;b.staticGainScale=50;
+ plugin::PresetManager m(48000,a);for(std::size_t i=0;i<3;++i)b.bands[i]->id=m.state().bands[i]->id;   // the same bands
+ const auto first=plugin::encodePluginState(48000,m.state());CHECK(first&&m.commit(b));const auto second=plugin::encodePluginState(48000,m.state());CHECK(second&&*second!=*first);
+ CHECK(m.undo()&&*plugin::encodePluginState(48000,m.state())==*first&&m.redo()&&*plugin::encodePluginState(48000,m.state())==*second);
+}
+// Delta is a way to listen: Undo, Redo and A/B keep it as it is now, in the state and in the sound.
+{
+ plugin::PresetManager m(48000,{},std::size_t{0});std::array<float,128> x{},y{};
+ const auto delta=[&](bool on){auto next=m.state();next.output.delta=on;return m.commitLivePadded(next,0,false);};
+ const auto level=[&]{for(int i=0;i<200;++i){x.fill(.1f);y.fill(.1f);if(!m.process(x.data(),y.data(),x.size()))return -1.f;}return x.back();};
+ CHECK(m.saveAB(1)&&delta(true));auto next=m.state();next.output.outputGainDb=6;CHECK(m.commitLivePadded(next));
+ (void)level();CHECK(delta(false)&&std::abs(level()-.1995f)<1e-3f);
+ CHECK(m.undoLivePadded()&&!m.state().output.delta&&std::abs(level()-.1f)<1e-3f);
+ CHECK(delta(true)&&std::abs(level())<1e-3f&&m.redoLivePadded()&&m.state().output.delta&&m.state().output.outputGainDb==6);(void)level();
+ CHECK(m.recallLivePaddedAB(1)&&m.state().output.delta);
+}
+// While a long filter is designed, the owner gets time often enough to keep a queue of 32 packets empty.
+{
+ plugin::PluginConfig c;c.advanced.linearPhaseTaps=16383;c.bands[0]=dsp::BandConfig{};
+ plugin::PresetManager m(48000,c,std::size_t{8191});m.configureAnalyzerStopped(true);std::array<float,128> x{},y{};
+ unsigned calls=0,packets=0;std::uint64_t expected=0;bool whole=true;
+ m.duringDesign([&]{++calls;m.process(x.data(),y.data(),x.size());plugin::AnalyzerPacket packet;while(m.pollAnalyzer(packet)){whole=whole&&packet.firstSample==expected;expected=packet.firstSample+packet.frames;++packets;}});
+ auto next=m.state();next.bands[0]->gain=3;CHECK(m.commitLivePadded(next)&&calls>100&&packets==calls&&whole);
+}
+// A band with dynamics runs at a slope its moving gain can follow, also in Linear Phase; the state keeps the one that was set.
+{
+ plugin::PluginConfig c;c.advanced.linearPhaseTaps=255;dsp::BandConfig bell;bell.gain=6;bell.cutSlope=45;c.bands[0]=c.bands[1]=bell;
+ dsp::DynamicConfig d;d.enabled=true;c.dynamics[0]=d;
+ plugin::PresetManager m(48000,c,std::size_t{127});
+ CHECK(m.state().bands[0]->cutSlope==45&&m.running().bands[0]->cutSlope==48&&m.running().bands[1]->cutSlope==45);
 }
 // Another phase mode is a request until a rebuild: the engine keeps its filters and its delay, and A/B and Undo bring each mode back.
 {

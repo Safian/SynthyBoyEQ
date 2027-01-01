@@ -15,13 +15,17 @@ class HostFinger {
  using Clock=std::chrono::steady_clock;
  static constexpr std::int64_t never=INT64_MIN/2,hold=500;   // ms, the pause that ends an edit (EditGestures)
  static constexpr int slop=4;                                // px, a drag starts beyond it
- std::atomic<std::int64_t> down_{never},last_{never};std::atomic<bool> dragged_{false};
+ std::atomic<std::int64_t> down_{never},last_{never};std::atomic<bool> dragged_{false},pressed_{false},graph_{false};
  int x_=0,y_=0;bool ours_=false;
  static std::int64_t ms(Clock::time_point t)noexcept{return std::chrono::duration_cast<std::chrono::milliseconds>(t.time_since_epoch()).count();}
 public:
  enum class Event {Down,Move,Up};
+ bool onDial()const noexcept{return pressed_.load(std::memory_order_relaxed);}
+ bool onGraph()const noexcept{return graph_.load(std::memory_order_relaxed);}
  // `onGraph`: the touch began on the plugin's own drawing, which makes its own steps. `at`: when the screen saw it.
  void note(Event e,int x,int y,bool onGraph,Clock::time_point at)noexcept{
+  const bool ours=e==Event::Down?onGraph:ours_;
+  pressed_.store(e!=Event::Up&&!ours,std::memory_order_relaxed);graph_.store(e!=Event::Up&&ours,std::memory_order_relaxed);
   if(e==Event::Down){
    ours_=onGraph;x_=x;y_=y;
    if(!ours_){dragged_.store(false,std::memory_order_relaxed);down_.store(ms(at),std::memory_order_relaxed);}

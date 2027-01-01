@@ -140,4 +140,28 @@ for(int i=0;i<8;++i){l.fill(.1f);r.fill(-.1f);CHECK(e.process(l.data(),r.data(),
   // A type without a dynamic form keeps its stored switch and runs without the dynamic stage.
   bands[0]->type=dynamics[0]->type=dsp::FilterType::Notch;CHECK(e.enqueueLiveTransaction(bands,plugin::OutputConfig{},&dynamics)&&e.process(a.data(),b.data(),a.size()));
  }
+ // A band carried by its dynamic stage: switched on and off below its threshold in the middle of the sound it changes nothing, by
+ // transaction and by band event, and the band still takes edits.
+ for(double link:{100.,0.}){
+  auto plain=std::make_unique<plugin::EQEngine>(),moving=std::make_unique<plugin::EQEngine>();CHECK(plain->prepare(48000)&&moving->prepare(48000));
+  std::array<std::optional<dsp::BandConfig>,dsp::ParametricEQ::capacity> bands{};std::array<std::optional<dsp::DynamicConfig>,dsp::ParametricEQ::capacity> off{},on{};
+  for(int i=0;i<3;++i){auto& b=bands[i].emplace();b.type=i?dsp::FilterType::Bell:dsp::FilterType::LowShelf;b.frequency=100*std::pow(8.,i);b.gain=8;b.cutSlope=i==2?0:96;
+   auto& d=on[i].emplace();d.type=b.type;d.frequency=b.frequency;d.enabled=true;d.thresholdDb=0;d.kneeDb=0;d.stereoLink=link;}
+  double worst=0;std::size_t t=0;
+  const auto run=[&](int blocks,const plugin::EQEngine::AutomationEvent* event=nullptr){
+   for(int k=0;k<blocks;++k){
+    std::array<float,128> a{},b{},x{},y{};for(int i=0;i<128;++i,++t){a[i]=x[i]=float(.02*std::sin(.013*double(t))+.02*std::sin(.3*double(t)));b[i]=y[i]=float(.03*std::sin(.02*double(t)));}
+    if(!plain->process(a.data(),b.data(),128)||!(event?moving->processAutomated(x.data(),y.data(),128,event,1):moving->process(x.data(),y.data(),128)))return false;
+    event=nullptr;for(int i=0;i<128;++i)worst=std::max({worst,double(std::abs(a[i]-x[i])),double(std::abs(b[i]-y[i]))});
+   }
+   return true;
+  };
+  CHECK(plain->enqueueLiveTransaction(bands,{},&off)&&moving->enqueueLiveTransaction(bands,{},&off)&&run(100));
+  CHECK(moving->enqueueLiveTransaction(bands,{},&on)&&run(100)&&moving->enqueueLiveTransaction(bands,{},&off)&&run(200)&&moving->enqueueLiveTransaction(bands,{},&on)&&run(100)&&worst<2e-6);
+  // The same band again as an event leaves it as it is.
+  const auto same=moving->prepareBandAutomation(5,1,bands[1]);CHECK(same&&run(20,&*same)&&worst<2e-6);
+  // Another gain ends the carrying: the stage goes on behind the new static band.
+  bands[1]->gain=-5;const auto other=moving->prepareBandAutomation(5,1,bands[1]);CHECK(other&&plain->enqueueLiveTransaction(bands,{},&off)&&run(200,&*other));
+  worst=0;CHECK(run(100)&&worst<2e-6);
+ }
  return EXIT_SUCCESS;}

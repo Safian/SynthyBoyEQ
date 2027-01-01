@@ -2430,7 +2430,7 @@
           "componentData": {
             "version": 1,
             "name": "capture source",
-            "type": "focusButton_btn_header_toggle_match_source_126x40_on_press",
+            "type": "focusButton_btn_header_toggle_match_source_126x40_on_toggle",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -2441,14 +2441,6 @@
             "map": [
               {
                 "key": "Data",
-                "value": "FromGesture/Parameter 183"
-              },
-              {
-                "key": "Touch",
-                "value": "ResetOnGestureEnd/Parameter 183"
-              },
-              {
-                "key": "Press",
                 "value": "Parameter 183"
               },
               {
@@ -2471,7 +2463,7 @@
           "componentData": {
             "version": 1,
             "name": "capture reference",
-            "type": "focusButton_btn_header_toggle_match_ref_126x40_on_press",
+            "type": "focusButton_btn_header_toggle_match_ref_126x40_on_toggle",
             "data": {
               "version": 1,
               "handleName": "Data"
@@ -2482,14 +2474,6 @@
             "map": [
               {
                 "key": "Data",
-                "value": "FromGesture/Parameter 184"
-              },
-              {
-                "key": "Touch",
-                "value": "ResetOnGestureEnd/Parameter 184"
-              },
-              {
-                "key": "Press",
                 "value": "Parameter 184"
               },
               {

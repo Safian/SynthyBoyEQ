@@ -4,10 +4,21 @@
 #include <SDKAdapter/HostAdvanced.h>
 #include <vector>
 namespace synthyboy::mpc {
+using DynamicStereoLinkValues=std::array<float,dsp::eq_parameters::capacity>;
+constexpr DynamicStereoLinkValues factoryDynamicStereoLinks() noexcept {
+ DynamicStereoLinkValues v{};
+ for(auto& x:v)x=1.f;
+ return v;
+}
 struct HostSnapshot {
  BandHostValues bands{};PageHostValues pages{};DynamicHostValues dynamics{};LimiterHostValues limiter{};ExtraHostValues extras{};bool mono=false;
  Extra2Values extras2{};AdvValues adv{};
+ float outDelta=0.f;
+ DynamicStereoLinkValues dynamicStereoLinks=factoryDynamicStereoLinks();
 };
+inline void applyDynamicStereoLinks(plugin::PluginConfig& c,const DynamicStereoLinkValues& links) noexcept {
+ for(std::size_t s=0;s<c.dynamics.size();++s)if(c.dynamics[s])c.dynamics[s]->stereoLink=std::clamp(double(links[s])*100.,0.,100.);
+}
 // Re-encode the canonical state after undo / redo / A/B recall / mono. A slot whose host values already decode to the
 // state band is left untouched (the factory defaults are encoded at 48 kHz and must not move at other rates).
 inline void encodeBands(const plugin::PluginConfig& s,HostSnapshot& h){
@@ -20,6 +31,7 @@ inline void encodeBands(const plugin::PluginConfig& s,HostSnapshot& h){
   if(s.dynamics[slot]){
    for(std::size_t f=0;f<dynamicFieldCount;++f)if(auto n=PageBinding::readConfig(s,pageHostFields[f].owner,pageHostFields[f].key,slot))h.dynamics[slot][f]=float(*n);
    for(std::size_t f=0;f<extraFieldCount;++f)if(auto n=PageBinding::readConfig(s,extraFields[f].owner,extraFields[f].key,slot))h.extras[slot][f]=float(*n);
+   h.dynamicStereoLinks[slot]=float(std::clamp(s.dynamics[slot]->stereoLink/100.,0.,1.));
   }
  }
  encodeExtras2(s,h.extras2);
@@ -38,8 +50,8 @@ inline void encodeState(const plugin::PluginConfig& s,HostSnapshot& h){
  encodeAdv(s,h.adv);
 }
 // ---- slot operations on the host-value bank (the same representation the graph edits stage against)
-struct HostBank {BandHostValues bands{};DynamicHostValues dynamics{};ExtraHostValues extras{};Extra2Values extras2{};};
-struct HostFactory {BandBinding::NormalizedBand band{};std::array<float,dynamicFieldCount> dynamic{};std::array<float,extraFieldCount> extra{};SlotExtras2 extra2{};};
+struct HostBank {BandHostValues bands{};DynamicHostValues dynamics{};ExtraHostValues extras{};Extra2Values extras2{};DynamicStereoLinkValues dynamicStereoLinks=factoryDynamicStereoLinks();};
+struct HostFactory {BandBinding::NormalizedBand band{};std::array<float,dynamicFieldCount> dynamic{};std::array<float,extraFieldCount> extra{};SlotExtras2 extra2{};float dynamicStereoLink=1.f;};
 // The factory of one slot: its logical band (SlotDefaults.h) and the shared page/extras defaults.
 inline HostFactory hostFactory(std::size_t slot=0){
  HostFactory f;
@@ -53,14 +65,14 @@ inline HostFactory hostFactory(std::size_t slot=0){
 }
 inline bool hostVacant(const HostBank& b,std::size_t slot) noexcept {
  const auto f=hostFactory(slot);
- return b.bands[slot]==f.band&&b.dynamics[slot]==f.dynamic&&b.extras[slot]==f.extra&&b.extras2[slot]==f.extra2;
+ return b.bands[slot]==f.band&&b.dynamics[slot]==f.dynamic&&b.extras[slot]==f.extra&&b.extras2[slot]==f.extra2&&b.dynamicStereoLinks[slot]==f.dynamicStereoLink;
 }
 inline std::optional<std::size_t> hostFirstVacant(const HostBank& b) noexcept {
  for(std::size_t s=0;s<b.bands.size();++s)if(hostVacant(b,s))return s;
  return {};
 }
-inline void hostSetFactory(HostBank& b,std::size_t slot,const HostFactory& f) noexcept {b.bands[slot]=f.band;b.dynamics[slot]=f.dynamic;b.extras[slot]=f.extra;b.extras2[slot]=f.extra2;}
-inline void hostCopySlot(HostBank& b,std::size_t to,std::size_t from) noexcept {b.bands[to]=b.bands[from];b.dynamics[to]=b.dynamics[from];b.extras[to]=b.extras[from];b.extras2[to]=b.extras2[from];}
+inline void hostSetFactory(HostBank& b,std::size_t slot,const HostFactory& f) noexcept {b.bands[slot]=f.band;b.dynamics[slot]=f.dynamic;b.extras[slot]=f.extra;b.extras2[slot]=f.extra2;b.dynamicStereoLinks[slot]=f.dynamicStereoLink;}
+inline void hostCopySlot(HostBank& b,std::size_t to,std::size_t from) noexcept {b.bands[to]=b.bands[from];b.dynamics[to]=b.dynamics[from];b.extras[to]=b.extras[from];b.extras2[to]=b.extras2[from];b.dynamicStereoLinks[to]=b.dynamicStereoLinks[from];}
 inline std::size_t hostVacancies(const HostBank& b) noexcept {std::size_t n=0;for(std::size_t s=0;s<b.bands.size();++s)n+=hostVacant(b,s);return n;}
 // A sketch adds its bands in the free slots; every other band stays. The fit is made for a gain scale of 100 %.
 struct SketchedBank {HostBank bank;std::uint32_t slots=0;std::size_t first=0;};

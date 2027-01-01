@@ -1,0 +1,16 @@
+SynthyBoyEQ
+Copyright (C) 2026 Safian Szabolcs
+
+This product is licensed under the GNU Affero General Public License, version 3 or (at your
+option) any later version (SPDX: AGPL-3.0-or-later). The full text is in the file LICENSE.
+The settings of the factory programs are released under CC0 1.0.
+
+This product includes work of third parties:
+
+  * Titillium Web Regular and Bold, SIL Open Font License 1.1 (the font of the display layer and of the skin pictures).
+  * Headers of the MPC Plugin Builder SDK, MIT License, Copyright (c) 2026 inMusic Brands, Inc.
+
+Details and licence texts: THIRD_PARTY.md.
+
+SynthyBoyEQ is an independent project. It is not made, supported or endorsed by Akai Professional or inMusic.
+VST is a registered trademark of Steinberg Media Technologies GmbH. MPC and Akai Professional are trademarks of inMusic Brands, Inc.

@@ -32,34 +32,60 @@ inline std::optional<std::string> encodeBandState(double fs,const BandState& s){
 inline std::optional<BandState> decodeBandState(double fs,const std::string& str){if(str.size()>32768)return {};std::istringstream in(str);in.imbue(std::locale::classic());std::string magic;int version=0;if(!(in>>magic>>version)||magic!="SBEQ-BANDS"||version!=4)return {};BandState s{};for(;;){in>>std::ws;if(in.eof())break;std::size_t i;int type,place,enabled;BandConfig b;if(!(in>>i>>type>>place>>b.frequency>>b.gain>>b.q>>enabled>>b.cutSlope>>b.tiltSlope)||i>=s.size()||s[i]||type<0||type>static_cast<int>(FilterType::FlatTilt)||place<0||place>static_cast<int>(Placement::Side)||(enabled!=0&&enabled!=1))return {};b.type=static_cast<FilterType>(type);b.placement=static_cast<Placement>(place);b.enabled=enabled!=0;
  int wall;long long id;if(!(in>>wall>>id)||(wall!=0&&wall!=1)||id<0||id>std::numeric_limits<std::uint32_t>::max())return {};b.brickwall=wall!=0;b.id=static_cast<std::uint32_t>(id);
  s[i]=b;}if(!validBandState(fs,s))return {};return s;}
-// Generic control-thread snapshot history. Owner validates/constructs dependencies before commit.
+// How a step is taken back. `restore` gives `now` the fields that differ between `from` and `to`, as they are in `from`.
+// `keep` gives it the fields of `moved` that are no longer as the step left them (`to`).
+// Here the whole state is one field; a state with settings that move on their own needs a finer one.
+template<class State> struct WholeState {
+ static void restore(State& now,const State& from,const State& to)noexcept{static_cast<void>(to);now=from;}
+ static void keep(State&,const State&,const State&)noexcept{}
+};
+// Generic control-thread history. Owner validates/constructs dependencies before commit.
+// A step is the state on both of its sides, and Undo takes back only what the step changed, as an undo manager of single properties
+// does (JUCE UndoManager with ValueTree): what automation has moved since stays where it is, also a setting that the step changed.
 // Storage is reserved at construction so transactions of nothrow-copyable value types do not allocate.
-template<class State> class SnapshotHistory {
+template<class State,class Fields=WholeState<State>> class SnapshotHistory {
  static_assert(std::is_nothrow_copy_constructible_v<State> && std::is_nothrow_copy_assignable_v<State> && std::is_nothrow_move_assignable_v<State>);
- static constexpr std::size_t limit=64;State current_{};std::uint64_t group_=0;std::vector<State> undo_,redo_;std::array<std::optional<State>,2> ab_{};
- static void push(std::vector<State>& s,const State& v){if(s.size()==limit)s.erase(s.begin());s.push_back(v);}
+ struct Step {State from,to;};
+ static constexpr std::size_t limit=64;State current_{};std::uint64_t group_=0;std::vector<Step> undo_,redo_;std::array<std::optional<State>,2> ab_{};
+ static void push(std::vector<Step>& s,const Step& v){if(s.size()==limit)s.erase(s.begin());s.push_back(v);}
+ State without(const Step& step)const noexcept{State next{current_};Fields::restore(next,step.from,step.to);return next;}
+ std::optional<State> target(const std::vector<Step>& steps)const noexcept{
+  if(steps.empty())return {};
+  std::optional<State> next{without(steps.back())};Fields::keep(*next,current_,steps.back().to);return next;
+ }
+ bool go(std::vector<Step>& steps,std::vector<Step>& back,const State& reached)noexcept{
+  if(steps.empty())return false;
+  const State copy=reached;steps.pop_back();push(back,{current_,copy});current_=copy;group_=0;return true;
+ }
 public:
  explicit SnapshotHistory(const State& initial=State{}):current_(initial){undo_.reserve(limit);redo_.reserve(limit);}
  SnapshotHistory(const SnapshotHistory&)=delete;
  SnapshotHistory& operator=(const SnapshotHistory&)=delete;
  const State& current()const noexcept{return current_;}
- const State* undoCandidate()const noexcept{return undo_.empty()?nullptr:&undo_.back();}
- const State* redoCandidate()const noexcept{return redo_.empty()?nullptr:&redo_.back();}
+ // Where the next Undo or Redo leads from the current state; empty without a step.
+ std::optional<State> undoTarget()const noexcept{return target(undo_);}
+ std::optional<State> redoTarget()const noexcept{return target(redo_);}
  const State* abCandidate(unsigned i)const noexcept{return i<2&&ab_[i]?&*ab_[i]:nullptr;}
  // Adjacent accepted edits in one gesture share one undo entry. A zero
  // group denotes an independent edit and breaks coalescing.
  void commit(const State& s,std::uint64_t group=0)noexcept {
   const State copy=s;
-  if(group==0||group!=group_)push(undo_,current_);
+  if(group==0||group!=group_||undo_.empty())push(undo_,{current_,copy});
+  else undo_.back()={without(undo_.back()),copy};   // what came in between without a step is no part of it
   current_=copy;group_=group;redo_.clear();
  }
  // The state moves on without a step: a change that is not an edit of the user, such as automation.
  void follow(const State& s)noexcept{const State copy=s;current_=copy;}
  // Makes a step of what followed `before`, once it turns out to have been an edit.
- void insertStep(const State& before,std::uint64_t group)noexcept{push(undo_,before);group_=group;redo_.clear();}
- bool undo()noexcept{if(undo_.empty())return false;push(redo_,current_);current_=undo_.back();undo_.pop_back();group_=0;return true;}
- bool redo()noexcept{if(redo_.empty())return false;push(undo_,current_);current_=redo_.back();redo_.pop_back();group_=0;return true;}
+ void insertStep(const State& before,std::uint64_t group)noexcept{push(undo_,{before,current_});group_=group;redo_.clear();}
+ // `reached` is the target as the owner applied it.
+ bool undo(const State& reached)noexcept{return go(undo_,redo_,reached);}
+ bool redo(const State& reached)noexcept{return go(redo_,undo_,reached);}
+ bool undo()noexcept{const auto to=undoTarget();return to&&undo(*to);}
+ bool redo()noexcept{const auto to=redoTarget();return to&&redo(*to);}
  bool saveAB(unsigned index)noexcept{if(index>1)return false;ab_[index]=current_;return true;}
+ // A change that belongs to both sides, such as automation: A and B take over the fields that differ between `before` and `after`.
+ void carryAB(const State& before,const State& after)noexcept{for(auto& side:ab_)if(side)Fields::restore(*side,after,before);}
  void dropUndo()noexcept{if(!undo_.empty())undo_.pop_back();}
  void dropRedo()noexcept{if(!redo_.empty())redo_.pop_back();}
  // The replacement of a processing object takes over the entries and the A/B store and keeps its own current state.

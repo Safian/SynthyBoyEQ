@@ -64,15 +64,12 @@ if(BUILD_TESTING)
  add_executable(test_MPCHostAdvanced tests/test_host_advanced.cpp)
  target_link_libraries(test_MPCHostAdvanced PRIVATE MPCBandBinding Threads::Threads)
  add_test(NAME MPCHostAdvanced COMMAND test_MPCHostAdvanced)
- add_executable(test_MPCEQActions tests/test_eq_actions.cpp)
- target_link_libraries(test_MPCEQActions PRIVATE MPCBandBinding)
- add_test(NAME MPCEQActions COMMAND test_MPCEQActions)
+ add_executable(test_MPCHostBridge tests/test_host_bridge.cpp)
+ target_link_libraries(test_MPCHostBridge PRIVATE MPCBandBinding Threads::Threads ${CMAKE_DL_LIBS})
+ add_test(NAME MPCHostBridge COMMAND test_MPCHostBridge)
  add_executable(test_MPCGraphInteraction tests/test_graph.cpp)
  target_link_libraries(test_MPCGraphInteraction PRIVATE MPCBandBinding)
  add_test(NAME MPCGraphInteraction COMMAND test_MPCGraphInteraction)
- add_executable(test_MPCGraphTouch tests/test_touch.cpp)
- target_link_libraries(test_MPCGraphTouch PRIVATE MPCBandBinding)
- add_test(NAME MPCGraphTouch COMMAND test_MPCGraphTouch)
  add_executable(test_MPCDevLog tests/test_devlog.cpp)
  target_compile_definitions(test_MPCDevLog PRIVATE SYNTHYBOYEQ_DEV_LOG=1)
  target_link_libraries(test_MPCDevLog PRIVATE MPCBandBinding Threads::Threads ${CMAKE_DL_LIBS})
@@ -87,6 +84,9 @@ if(BUILD_TESTING)
  add_executable(test_MPCPrepareGuard tests/test_prepare_guard.cpp)
  target_link_libraries(test_MPCPrepareGuard PRIVATE MPCBandBinding Threads::Threads)
  add_test(NAME MPCPrepareGuard COMMAND test_MPCPrepareGuard)
+ add_executable(test_MPCHostImageCache tests/test_host_image_cache.cpp)
+ target_link_libraries(test_MPCHostImageCache PRIVATE MPCBandBinding)
+ add_test(NAME MPCHostImageCache COMMAND test_MPCHostImageCache)
 endif()
 
 option(SYNTHYBOYEQ_BUILD_MPC_PLUGIN "Build experimental MPC VST2 shell" OFF)
@@ -111,11 +111,24 @@ if(SYNTHYBOYEQ_BUILD_MPC_PLUGIN)
  target_include_directories(synthyboyeq_mpc PRIVATE "${SYNTHYBOYEQ_MPC_SDK_DIR}/framework")
  set_target_properties(synthyboyeq_mpc PROPERTIES PREFIX "" CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
  if(UNIX AND NOT APPLE)
-  # SDK docs/building.md "Exact flags": VSTPluginMain is the only exported symbol (tools/exports.map), unused sections are dropped and the
+  # Export VSTPluginMain plus the seven MPC OS 3.11+ Lua host bridge callbacks (HostBridge.h); unused sections are dropped and the
   # symbol table is stripped. Without the version script the statically linked libstdc++ exports thousands of symbols that clash with the
-  # host's own C++ runtime (the same link options as the working SynthyBoy module, shell-mpc/CMakeLists.txt).
+  # host's own C++ runtime.
+  set(VERSION_SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/mpc_exports.map")
+  file(WRITE "${VERSION_SCRIPT}" "{
+   global:
+    VSTPluginMain;
+    sbeq_bridge_heartbeat;
+    sbeq_bridge_os_311;
+    sbeq_bridge_mode_track_edit;
+    sbeq_bridge_mode_other;
+    sbeq_bridge_popup_none;
+    sbeq_bridge_popup_qlinks;
+    sbeq_bridge_popup_other;
+   local: *;
+  };\n")
   target_compile_options(synthyboyeq_mpc PRIVATE -ffunction-sections -fdata-sections)
-  target_link_options(synthyboyeq_mpc PRIVATE "-Wl,--version-script,${SYNTHYBOYEQ_MPC_SDK_DIR}/tools/exports.map" -Wl,--exclude-libs,ALL -Wl,--gc-sections -Wl,--as-needed -Wl,-s)
+  target_link_options(synthyboyeq_mpc PRIVATE "-Wl,--version-script,${VERSION_SCRIPT}" -Wl,--exclude-libs,ALL -Wl,--gc-sections -Wl,--as-needed -Wl,-s)
  endif()
 endif()
 
@@ -137,6 +150,7 @@ if(BUILD_TESTING AND TARGET synthyboyeq_mpc AND UNIX AND NOT CMAKE_CROSSCOMPILIN
  endforeach()
  target_compile_definitions(synthyboyeq_mpc PRIVATE SYNTHYBOYEQ_TEST_FAULT=1)
  add_executable(test_MPCChoiceListHost tests/test_choice_list_host.cpp)
+ target_compile_definitions(test_MPCChoiceListHost PRIVATE SYNTHYBOYEQ_TEST_FAULT=1)
  target_link_libraries(test_MPCChoiceListHost PRIVATE MPCBandBinding Threads::Threads ${CMAKE_DL_LIBS})
  target_include_directories(test_MPCChoiceListHost PRIVATE "${SYNTHYBOYEQ_MPC_SDK_DIR}/framework")
  add_dependencies(test_MPCChoiceListHost synthyboyeq_mpc)
@@ -151,8 +165,16 @@ if(BUILD_TESTING AND TARGET synthyboyeq_mpc AND UNIX AND NOT CMAKE_CROSSCOMPILIN
  add_test(NAME MPCEveryParameterHost COMMAND test_MPCChoiceListHost $<TARGET_FILE:synthyboyeq_mpc> params)
  add_test(NAME MPCQLinksHost COMMAND test_MPCChoiceListHost $<TARGET_FILE:synthyboyeq_mpc> qlinks)
  add_test(NAME MPCProgramsHost COMMAND test_MPCChoiceListHost $<TARGET_FILE:synthyboyeq_mpc> programs)
+ add_test(NAME MPCTimelineHost COMMAND test_MPCChoiceListHost $<TARGET_FILE:synthyboyeq_mpc> timeline)
+ set_tests_properties(MPCTimelineHost PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)   # in real time
  set_tests_properties(MPCChoiceListHost MPCListsHost MPCBandButtonsHost MPCStoppedSlopesHost MPCDelaysHost MPCHistoryHost MPCDynamicPageHost MPCEveryParameterHost MPCQLinksHost MPCProgramsHost PROPERTIES TIMEOUT 40)
  set_tests_properties(MPCRecallHost PROPERTIES TIMEOUT 120)   # two instances and several designs of Linear Phase
+endif()
+if(TARGET synthyboyeq_mpc AND CMAKE_CROSSCOMPILING)
+ # The same host for the device: tools/build-mpc-docker.sh builds it with EXTRA_TARGETS, tools/bench-mpc.sh runs it.
+ add_executable(test_MPCChoiceListHost EXCLUDE_FROM_ALL tests/test_choice_list_host.cpp)
+ target_link_libraries(test_MPCChoiceListHost PRIVATE MPCBandBinding Threads::Threads ${CMAKE_DL_LIBS} -static-libstdc++ -static-libgcc)
+ target_include_directories(test_MPCChoiceListHost PRIVATE "${SYNTHYBOYEQ_MPC_SDK_DIR}/framework")
 endif()
 set(SYNTHYBOYEQ_MPCKIT_DIR "" CACHE PATH "Reviewed SynthyBoy checkout")
 if(SYNTHYBOYEQ_ENABLE_MPCKIT_OVERLAY)

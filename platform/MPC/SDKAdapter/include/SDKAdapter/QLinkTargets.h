@@ -8,7 +8,9 @@ inline constexpr QLinkRow qLinkRows[]={
  {3,542,166,9,9,10,0},   // EQ 4: selected_flatTiltSlope (selected_filterType 9-9)
  {3,164,-1,0,0,0,0},   // EQ 4: selected_q
  {4,166,-1,0,0,0,10},   // EQ 5: selected_filterType
- {5,538,166,3,4,10,32},   // EQ 6: selected_cutSlopeFine (selected_filterType 3-4)
+ {5,538,166,0,4,10,32},   // EQ 6: selected_cutSlopeFine (selected_filterType 0-4)
+ {5,538,166,6,6,10,32},   // EQ 6: selected_cutSlopeFine (selected_filterType 6-6)
+ {5,538,166,8,8,10,32},   // EQ 6: selected_cutSlopeFine (selected_filterType 8-8)
  {6,167,-1,0,0,0,5},   // EQ 7: selected_placement
  {7,375,-1,0,0,0,2},   // EQ 8: split_mode
  {8,508,-1,0,0,0,3},   // EQ 9: phase_mode
@@ -40,6 +42,7 @@ inline constexpr QLinkRow qLinkRows[]={
  {25,521,720,1,1,2,5},   // DYNAMIC 10: spectral_fft (view_dynamic 1-1)
  {25,379,-1,0,0,0,2},   // DYNAMIC 10: selected_dynamic_detector
  {26,382,720,0,0,2,2},   // DYNAMIC 11: selected_dynamic_trigger (view_dynamic 0-0)
+ {27,804,720,0,0,2,0},   // DYNAMIC 12: selected_dynamic_stereoLink (view_dynamic 0-0)
  {28,161,720,0,0,2,24},   // DYNAMIC 13: selected_band (view_dynamic 0-0)
  {32,173,169,0,0,7,0},   // ANALYZER 1: analyzer_range (analyzer_mode 0-0)
  {32,173,169,1,1,7,0},   // ANALYZER 1: analyzer_range (analyzer_mode 1-1)
@@ -103,5 +106,6 @@ inline constexpr QLinkRow qLinkRows[]={
  {72,512,722,1,1,2,3},   // OUTPUT 9: out_dither (view_output 1-1)
  {72,365,-1,0,0,0,2},   // OUTPUT 9: limiter_mode
  {73,366,722,0,0,2,0},   // OUTPUT 10: limiter_channelLink (view_output 0-0)
+ {76,803,-1,0,0,0,2},   // OUTPUT 13: out_delta
 };
 }

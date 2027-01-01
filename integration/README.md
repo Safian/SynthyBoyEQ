@@ -4,4 +4,4 @@
 
 [Realtime20](tests/Realtime20.cpp) exercises listen, exact output event boundaries, partition invariance, latency-aligned analysis, external spectral detection, fixed-budget full recall/undo/redo, heap allocation probes and concurrent control/audio/analyzer ownership. [UpstreamSceneContract](tests/UpstreamSceneContract.cpp) is an opt-in compile test against the pinned external scene header; see [reuse audit](../platform/MPC/UI/Compatibility/upstream-audit.md).
 
-[Automation21](tests/Automation21.cpp) checks the extended prepared events, invalid-event atomicity, partition invariance and C++ heap probes. [HostLatency21](tests/HostLatency21.cpp) checks negotiated latency switching, scheduled same-latency transitions, analyzer epochs, history and concurrent handoffs. [Codec fixture test](../modules/EQMatch/tests/file_capture.cpp) exercises actual compressed files through the optional decoder.
+[Automation21](tests/Automation21.cpp) checks the extended prepared events, invalid-event atomicity, partition invariance and C++ heap probes. [Codec fixture test](../modules/EQMatch/tests/file_capture.cpp) exercises actual compressed files through the optional decoder.

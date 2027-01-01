@@ -5,6 +5,7 @@
 #define CHECK(x) do { if(!(x)) {std::cerr << __LINE__ << ": " << #x << "\n"; return EXIT_FAILURE;} } while(false)
 #include <EnvelopeFollower/EnvelopeFollower.h>
 #include <EnvelopeFollower/LevelReference.h>
+#include <EnvelopeFollower/EnvelopeBank.h>
 using namespace synthyboy::dsp;
 int main(){
 EnvelopeFollower e;CHECK(e.configure(48000,10,20));double y=0;for(int i=0;i<480;++i)y=e.process(1);CHECK(std::abs(y-(1-std::exp(-1.)))<1e-12);for(int i=0;i<960;++i)y=e.process(0);CHECK(std::abs(y-(1-std::exp(-1.))*std::exp(-1.))<1e-12);CHECK(e.process(NAN)==0);CHECK(!e.configure(0,0,0));
@@ -78,6 +79,36 @@ LevelReference tracker;auto alpha=exponentialMeanCoefficient(1000,1000);CHECK(al
   for(int i=0;i<2900;++i)CHECK(std::abs(*reference.update(i%2?-60:-200,t)+20)<1e-6);
   for(int i=0;i<13000;++i)reference.update(-60,t);
   CHECK(std::abs(*reference.update(-60,t)+60)<.1);   // a level that stays is the new program
+ }
+ // The four lanes against one follower each: bursts of noise over 120 dB, with times from none to 5 s. A fall within one
+ // sample is as exact as the level it falls from.
+ for(auto mode:{DetectorMode::Peak,DetectorMode::RMS})for(bool automatic:{false,true})for(auto [attack,release]:{std::pair{0.,0.},std::pair{10.,100.},std::pair{.1,5000.}}){
+  EnvelopeFollower one[4];EnvelopeBank bank;RmsPair rms;
+  for(auto& f:one)CHECK(f.configure(48000,attack,release,mode,automatic));
+  bank.configure(one[0]);rms.configure(one[0]);
+  unsigned random=7;double worst=0;
+  for(int block=0;block<6000;++block){
+   const int n=1+block%8;float a[8],b[8],in[32];double expected[4]{},before[4]{};
+   const double level=std::pow(10.,-6.*((block/500*5)%7)/6);
+   for(int i=0;i<n;++i){random=random*1664525u+1013904223u;a[i]=float(level*(random/4294967296.));b[i]=.25f*a[i];for(int c=0;c<4;++c)before[c]=one[c].level(),expected[c]=one[c].process(c%2?b[i]:a[i]);}
+   if(mode==DetectorMode::RMS)rms.run(a,b,n);
+   for(int i=0;i<n;++i)for(int c=0;c<4;++c)in[4*i+c]=c%2?b[i]:a[i];
+   if(block%3){bank.run(in,n);}
+   else for(int i=0;i<n;++i){bank.runHalf(in+4*i,true);bank.runHalf(in+4*i,false);}
+   for(int c=0;c<4;++c)worst=std::max(worst,std::abs(bank.level(c)-expected[c])/std::max({expected[c],before[c],1e-12}));
+  }
+  if(worst>1e-6)std::cerr<<attack<<" ms, "<<release<<" ms, auto "<<automatic<<": "<<worst<<"\n";
+  CHECK(worst<=1e-6);   // 1e-5 dB
+ }
+ {
+  double line=0,root=0;
+  for(double x=1e-15;x<1e18;x*=1.0007){
+   float out[4];scaledLog(Quad::of(float(x)),1,0).store(out);const double exact=std::log(double(float(x)));
+   line=std::max(line,std::abs(out[2]-exact)-3e-7*std::abs(exact));
+   Quad::root(Quad::of(float(x))).store(out);root=std::max(root,std::abs(out[1]/std::sqrt(double(float(x)))-1));
+  }
+  CHECK(line<2e-7&&root<3e-7);
+  float zero[4];Quad::root(Quad::of(0)).store(zero);CHECK(zero[0]==0);
  }
 return EXIT_SUCCESS;
 }

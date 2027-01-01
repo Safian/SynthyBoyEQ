@@ -1,5 +1,10 @@
 name: Host baseline
-on: [push, pull_request]
+# main only, the checks run locally (tools/test-local.sh).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
 jobs:
   host:
     runs-on: ubuntu-latest

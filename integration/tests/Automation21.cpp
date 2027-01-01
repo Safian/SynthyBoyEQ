@@ -12,15 +12,17 @@ int main(){
  auto engine=std::make_unique<plugin::EQEngine>();auto other=std::make_unique<plugin::EQEngine>();
  std::array<float,n> l{},r{},a{},b{};
  CHECK(engine->prepare(fs));
- // Character and dither are discrete same-latency events, not audio allocations.
+ // Character fades from its sample offset on, dither switches there; neither allocates on the audio thread.
  auto character=engine->prepareCharacterAutomation(32,dsp::CharacterMode::Warm);
  auto dither=engine->prepareDitherAutomation(96,16);CHECK(character&&dither&&!engine->prepareDitherAutomation(1,12));
  std::array<plugin::EQEngine::AutomationEvent,2> events{*character,*dither};l.fill(.4f);r.fill(-.4f);
  allocation_probe::start();const bool ok=engine->processAutomated(l.data(),r.data(),n,events.data(),events.size());auto alloc=allocation_probe::stop();CHECK(ok&&!alloc.allocations&&!alloc.deallocations);
- const double shaped=dsp::CharacterProcessing::shape(.4f,dsp::CharacterMode::Warm);
+ dsp::CharacterProcessing reference;std::array<double,n> shaped{};CHECK(reference.configure(dsp::CharacterMode::Clean,1));
+ for(std::size_t i=0;i<n;++i){if(i==32)CHECK(reference.setModeSameLatency(dsp::CharacterMode::Warm));shaped[i]=reference.process(.4f);}
+ CHECK(shaped[n-1]<.38&&shaped[40]>.3999);
  for(std::size_t i=0;i<32;++i){CHECK(l[i]==.4f&&r[i]==-.4f);}
- for(std::size_t i=32;i<96;++i){CHECK(std::abs(l[i]-shaped)<1e-7&&r[i]==-l[i]);}
- for(std::size_t i=96;i<n;++i){CHECK(std::abs(l[i]-shaped)<2./32768&&std::round(l[i]*32768)==l[i]*32768);}
+ for(std::size_t i=32;i<96;++i){CHECK(std::abs(l[i]-shaped[i])<1e-7&&r[i]==-l[i]);}
+ for(std::size_t i=96;i<n;++i){CHECK(std::abs(l[i]-shaped[i])<2./32768&&std::round(l[i]*32768)==l[i]*32768);}
  // Limiter numeric controls at sample offset; changes to its delay topology require prepared state recall.
  CHECK(engine->prepare(fs));dsp::LimiterConfig limiter;limiter.enabled=true;limiter.lookaheadMs=0;limiter.thresholdDb=limiter.ceilingDb=limiter.releaseMs=0;CHECK(engine->configureLimiter(limiter));
  auto changed=limiter;changed.thresholdDb=-6;changed.channelLink=.5;auto lim=engine->prepareLimiterAutomation(37,changed);CHECK(lim);changed.lookaheadMs=1;CHECK(!engine->prepareLimiterAutomation(37,changed));changed=limiter;changed.mode=dsp::LimiterMode::TruePeak;CHECK(!engine->prepareLimiterAutomation(37,changed));l.fill(.1f);r.fill(-.1f);

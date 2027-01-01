@@ -410,7 +410,7 @@ template<class Scene> bool emitLivePage(Scene& s,LivePage page,const AnalyzerFra
   const float rx=mx0+124;
   std::snprintf(buf,sizeof buf,"MID  %+.1f dB",shownDb(midDb));s.text(rx,56,14,buf,white);
   std::snprintf(buf,sizeof buf,"SIDE  %+.1f dB",shownDb(sideDb));s.text(rx,112,14,buf,white);
-  std::snprintf(buf,sizeof buf,"M:S  %.0f : %.0f",100*midF,100*sideF);s.text(rx,168,14,buf,white);
+  if(midDb>-60||sideDb>-60)std::snprintf(buf,sizeof buf,"M:S  %.0f : %.0f",100*midF,100*sideF);else std::snprintf(buf,sizeof buf,"M:S  -");s.text(rx,168,14,buf,white);
   return !s.overflow;
  }
  if(page==LivePage::Output){

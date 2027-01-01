@@ -51,7 +51,7 @@ STUDIO_COLORS = {
     "olive": "accent.green",
     "amber": "meter.warning",
     "orange": "fx_tile.cpu.accent",
-    "red": "accent.red",
+    "red": "#dc3c3c",   # a true red, as in later SynthyBoy palettes; accent.red of the pinned kit is an orange
     "lavender": "theme.neon.src.4",
     "pink": "theme.neon.src.5",
     "greenDark": "radio.active.bottom",
@@ -258,6 +258,15 @@ def _icon_fullscreen(pen, x, y, s, colour, width):
         pen.line(((corner[0] - sx * s * .2, corner[1]), corner, (corner[0], corner[1] - sy * s * .2)), fill=colour, width=width, joint="curve")
 
 
+def _icon_fit(pen, x, y, s, colour, width):
+    """Two edges and the arrows that bring what is between them into view."""
+    for sign in (1, -1):
+        edge, tip = y + s * (.5 - sign * .4), y + s * (.5 - sign * .1)
+        pen.line(((x + s * .14, edge), (x + s * .86, edge)), fill=colour, width=width)
+        pen.line(((x + s * .5, edge), (x + s * .5, tip)), fill=colour, width=width)
+        pen.line(((x + s * .32, tip - sign * s * .17), (x + s * .5, tip), (x + s * .68, tip - sign * s * .17)), fill=colour, width=width, joint="curve")
+
+
 def _icon_dots(pen, x, y, s, colour, width):
     for k in (.25, .5, .75):
         r = s * .06
@@ -301,7 +310,7 @@ def _icon_split(pen, x, y, s, colour, width):
 
 
 ICONS = {"undo": _icon_undo, "redo": _icon_redo, "swap": _icon_swap, "spectrum": _icon_spectrum, "keys": _icon_keys, "sketch": _icon_sketch,
-         "zoom_in": _icon_zoom_in, "zoom_out": _icon_zoom_out, "fullscreen": _icon_fullscreen, "dots": _icon_dots, "plus": _icon_plus, "layers": _icon_layers,
+         "zoom_in": _icon_zoom_in, "zoom_out": _icon_zoom_out, "fullscreen": _icon_fullscreen, "fit": _icon_fit, "dots": _icon_dots, "plus": _icon_plus, "layers": _icon_layers,
          "solo": _icon_solo, "listen": _icon_listen, "duplicate": _icon_duplicate, "split": _icon_split}
 
 
@@ -381,10 +390,6 @@ class Kit:
     def argb(self, name):
         return self.style.argb(name)
 
-    def mixed(self, name, base, share):
-        """An opaque mix of two theme colours: a marked area that keeps light text readable."""
-        return "ff" + "".join(f"{round(a * share + b * (1 - share)):02x}" for a, b in zip(self.style.rgba(name)[:3], self.style.rgba(base)[:3]))
-
     def font(self, em):
         return self.style.host_font_height(em)
 
@@ -414,6 +419,8 @@ class Kit:
     def dial_cell(self, d, width, polarity):
         """The dial with its focus ring. The cell is the focus stop and none of its parts is one (SDK ui-reference 5 and 9): then a touch moves the
         data wheel to this dial. A double tap or a push of the wheel opens the MPC's own value editor."""
+        if width < d:
+            raise ValueError(f"dial cell {width} px is narrower than dial {d} px")
         from components.style import focus_ring_data
         bipolar = polarity == "BiPolar"
         height, left = DIAL_HEIGHT, (width - d) // 2
@@ -905,7 +912,7 @@ DIALS_X = 2 * EDGE + CONTROL + EDGE   # the first dial cell right of the panel's
 CUTS, TILT = (3, 4), (9, 9)   # steps of selected_filterType, checked in check_qlinks
 QLINKS = {
     "EQ": {1: ["selected_band"], 2: ["selected_frequencyHz"], 3: ["selected_gainDb"], 4: [("selected_flatTiltSlope", "selected_filterType", *TILT), "selected_q"],
-           5: ["selected_filterType"], 6: [("selected_cutSlopeFine", "selected_filterType", *CUTS)], 7: ["selected_placement"], 8: ["split_mode"],
+           5: ["selected_filterType"], 6: [("selected_cutSlopeFine", "selected_filterType", 0, 4), ("selected_cutSlopeFine", "selected_filterType", 6, 6), ("selected_cutSlopeFine", "selected_filterType", 8, 8)], 7: ["selected_placement"], 8: ["split_mode"],
            9: ["phase_mode"], 10: ["phase_quality"],
            13: [("view_scale_root", "view_toolbar", 1, 1), "view_range"], 14: [("view_scale", "view_toolbar", 1, 1), "view_zoom"],
            15: [(None, "view_toolbar", 1, 1), ("view_pan", "view_zoom", 1, 6)]},
@@ -913,6 +920,7 @@ QLINKS = {
                     (1, "thresholdDb", "thresholdDb"), (2, "rangeDb", "rangeDb"), (3, "density", "ratio"), (4, "tilt", "kneeDb"), (5, "attackMs", "attackMs"),
                     (6, "releaseMs", "releaseMs"), (9, "autoTiming", "mode"), (10, "fft", "detector"))},
                 7: [("spectral_lowHz", "view_dynamic", 1, 1), "selected_dynamic_hpf"], 8: [("spectral_highHz", "view_dynamic", 1, 1), "selected_dynamic_lpf"], 11: [("selected_dynamic_trigger", "view_dynamic", 0, 0)],
+                12: [("selected_dynamic_stereoLink", "view_dynamic", 0, 0)],
                 13: [("selected_band", "view_dynamic", 0, 0)]},   # Spectral Dynamics is not per band
     "ANALYZER": {9: ["match_bands"], 10: ["match_smoothing"], 11: ["match_amount"], 13: ["analyzer_mode"]},   # the rest: ANALYZER_CONTROLS
     "STEREO": {1: [("STEREO_width", "view_stereo", 0, 0), "selected_band"], 2: [("STEREO_balance", "view_stereo", 0, 0), "selected_frequencyHz"],
@@ -923,7 +931,7 @@ QLINKS = {
     "OUTPUT": {1: [("phase_mode", "view_output", 1, 1), "OUTPUT_inputGainDb"], 2: [("phase_quality", "view_output", 1, 1), "OUTPUT_outputGainDb"],
                3: [("out_character", "view_output", 1, 1), "out_gainScale"], 4: [("out_oversampling", "view_output", 1, 1), "out_autoGainMode"],
                **{knob: [(f"limiter_{key}", "view_output", 0, 0)] for knob, key in ((5, "thresholdDb"), (6, "ceilingDb"), (7, "releaseMs"), (8, "lookaheadMs"), (10, "channelLink"))},
-               9: [("out_dither", "view_output", 1, 1), "limiter_mode"]},
+               9: [("out_dither", "view_output", 1, 1), "limiter_mode"], 13: ["out_delta"]},
 }
 # The areas of banks 1 - 4 (tab coordinates). The host frames the active one on MPC Key 61 and draws a small Q mark in its top left corner (Q_MARK px square),
 # so an area starts in the gap left of its first control, and in the panel above the captions.
@@ -932,10 +940,10 @@ Q_MARK = 38
 BANK_Y, BANK_HEIGHT = PANEL_Y - 8, PANEL_HEIGHT + 8
 QLINK_AREAS = {
     "EQ": [(66, BANK_Y, 394, BANK_HEIGHT), (460, BANK_Y, 464, BANK_HEIGHT), (924, BANK_Y, 230, BANK_HEIGHT), (588, TOP - 4, 452, CONTROL + 8)],
-    "DYNAMIC": [(66, BANK_Y, 382, BANK_HEIGHT), (448, BANK_Y, 375, BANK_HEIGHT), (823, BANK_Y, 439, BANK_HEIGHT), (390, TOP - 4, 386, CONTROL + 8)],
+    "DYNAMIC": [(64, BANK_Y, 370, BANK_HEIGHT), (434, BANK_Y, 366, BANK_HEIGHT), (800, BANK_Y, 466, BANK_HEIGHT), (390, TOP - 4, 386, CONTROL + 8)],
     "ANALYZER": [(0, BANK_Y, 300, BANK_HEIGHT), (300, BANK_Y, 378, BANK_HEIGHT), (964, BANK_Y, 298, BANK_HEIGHT), (52, TOP - 4, 868, CONTROL + 8)],
     "STEREO": [(66, BANK_Y, 558, BANK_HEIGHT), (624, BANK_Y, 650, BANK_HEIGHT)],
-    "OUTPUT": [(0, BANK_Y, 610, BANK_HEIGHT), (870, BANK_Y, 392, BANK_HEIGHT), (610, BANK_Y, 260, BANK_HEIGHT)],
+    "OUTPUT": [(0, BANK_Y, 610, BANK_HEIGHT), (870, BANK_Y, 392, BANK_HEIGHT), (610, BANK_Y, 260, BANK_HEIGHT), (298, TOP - 4, 142, CONTROL + 8)],
 }
 # Program mode shows no page of the plug-in: the sixteen knobs hold the parameters themselves.
 PROGRAM_QLINKS = ("selected_band", "selected_frequencyHz", "selected_gainDb", "selected_q",
@@ -1075,8 +1083,9 @@ def page_eq(kit, host):
     frame, (zoom_out, zoom_in) = kit.joined(626, TOP, 104, CONTROL, 2, "zoom frame")
     c += kit.visible_when([frame, kit.flat_button(zoom_out, host.p("act_zoom_out"), "zoom_out", name="zoom out", momentary=True),
                            kit.flat_button(zoom_in, host.p("act_zoom_in"), "zoom_in", name="zoom in", momentary=True),
-                           kit.captioned_dropdown((742, TOP, 140, CONTROL), host.p("view_range"), "Range", "range"),
-                           kit.captioned_dropdown((894, TOP, 140, CONTROL), host.p("view_zoom"), "Zoom", "zoom"),
+                           kit.captioned_dropdown((742, TOP, 114, CONTROL), host.p("view_range"), "Range", "range"),
+                           kit.captioned_dropdown((868, TOP, 114, CONTROL), host.p("view_zoom"), "Zoom", "zoom"),
+                           kit.drawn_button((994, TOP, CONTROL, CONTROL), host.p("act_view_fit"), "fit", name="fit", momentary=True),
                            kit.drawn_button((1046, TOP, CONTROL, CONTROL), host.p("view_fullscreen"), "fullscreen", name="fullscreen")], more, 0, 2)
     # Multi lives beside Split unless fullscreen hides the band panel.
     full_multi = kit.drawn_button((996, TOP, 90, CONTROL), host.p("view_multi"), "layers", "Multi", name="multi select")
@@ -1093,13 +1102,15 @@ def page_eq(kit, host):
     types = binding_names(r"types")
     x, y = 496, ROWS[1] + CAPTION
     c += kit.field(x, ROWS[0], 228, "Filter type", *kit.filter_dropdown((x, ROWS[0] + CAPTION, 228, CONTROL), host.selected("filterType"), types, "filter type"))
-    # The slope belongs to the cut filters (ParametricEQ.h cutOrder). On the 3 dB/oct grid; fractional values and Brickwall need the linear-phase design.
+    # The slope applies to Bell, Shelves, Cuts and BandPass; Brickwall applies to LowCut/HighCut only.
     low, high = types.index("LowCut"), types.index("HighCut")
+    notch, ap, tilt_f = types.index("Notch"), types.index("AllPass"), types.index("FlatTilt")
     c += [kit.label((x, ROWS[1], 228, CAPTION), "SLOPE", 14)]
-    c += kit.visible_when([kit.dropdown((x, y, 124, CONTROL), host.selected("cutSlopeFine"), "slope"),
-                           kit.picture_button((x + 132, y, 96, CONTROL), host.p("selected_cutMode"), "Brickwall", name="brickwall")], host.selected("filterType"), low, len(types), high)
-    for first, last in ((0, low - 1), (high + 1, len(types) - 1)):
-        c += kit.visible_when([kit.label((x, y, 228, CONTROL), "Low Cut and High Cut only", 15, "text.muted", name="no slope")], host.selected("filterType"), first, len(types), last)
+    for first, last in ((0, high), (types.index("BandPass"), types.index("BandPass")), (types.index("TiltShelf"), types.index("TiltShelf"))):
+        c += kit.visible_when([kit.dropdown((x, y, 124, CONTROL), host.selected("cutSlopeFine"), "slope")], host.selected("filterType"), first, len(types), last)
+    c += kit.visible_when([kit.picture_button((x + 132, y, 96, CONTROL), host.p("selected_cutMode"), "Brickwall", name="brickwall")], host.selected("filterType"), low, len(types), high)
+    for idx in (notch, ap, tilt_f):
+        c += kit.visible_when([kit.label((x, y, 228, CONTROL), "No slope for this type", 15, "text.muted", name="no slope")], host.selected("filterType"), idx, len(types), idx)
     x = 736
     c += kit.field(x, ROWS[0], 186, "Routing", kit.dropdown((x, ROWS[0] + CAPTION, 186, CONTROL), host.selected("placement"), "routing"))
     c += kit.field(x, ROWS[1], 186, "Split into", *kit.radio(x, y, 186, host.choices["split_mode"], host.p("split_mode")))
@@ -1117,9 +1128,10 @@ def page_dynamic(kit, host):
     c += switch
     c += chips_row(kit, host)
     c += panel(kit, EDGE, RIGHT - EDGE)
-    first, second, width = 856, 1062, 194   # two field columns behind two groups of four dials
-    cell = 87
-    groups = (100, 100 + 4 * cell + GROUP)   # each group leaves its corner to the host's Q mark
+    first, width1 = 838, 132
+    second, width2 = 978, 190
+    cell = 82
+    groups = (106, 472)   # each group leaves its corner to the host's Q mark
     def dials(specs):
         return [part for x, start in zip(groups, (0, 4)) for part in dial_row(kit, x, specs[start:start + 4], cell)]
     # View 0: the selected band's dynamic EQ (engine setters; one host parameter per slot, aliased by selected_dynamic_*), then the sidechain.
@@ -1128,23 +1140,25 @@ def page_dynamic(kit, host):
     eq += [kit.picture_button((24, ICON_ROWS[0], CONTROL, CONTROL), host.selected("dynamic_enabled"), icon="power", name="dynamic power"),
            kit.drawn_button((24, ICON_ROWS[1], CONTROL, CONTROL), host.p("selected_solo"), "solo", name="solo"),
            kit.drawn_button((24, ICON_ROWS[2], CONTROL, CONTROL), host.p("sidechain_listen"), "listen", name="listen")]
-    eq += kit.field(first, ROWS[0], width, "Mode", *kit.radio(first, ROWS[0] + CAPTION, width, host.choices["selected_dynamic_mode"], host.p("selected_dynamic_mode")))
-    eq += kit.field(first, ROWS[1], width, "Detector", *kit.radio(first, ROWS[1] + CAPTION, width, host.choices["selected_dynamic_detector"], host.p("selected_dynamic_detector")))
-    eq += kit.field(second, ROWS[0], width, "Trigger", *kit.radio(second, ROWS[0] + CAPTION, width, host.choices["selected_dynamic_trigger"], host.p("selected_dynamic_trigger")))
-    eq += kit.field(second, ROWS[1], width, "Auto", *kit.toggles(second, ROWS[1] + CAPTION, width, (
+    eq += kit.field(first, ROWS[0], width1, "Mode", *kit.radio(first, ROWS[0] + CAPTION, width1, host.choices["selected_dynamic_mode"], host.p("selected_dynamic_mode")))
+    eq += kit.field(first, ROWS[1], width1, "Detector", *kit.radio(first, ROWS[1] + CAPTION, width1, host.choices["selected_dynamic_detector"], host.p("selected_dynamic_detector")))
+    eq += kit.field(second, ROWS[0], width2, "Trigger", *kit.radio(second, ROWS[0] + CAPTION, width2, host.choices["selected_dynamic_trigger"], host.p("selected_dynamic_trigger")))
+    eq += kit.field(second, ROWS[1], width2, "Auto", *kit.toggles(second, ROWS[1] + CAPTION, width2, (
         ("Threshold", host.p("selected_dynamic_autoThreshold"), "auto threshold"), ("Timing", host.p("selected_dynamic_autoTiming"), "auto timing"))))
     eq += dials([(caption, host.selected("dynamic_" + key), polarity) for caption, key, polarity in (
         ("Threshold", "thresholdDb", "UniPolar"), ("Range", "rangeDb", "BiPolar"), ("Ratio", "ratio", "UniPolar"), ("Knee", "kneeDb", "UniPolar"),
         ("Attack", "attackMs", "UniPolar"), ("Release", "releaseMs", "UniPolar"), ("SC HPF", "hpf", "UniPolar"), ("SC LPF", "lpf", "UniPolar"))])
+    eq += kit.dial(1176, ROW, host.selected("dynamic_stereoLink"), "Link", "UniPolar", 80)
     c += shown(0, eq)
     # View 1: spectral dynamics (stopped-only FFT size; the thresholds are live).
+    sp_first, sp_second, sp_width = 838, 1051, 205
     sp = [kit.picture_button((24, ICON_ROWS[0], CONTROL, CONTROL), host.p("spectral_enabled"), icon="power", name="spectral power"),
           kit.drawn_button((24, ICON_ROWS[2], CONTROL, CONTROL), host.p("spectral_delta"), "listen", name="spectral delta")]
-    sp += kit.field(first, ROWS[0], width, "Timing", *kit.radio(first, ROWS[0] + CAPTION, width, ("Manual", "Auto"), host.p("spectral_autoTiming")))
-    sp += kit.field(first, ROWS[1], width, "FFT size", kit.dropdown((first, ROWS[1] + CAPTION, width, CONTROL), host.p("spectral_fft"), "spectral fft"))
-    sp += kit.field(second, ROWS[0], width, "Auto", *kit.toggles(second, ROWS[0] + CAPTION, width, (
+    sp += kit.field(sp_first, ROWS[0], sp_width, "Timing", *kit.radio(sp_first, ROWS[0] + CAPTION, sp_width, ("Manual", "Auto"), host.p("spectral_autoTiming")))
+    sp += kit.field(sp_first, ROWS[1], sp_width, "FFT size", kit.dropdown((sp_first, ROWS[1] + CAPTION, sp_width, CONTROL), host.p("spectral_fft"), "spectral fft"))
+    sp += kit.field(sp_second, ROWS[0], sp_width, "Auto", *kit.toggles(sp_second, ROWS[0] + CAPTION, sp_width, (
         ("Threshold", host.p("spectral_autoThreshold"), "adaptive"), ("Range", host.p("spectral_autoRange"), "auto range"))))
-    sp += kit.field(second, ROWS[1], width, "Channels", *kit.toggles(second, ROWS[1] + CAPTION, width, (("Stereo Link", host.p("spectral_stereoLink"), "spectral stereo link"),)))
+    sp += kit.field(sp_second, ROWS[1], sp_width, "Channels", *kit.toggles(sp_second, ROWS[1] + CAPTION, sp_width, (("Stereo Link", host.p("spectral_stereoLink"), "spectral stereo link"),)))
     sp += dials([(caption, host.p("spectral_" + key), polarity) for caption, key, polarity in (
         ("Threshold", "thresholdDb", "BiPolar"), ("Range", "rangeDb", "BiPolar"), ("Density", "density", "UniPolar"), ("Tilt", "tilt", "BiPolar"),
         ("Attack", "attackMs", "UniPolar"), ("Release", "releaseMs", "UniPolar"), ("From", "lowHz", "UniPolar"), ("To", "highHz", "UniPolar"))])
@@ -1220,10 +1234,11 @@ def page_analyzer(kit, host):
             for i, (caption, key) in enumerate(row):
                 shared(kit.dial(left + i * cell, ROW, host.p("analyzer_" + key), caption, "BiPolar" if key == "tilt" else "UniPolar", cell), column, i, row[i], index)
     c += panel(kit, 692, 576)
-    # EQ Match, in the order of its use.
+    # EQ Match, in the order of its use. The capture buttons stay on until the next press: the host writes a ResetOnGestureEnd button only when the finger
+    # lifts (1 and 0 in the same millisecond, Key 61), so a capture cannot last for the time of a touch.
     left, right, width = 704, 838, 126
-    c += [kit.picture_button((left, ICON_ROWS[0], width, CONTROL), host.p("match_capture_source"), "Match Source", name="capture source", momentary=True),
-          kit.picture_button((right, ICON_ROWS[0], width, CONTROL), host.p("match_capture_reference"), "Match Ref", name="capture reference", momentary=True),
+    c += [kit.picture_button((left, ICON_ROWS[0], width, CONTROL), host.p("match_capture_source"), "Match Source", name="capture source"),
+          kit.picture_button((right, ICON_ROWS[0], width, CONTROL), host.p("match_capture_reference"), "Match Ref", name="capture reference"),
           kit.captioned_dropdown((left, ICON_ROWS[1], width, CONTROL), host.p("match_reference_input"), "Ref input", "reference input"),
           kit.picture_button((right, ICON_ROWS[1], width, CONTROL), host.p("match_generate"), "Generate", name="generate", momentary=True),
           kit.picture_button((left, ICON_ROWS[2], width, CONTROL), host.p("match_apply"), "Apply", name="apply", momentary=True),
@@ -1269,6 +1284,7 @@ def page_output(kit, host):
     c = toolbar(kit, host)
     switch, shown = view_switch(kit, host, 224, "view_output")
     c += switch
+    c += [kit.drawn_button((336, TOP, 96, CONTROL), host.p("out_delta"), "listen", "Delta", name="eq delta")]
     # The balance is on STEREO only: one function, one place.
     main = panel(kit, EDGE, 612)
     main += dial_row(kit, 32, (("Input gain", host.page("OUTPUT", "inputGainDb"), "BiPolar"), ("Output gain", host.page("OUTPUT", "outputGainDb"), "BiPolar"),
@@ -1448,7 +1464,7 @@ def targets_header(kit):
 
 
 def studio_colors_header(style):
-    colors = [f"inline constexpr uint32_t {role} = 0x{style.color(token)[1:]}ffu;"
+    colors = [f"inline constexpr uint32_t {role} = 0x{(token if token.startswith('#') else style.color(token))[1:]}ffu;"
               for role, token in STUDIO_COLORS.items()]
     return "\n".join([
         "#pragma once",

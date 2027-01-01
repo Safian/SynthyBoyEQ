@@ -46,5 +46,7 @@ int main(){
  for(const auto& p:*panned)if(p.frequency>900&&p.frequency<1100&&std::abs(p.referenceDb-p.sourceDb)>.01)return 18;
  // Below -70 dBFS nothing counts.
  play(false,.0001f,500);if(match.sourceFrames()||match.status()!=mpc::MatchStatus::NoSignal)return 19;
+ match.applied(false);if(match.status()!=mpc::MatchStatus::Conflict)return 20;
+ match.noCapacity();if(match.status()!=mpc::MatchStatus::NoCapacity)return 21;
  return EXIT_SUCCESS;
 }

@@ -8,6 +8,11 @@
       "name": "LookaheadBuffer",
       "contract": "../LookaheadBuffer/README.md",
       "version": "0.1.0"
+    },
+    {
+      "name": "ParameterSmoother",
+      "contract": "../ParameterSmoother/README.md",
+      "version": "0.1.0"
     }
   ],
   "dependencyStatus": "baseline CMake targets; production scope incomplete"

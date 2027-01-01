@@ -4,9 +4,9 @@ Each slot cascades its scalar sections. In mixed placement, compute ordered prod
 
 ## Transition baseline
 
-A near edit keeps the two states of every section and uses c_k = c_old + (k/N)(c_new−c_old), k = 1…N, for all five coefficients. The stable region of (a1, a2) is a triangle and therefore convex, so each intermediate set is stable on its own. That does not bound the transient of a changing filter: the direct-form state is scaled by the poles, and a history from a distant frequency overshoots by up to 54 dB in the [measured edits](verification.md#edit-transitions). Beyond a third of an octave, for a Flat Tilt that changes by more than 2 dB/oct, and for another type, placement or order, the slot crossfades instead.
+A near edit keeps the two states of every section and uses c_k = c_old + s(k/N)(c_new−c_old), k = 1…N, with the [fade shape](../../ParameterSmoother/docs/mathematics.md) s, for all five coefficients. The stable region of (a1, a2) is a triangle and therefore convex, so each intermediate set is stable on its own. That does not bound the transient of a changing filter: the direct-form state is scaled by the poles, and a history from a distant frequency overshoots by up to 54 dB in the [measured edits](verification.md#edit-transitions). Beyond a third of an octave, for a Flat Tilt that changes by more than 2 dB/oct, and for another type, placement or order, the slot crossfades instead.
 
-For sample k of N of a crossfade, y = (1−k/N)y_old + (k/N)y_new, k = 1…N. Each branch has independent filter state and identical slot input. This avoids abrupt coefficient/state substitution at full amplitude, not all phase cancellation or transient artifacts. The target response remains the ordered product above.
+For sample k of N of a crossfade, y = (1−s(k/N))y_old + s(k/N)y_new, k = 1…N, with the same s. Each branch has independent filter state and identical slot input. This avoids abrupt coefficient/state substitution at full amplitude, not all phase cancellation or transient artifacts. The target response remains the ordered product above.
 
 ## Static scale and analog target
 

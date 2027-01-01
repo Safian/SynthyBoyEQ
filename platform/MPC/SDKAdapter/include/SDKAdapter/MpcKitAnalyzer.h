@@ -2,6 +2,7 @@
 #include <SDKAdapter/AnalyzerMailbox.h>
 #include <SDKAdapter/DevLog.h>
 #include <SDKAdapter/EditGestures.h>
+#include <SDKAdapter/HostBridge.h>
 #include <shell-mpc/overlay/overlay_layout.h>
 #include <shell-mpc/overlay/service.h>
 #include <SDKAdapter/ChoiceListSession.h>
@@ -19,13 +20,33 @@ class AnalyzerOverlayInstance final:public mpckit::IInstance {
  mutable AnalyzerFrame latest_{};
 public:
  ChoiceListSession listSession;
+ IHostBridge* hostBridge=nullptr;
+ bool hostCovered()const noexcept{
+  if(!hostBridge)return false;
+  try{
+   hostBridge->pollState();
+   std::string why;
+   return hostBridgeCovered(hostBridge->state(),why);
+  }catch(...){return false;}
+ }
  void listOpened(int k) noexcept {
   // Discard deferred graph input even when the popup opens and closes
   // between overlay updates.
   listSession.opened(k);graphEdits.invalidate();
  }
  bool nativeChoiceListOpen()const noexcept override{return listSession.open();}
- bool takeNativePopupClose() noexcept override{return listSession.takeTap();}
+ bool takeNativePopupClose() noexcept override{
+  if(!listSession.takeTap())return false;
+  if(hostBridge){
+   try{
+    hostBridge->pollState();
+    const auto st=hostBridge->state();
+    if(st.live&&!st.popup.empty()&&st.popup!="No Popup"&&hostBridge->closePopup(0,0))
+     return false;
+   }catch(...){}
+  }
+  return true;
+ }
  void nativeScreenShown(int view) noexcept override{listSession.screenShown(view);}
  AnalyzerMailbox mailbox;
  GraphEditQueue graphEdits;
@@ -41,7 +62,7 @@ public:
  void setQGroup(const int*,int)noexcept override{}
  bool readLive(void* out,size_t bytes)const noexcept override{
   SBEQ_CALLBACK("overlay readLive");
-  if(!out||bytes!=sizeof(AnalyzerFrame))return false;
+  if(!out||bytes!=sizeof(AnalyzerFrame)||hostCovered())return false;
   const_cast<AnalyzerMailbox&>(mailbox).takeLatest(latest_);
   std::memcpy(out,&latest_,sizeof latest_);
   return latest_.valid||latest_.display.eqValid||latest_.display.meterValid||latest_.display.dynamicValid;
@@ -136,7 +157,10 @@ public:
   scene.rect(plot.x,plot.y,plot.x+plot.width,plot.y+plot.height,plotBg);
   const bool spectral=frame_.mode==AnalyzerMode::Spectrum||frame_.mode==AnalyzerMode::RTA||frame_.mode==AnalyzerMode::StereoFrequency||frame_.mode==AnalyzerMode::Waterfall;
   const double high=std::min(20000.,frame_.fs>0?frame_.fs*.5:20000.);
-  if(spectral){dbGrid(scene,plot,range,frame_.settings.range>48?12:6,plot.x-8,false);freqGrid(scene,plot,high,plot.y+plot.height+19);}
+  if(spectral){
+   auto scale=plot;if(frame_.mode==AnalyzerMode::Waterfall)scale.height=float(waterfallFront)*(plot.height-1)+1;   // the scale of the front row
+   dbGrid(scene,scale,range,frame_.settings.range>48?12:6,plot.x-8,false);freqGrid(scene,plot,high,plot.y+plot.height+19);
+  }
   if(frame_.mode==AnalyzerMode::Spectrogram){
    const double hz[]={20,50,100,200,500,1000,2000,5000,10000,20000};
    for(double f:hz){if(f>high)continue;const float yy=plot.y+plot.height-1-float(std::log(f/20)/std::log(high/20))*(plot.height-1);freqLabel(f,buf,sizeof buf);textR(scene,plot.x-8,std::max(yy+4,plot.y+10.f),12,buf,dim);}
@@ -177,7 +201,7 @@ public:
    float previous=-1e6f;
    for(unsigned a=0;a<=rows;a+=rows/4){
     std::snprintf(buf,sizeof buf,a==0?"0 s":"-%.2f s",a*rowSeconds);
-    const float base=plot.y+(.55f+float(waterfallDepth(frame_,a)))*(plot.height-1)+4;
+    const float base=plot.y+float(waterfallFront+waterfallDepth(frame_,a))*(plot.height-1)+4;
     if(base-previous<15.f)continue;
     previous=base;
     scene.rect(plot.x+plot.width-54,base-11,plot.x+plot.width-3,base+3,plotBg);
@@ -189,19 +213,22 @@ public:
   return true;
  }
  // The kernel stamps a touch with the system clock. The overlay reads it up to a frame later, when the host may have written already.
- void noteFinger(const ov::TouchEvent& ev,HostFinger& finger)const noexcept{
+ // Under a popup of the host every touch is on the host's controls.
+ void noteFinger(const ov::TouchEvent& ev,HostFinger& finger,bool covered)const noexcept{
   using Event=HostFinger::Event;
   auto at=std::chrono::steady_clock::now();
   const auto system=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
   if(const auto age=system-std::int64_t(ev.timeUs);ev.timeUs&&age>0&&age<1000000)at-=std::chrono::microseconds(age);
-  const bool inside=ev.x>=region_.x&&ev.x<region_.x+region_.w&&ev.y>=region_.y&&ev.y<region_.y+region_.h;
+  const bool inside=!covered&&ev.x>=region_.x&&ev.x<region_.x+region_.w&&ev.y>=region_.y&&ev.y<region_.y+region_.h;
   finger.note(ev.kind==ov::TouchEvent::Down?Event::Down:ev.kind==ov::TouchEvent::Move?Event::Move:Event::Up,ev.x,ev.y,inside,at);
  }
  bool onTouch(const ov::TouchEvent& ev,ov::UiStack&,mpckit::IInstance& io,double now)override{
   SBEQ_CALLBACK("overlay view onTouch");
-  auto& queue=static_cast<AnalyzerOverlayInstance&>(io).graphEdits;
-  noteFinger(ev,static_cast<AnalyzerOverlayInstance&>(io).finger);
-  if(io.nativeChoiceListOpen()){dropGesture();return false;}
+  auto& inst=static_cast<AnalyzerOverlayInstance&>(io);
+  auto& queue=inst.graphEdits;
+  const bool covered=inst.hostCovered()||io.nativeChoiceListOpen();
+  noteFinger(ev,inst.finger,covered);
+  if(covered){dropGesture();return false;}
   if(ev.kind==ov::TouchEvent::Down&&ev.x<panelEdge_&&live::onMeters(page_,region_.w,int(ev.x)-region_.x))return queue.push({GraphAction::ClearMeters,0,0,0,queue.generation()});
   if(page_!=LivePage::EQ&&page_!=LivePage::Dynamic)return false;
   if(!acceptsGraphInput(queue)||pendingStrokeCount_)return false;
@@ -228,8 +255,9 @@ public:
  bool onWheel(int x,int y,int notches,ov::UiStack&,mpckit::IInstance& io,double)override{
   SBEQ_CALLBACK("overlay view onWheel");
   if(page_!=LivePage::EQ&&page_!=LivePage::Dynamic)return false;
-  auto& queue=static_cast<AnalyzerOverlayInstance&>(io).graphEdits;
-  if(io.nativeChoiceListOpen()){dropGesture();return false;}
+  auto& inst=static_cast<AnalyzerOverlayInstance&>(io);
+  auto& queue=inst.graphEdits;
+  if(inst.hostCovered()||io.nativeChoiceListOpen()){dropGesture();return false;}
   if(!acceptsGraphInput(queue)||pendingStrokeCount_||touch_.fingerDown()||touch_.menu()>=0||x>=panelEdge_||!notches)return false;
   const auto slot=std::min(frame_.display.dynamicSlot,frame_.display.bands.size()-1);
   const auto& b=frame_.display.bands[slot];
@@ -245,8 +273,9 @@ public:
  void onTick(ov::UiStack&,mpckit::IInstance& io,double now)override{
   SBEQ_CALLBACK("overlay view onTick");
   if(page_!=LivePage::EQ&&page_!=LivePage::Dynamic)return;
-  if(io.nativeChoiceListOpen()){dropGesture();return;}
-  auto& queue=static_cast<AnalyzerOverlayInstance&>(io).graphEdits;
+  auto& inst=static_cast<AnalyzerOverlayInstance&>(io);
+  if(inst.hostCovered()||io.nativeChoiceListOpen()){dropGesture();return;}
+  auto& queue=inst.graphEdits;
   if(!acceptsGraphInput(queue))return;
   if(now-startTouchClock_>=500)gestureDirty_|=touch_.hold();
   if(now-lastTouchClock_>2000){if(touch_.menu()>=0)touch_.abandonCapture();else touch_.cancel();}
@@ -291,6 +320,23 @@ inline int attachAnalyzer(AnalyzerOverlayInstance& instance){
  static const AnalyzerPages pages;
  static AnalyzerFactory factory;
  static const mpckit::Branding branding{"synthyboyeq","synthyboyeq-overlay-gpu","SYNTHYBOYEQ_MPC_Q_KNOBS"};
+ static bool statusRegistered=false;
+ if(!statusRegistered){
+  statusRegistered=true;
+  ov::Service::instance().setStatus([]{
+   auto& bridge=FileHostBridge::instance();
+   bridge.pollState();
+   const auto st=bridge.state();
+   std::string out="host_bridge: ";
+   out+=st.live?"connected\n":"not connected\n";
+   if(st.live){
+    if(!st.mode.empty())out+="host_mode: "+st.mode+"\n";
+    if(!st.popup.empty())out+="host_popup: "+st.popup+"\n";
+    if(!st.version.empty())out+="host_version: "+st.version+"\n";
+   }
+   return out;
+  });
+ }
  return ov::Service::instance().attach(&instance,&pages,&factory,&branding);
 }
 inline bool detachAnalyzer(AnalyzerOverlayInstance& instance){return ov::Service::instance().detach(&instance);}

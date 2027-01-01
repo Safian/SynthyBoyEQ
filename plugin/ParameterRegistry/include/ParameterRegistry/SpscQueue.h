@@ -24,6 +24,12 @@ public:
   if(next==read_.load(std::memory_order_acquire))return false;
   entries_[w]=value;write_.store(next,std::memory_order_release);return true;
  }
+ // Large entries are built and read in place. Producer: the free entry to fill, null when full; publish() hands it over.
+ T* claim() noexcept {return canPush()?&entries_[write_.load(std::memory_order_relaxed)]:nullptr;}
+ void publish() noexcept {write_.store(advance(write_.load(std::memory_order_relaxed)),std::memory_order_release);}
+ // Consumer: the oldest entry, null when empty; it stays valid until release().
+ const T* front() const noexcept {const auto rd=read_.load(std::memory_order_relaxed);return rd==write_.load(std::memory_order_acquire)?nullptr:&entries_[rd];}
+ void release() noexcept {read_.store(advance(read_.load(std::memory_order_relaxed)),std::memory_order_release);}
  // Consumer observation; caller must arrange an exclusive producer mode if used as a precondition.
  bool empty()const noexcept{return read_.load(std::memory_order_relaxed)==write_.load(std::memory_order_acquire);}
  bool tryPop(T& value) noexcept {

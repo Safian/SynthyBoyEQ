@@ -10,11 +10,11 @@ Observed tree: SynthyBoy develop snapshot `d6cc235743`. Read-only audit on 2026-
 - Native parameter mapping: existing host index generation; the EQ needs its own parameter registry, not copied index numbers.
 - Display instructions: existing component state/draw/input contract, native control ownership and theme policy.
 - GPU scene protocol and GPU backend: existing versioned scene and helper process, finite display-list limits, lifecycle, CPU fallback. Adapt EQ curve samples to this interface rather than introducing a renderer. This is source evidence, not proof of EQ integration.
-- CPU curve renderer: useful reference for fallback geometry; do not copy it without resolving license and API compatibility.
+- CPU curve renderer: useful reference for fallback geometry; do not copy it without resolving API compatibility.
 
 ## Licensing boundary
 
-The inspected SynthyBoy source files carry AGPL-3.0-or-later notices. The optional overlay build uses upstream code, and skin generation uses upstream components. Distribution decisions are tracked in the release plan. The EQ project has no chosen distribution license.
+The inspected SynthyBoy source files carry AGPL-3.0-or-later notices. The optional overlay build uses upstream code, and skin generation uses upstream components. SynthyBoyEQ has the same author and the same license; what it uses is listed in the [third-party notices](../../../../THIRD_PARTY.md).
 
 ## Original audit boundary
 
