@@ -1,6 +1,6 @@
 # SynthyBoyEQ — User Manual
 
-This manual describes version 0.9.0 beta. The main page images come from an MPC XL; the open list and analyzer mode views come from an MPC Key 61. Both packages hold the same pages.
+This manual describes version 0.9.1 beta. The main page images come from an MPC XL; the open list and analyzer mode views come from an MPC Key 61. Both packages hold the same pages.
 
 ## Getting started
 
@@ -43,20 +43,20 @@ Tap a list field, or press the data wheel on it, to open its list in the window 
 
 ### Q-Link knobs
 
-The knobs turn the dials, lists and choices of the page you see. When a page changes what it shows, for example another analyzer mode or a filter type with a slope, the knobs change with it. Switches and action buttons have no knob.
+The knobs turn the dials, lists and choices of the page you see. When a page changes what it shows, for example another analyzer mode or a filter type with a slope, the knobs change with it. The places that are left turn the switches of the page: to the right is on, to the left is off. A knob is empty only when the page shows nothing more that it could turn. Action buttons, for example Undo, Add or Generate, have no knob.
 
 On MPC Key 61 a yellow frame marks the four controls that the knobs turn now. The **Q-Link** button moves it to the next bank, and touching a control moves it to the bank of that control. The MPC XL turns all sixteen at once. The display above each knob shows the name of the control, without the band number, and a bar for its value; the MPC puts the name of the track in front of short names. The display of a knob without a control stays empty.
 
 | Page | 1 – 4 | 5 – 8 | 9 – 12 | 13 – 16 |
 |---|---|---|---|---|
-| EQ | Band, Freq, Gain, Q or Tilt Slope | Filter Type, Slope (Bell, Shelves, Cuts, Band Pass), Routing, Split Into | Phase, Linear Quality | Range, Zoom, Pan (zoomed). With ⋮: scale root, scale |
-| Dynamic EQ | Threshold, Range, Ratio, Knee | Attack, Release, SC HPF, SC LPF | Mode, Detector, Trigger, Link | Band |
-| Spectral Dynamics | Threshold, Range, Density, Tilt | Attack, Release, From, To | Timing, FFT Size | |
-| Analyzer | The dials of the mode | The lists of the mode; Waterfall: also Decay and Depth | Match: Bands, Smooth, Amount | Mode |
-| Stereo, Global | Width, Balance, Mid Gain, Side Gain | Mode, Monitor | | |
-| Stereo, Per-Band | Band, Freq, Gain, Q or Tilt Slope | Routing, Split Into, Split Pair | | |
-| Output, Main | Input Gain, Output Gain, Gain Scale, Auto Gain From | Limiter: Threshold, Ceiling, Release, Lookahead | Limiter: Peak Mode, Link | Delta |
-| Output, Advanced | Phase, Linear Quality, Character, Oversampling | | Dither | Delta |
+| EQ | Band, Freq, Gain, Q or Tilt Slope | Filter Type, Slope (Notch, All Pass and Flat Tilt: Multi), Routing, Split Into | Phase, Linear Quality, Band On, Solo (cuts: Cut Mode) | Range, Zoom, Spectrum (zoomed: Pan), Keyboard. With ⋮: scale root, scale, Piano Snap, Keyboard |
+| Dynamic EQ | Threshold, Range, Ratio, Knee | Attack, Release, SC HPF, SC LPF | Mode, Detector, Trigger, Link | Band, Dynamic On, Auto Threshold, Auto Timing |
+| Spectral Dynamics | Threshold, Range, Density, Tilt | Attack, Release, From, To | Timing, FFT Size, Auto Threshold, Auto Range | Band, Spectral On, Stereo Link, Delta Listen |
+| Analyzer | The dials of the mode; 4: Match Source | The lists of the mode; Waterfall: also Decay and Depth | Match: Bands, Smooth, Amount, Ref Input | Mode, Freeze, Peak Hold (other modes than Spectrum: Bypass), Match Ref |
+| Stereo, Global | Width, Balance, Mid Gain, Side Gain | Mode, Monitor, Swap L / R | View, Bypass | |
+| Stereo, Per-Band | Band, Freq, Gain, Q or Tilt Slope | Routing, Split Into, Split Pair, Band On | View, Bypass, Solo | |
+| Output, Main | Input Gain, Output Gain, Gain Scale, Auto Gain From | Limiter: Threshold, Ceiling, Release, Lookahead | Limiter: Peak Mode, Link, On; Auto Gain | View, Delta, Polarity, Bypass |
+| Output, Advanced | Phase, Linear Quality, Character, Oversampling | | Dither | View, Delta, Bypass |
 
 A short turn moves a list or a choice by one entry, a fast turn by up to four at once.
 

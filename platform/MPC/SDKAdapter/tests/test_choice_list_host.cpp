@@ -279,7 +279,8 @@ bool knobsFollowTheView(AEffect& p){
   std::set<std::string> titles;
   for(int number=1;number<=qLinksPerTab;++number)if(const auto title=read(effGetParamName,knob(tab,number));!title.empty())check(titles.insert(title).second,title.c_str());
  }
- check(read(effGetParamName,knob(0,6)).empty()&&read(effGetParamDisplay,knob(0,6)).empty(),"a notch has no Slope");
+ const int multi=viewHostBase+ViewMulti,on=selection+1+int(synthyboy::plugin::BandParameter::Enabled);
+ check(shows(knob(0,6),multi),"a notch has no Slope, its knob takes Multi Select");
  p.setParameter(&p,selection+1+qType,0.f);wait();
  const float q=p.getParameter(&p,bandHostIndex(2,qQ));
  p.setParameter(&p,selection+1+qType,1.f);wait();
@@ -297,6 +298,11 @@ bool knobsFollowTheView(AEffect& p){
   }
   wait();
  };
+ // A switch: to the right is on, to the left is off, and turning on past the end changes nothing.
+ p.setParameter(&p,on,0.f);wait();
+ check(shows(knob(0,11),on)&&read(effGetParamName,knob(0,11))=="Band On"&&read(effGetParamName,knob(1,14))=="Dynamic On","the switches have no knob");
+ for(const int side:{1,1,-1,-1}){turn(knob(0,11),side*8,true);check(p.getParameter(&p,on)==(side>0?1.f:0.f),"a switch does not follow its knob");}
+ p.setParameter(&p,on,1.f);wait();
  const auto band=[&]{return int(std::lround(p.getParameter(&p,selection)*(bands-1)));};
  for(const bool slow:{false,true}){
   p.setParameter(&p,selection,10.f/(bands-1));wait();

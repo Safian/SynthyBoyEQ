@@ -19,10 +19,11 @@ struct QLinkRow {int knob,target,gate,first,last,count,steps;};
 #include <SDKAdapter/QLinkTargets.h>
 namespace synthyboy::mpc {
 // The title of a knob: the name of its parameter without the section that the page shows anyway ("Dynamic Threshold" -> "Threshold"), as on the
-// Q-Links of SynthyBoy. "Match" stays, its Smoothing stands beside that of the analyzer. The result is the end of `name`, so it is terminated too.
+// Q-Links of SynthyBoy. "Match" stays, its Smoothing stands beside that of the analyzer, and so does the section of a switch: "On" alone says nothing.
+// The result is the end of `name`, so it is terminated too.
 inline constexpr std::string_view qLinkTitle(std::string_view name)noexcept{
  for(const std::string_view section:{"Selected ","Band ","Dynamic ","Spectral ","Analyzer ","Spectrogram ","Waterfall ","RTA ","Graph ","Note ","Limiter ","Stereo "})
-  if(name.size()>section.size()&&name.substr(0,section.size())==section)return name.substr(section.size());
+  if(name.size()>section.size()+2&&name.substr(0,section.size())==section)return name.substr(section.size());
  return name;
 }
 class QLinks {

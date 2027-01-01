@@ -11,16 +11,22 @@ inline constexpr QLinkRow qLinkRows[]={
  {5,538,166,0,4,10,32},   // EQ 6: selected_cutSlopeFine (selected_filterType 0-4)
  {5,538,166,6,6,10,32},   // EQ 6: selected_cutSlopeFine (selected_filterType 6-6)
  {5,538,166,8,8,10,32},   // EQ 6: selected_cutSlopeFine (selected_filterType 8-8)
+ {5,671,-1,0,0,0,2},   // EQ 6: view_multi
  {6,167,-1,0,0,0,5},   // EQ 7: selected_placement
  {7,375,-1,0,0,0,2},   // EQ 8: split_mode
  {8,508,-1,0,0,0,3},   // EQ 9: phase_mode
  {9,509,-1,0,0,0,4},   // EQ 10: phase_quality
+ {10,165,-1,0,0,0,2},   // EQ 11: selected_enabled
+ {11,539,166,3,4,10,2},   // EQ 12: selected_cutMode (selected_filterType 3-4)
+ {11,376,-1,0,0,0,2},   // EQ 12: selected_solo
  {12,680,719,1,1,2,12},   // EQ 13: view_scale_root (view_toolbar 1-1)
  {12,663,-1,0,0,0,4},   // EQ 13: view_range
  {13,681,719,1,1,2,13},   // EQ 14: view_scale (view_toolbar 1-1)
  {13,664,-1,0,0,0,7},   // EQ 14: view_zoom
- {14,-1,719,1,1,2,0},   // EQ 15: none (view_toolbar 1-1)
+ {14,668,719,1,1,2,2},   // EQ 15: view_piano (view_toolbar 1-1)
  {14,665,664,1,6,7,0},   // EQ 15: view_pan (view_zoom 1-6)
+ {14,672,-1,0,0,0,2},   // EQ 15: view_spectrum
+ {15,673,-1,0,0,0,2},   // EQ 16: view_keys
  {16,522,720,1,1,2,0},   // DYNAMIC 1: spectral_thresholdDb (view_dynamic 1-1)
  {16,353,-1,0,0,0,0},   // DYNAMIC 1: selected_dynamic_thresholdDb
  {17,523,720,1,1,2,0},   // DYNAMIC 2: spectral_rangeDb (view_dynamic 1-1)
@@ -41,9 +47,17 @@ inline constexpr QLinkRow qLinkRows[]={
  {24,378,-1,0,0,0,2},   // DYNAMIC 9: selected_dynamic_mode
  {25,521,720,1,1,2,5},   // DYNAMIC 10: spectral_fft (view_dynamic 1-1)
  {25,379,-1,0,0,0,2},   // DYNAMIC 10: selected_dynamic_detector
- {26,382,720,0,0,2,2},   // DYNAMIC 11: selected_dynamic_trigger (view_dynamic 0-0)
- {27,804,720,0,0,2,0},   // DYNAMIC 12: selected_dynamic_stereoLink (view_dynamic 0-0)
- {28,161,720,0,0,2,24},   // DYNAMIC 13: selected_band (view_dynamic 0-0)
+ {26,529,720,1,1,2,2},   // DYNAMIC 11: spectral_autoThreshold (view_dynamic 1-1)
+ {26,382,-1,0,0,0,2},   // DYNAMIC 11: selected_dynamic_trigger
+ {27,530,720,1,1,2,2},   // DYNAMIC 12: spectral_autoRange (view_dynamic 1-1)
+ {27,804,-1,0,0,0,0},   // DYNAMIC 12: selected_dynamic_stereoLink
+ {28,161,-1,0,0,0,24},   // DYNAMIC 13: selected_band
+ {29,520,720,1,1,2,2},   // DYNAMIC 14: spectral_enabled (view_dynamic 1-1)
+ {29,359,-1,0,0,0,2},   // DYNAMIC 14: selected_dynamic_enabled
+ {30,531,720,1,1,2,2},   // DYNAMIC 15: spectral_stereoLink (view_dynamic 1-1)
+ {30,381,-1,0,0,0,2},   // DYNAMIC 15: selected_dynamic_autoThreshold
+ {31,534,720,1,1,2,2},   // DYNAMIC 16: spectral_delta (view_dynamic 1-1)
+ {31,380,-1,0,0,0,2},   // DYNAMIC 16: selected_dynamic_autoTiming
  {32,173,169,0,0,7,0},   // ANALYZER 1: analyzer_range (analyzer_mode 0-0)
  {32,173,169,1,1,7,0},   // ANALYZER 1: analyzer_range (analyzer_mode 1-1)
  {32,173,169,2,2,7,0},   // ANALYZER 1: analyzer_range (analyzer_mode 2-2)
@@ -56,6 +70,7 @@ inline constexpr QLinkRow qLinkRows[]={
  {34,172,169,0,0,7,0},   // ANALYZER 3: analyzer_tilt (analyzer_mode 0-0)
  {34,177,169,2,2,7,0},   // ANALYZER 3: analyzer_speed (analyzer_mode 2-2)
  {34,177,169,3,3,7,0},   // ANALYZER 3: analyzer_speed (analyzer_mode 3-3)
+ {35,183,-1,0,0,0,2},   // ANALYZER 4: match_capture_source
  {36,181,169,0,0,7,4},   // ANALYZER 5: analyzer_fft_size (analyzer_mode 0-0)
  {36,181,169,1,1,7,4},   // ANALYZER 5: analyzer_fft_size (analyzer_mode 1-1)
  {36,181,169,2,2,7,4},   // ANALYZER 5: analyzer_fft_size (analyzer_mode 2-2)
@@ -76,7 +91,12 @@ inline constexpr QLinkRow qLinkRows[]={
  {40,186,-1,0,0,0,24},   // ANALYZER 9: match_bands
  {41,187,-1,0,0,0,0},   // ANALYZER 10: match_smoothing
  {42,191,-1,0,0,0,0},   // ANALYZER 11: match_amount
+ {43,188,-1,0,0,0,3},   // ANALYZER 12: match_reference_input
  {44,169,-1,0,0,0,7},   // ANALYZER 13: analyzer_mode
+ {45,174,-1,0,0,0,2},   // ANALYZER 14: analyzer_freeze
+ {46,175,169,0,0,7,2},   // ANALYZER 15: analyzer_hold (analyzer_mode 0-0)
+ {46,159,-1,0,0,0,2},   // ANALYZER 15: OUTPUT_bypass
+ {47,184,-1,0,0,0,2},   // ANALYZER 16: match_capture_reference
  {48,152,721,0,0,2,0},   // STEREO 1: STEREO_width (view_stereo 0-0)
  {48,161,-1,0,0,0,24},   // STEREO 1: selected_band
  {49,153,721,0,0,2,0},   // STEREO 2: STEREO_balance (view_stereo 0-0)
@@ -90,7 +110,12 @@ inline constexpr QLinkRow qLinkRows[]={
  {52,167,-1,0,0,0,5},   // STEREO 5: selected_placement
  {53,536,721,0,0,2,5},   // STEREO 6: stereo_monitor (view_stereo 0-0)
  {53,375,-1,0,0,0,2},   // STEREO 6: split_mode
- {54,537,721,1,1,2,2},   // STEREO 7: stereo_link (view_stereo 1-1)
+ {54,156,721,0,0,2,2},   // STEREO 7: STEREO_swap (view_stereo 0-0)
+ {54,537,-1,0,0,0,2},   // STEREO 7: stereo_link
+ {55,165,721,1,1,2,2},   // STEREO 8: selected_enabled (view_stereo 1-1)
+ {56,721,-1,0,0,0,2},   // STEREO 9: view_stereo
+ {57,159,-1,0,0,0,2},   // STEREO 10: OUTPUT_bypass
+ {58,376,721,1,1,2,2},   // STEREO 11: selected_solo (view_stereo 1-1)
  {64,508,722,1,1,2,3},   // OUTPUT 1: phase_mode (view_output 1-1)
  {64,157,-1,0,0,0,0},   // OUTPUT 1: OUTPUT_inputGainDb
  {65,509,722,1,1,2,4},   // OUTPUT 2: phase_quality (view_output 1-1)
@@ -106,6 +131,11 @@ inline constexpr QLinkRow qLinkRows[]={
  {72,512,722,1,1,2,3},   // OUTPUT 9: out_dither (view_output 1-1)
  {72,365,-1,0,0,0,2},   // OUTPUT 9: limiter_mode
  {73,366,722,0,0,2,0},   // OUTPUT 10: limiter_channelLink (view_output 0-0)
- {76,803,-1,0,0,0,2},   // OUTPUT 13: out_delta
+ {74,360,722,0,0,2,2},   // OUTPUT 11: limiter_enabled (view_output 0-0)
+ {75,504,722,0,0,2,2},   // OUTPUT 12: out_autoGain (view_output 0-0)
+ {76,722,-1,0,0,0,2},   // OUTPUT 13: view_output
+ {77,803,-1,0,0,0,2},   // OUTPUT 14: out_delta
+ {78,160,722,0,0,2,2},   // OUTPUT 15: OUTPUT_polarity (view_output 0-0)
+ {79,159,-1,0,0,0,2},   // OUTPUT 16: OUTPUT_bypass
 };
 }

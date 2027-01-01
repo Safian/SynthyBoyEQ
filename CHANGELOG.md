@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 beta
+
+- The Q-Link knobs that used to be empty now turn the switches of the page, for example Band On, Solo, Auto Threshold, Freeze, Limiter On, Polarity and Bypass. A knob stays empty only when the page has nothing more to turn.
+
 ## 0.9.0 beta
 
 - Projects and presets of 0.5.0 open with their settings.

@@ -26,8 +26,8 @@ Implemented by the constants in [generate-eq-skin.py](../../../../tools/generate
 
 Modelled on SynthyBoy. The assignment stands once, in `QLINKS` and `QLINK_AREAS` of the generator; the [manual](../../../../usermanual.md#q-link-knobs) shows it to the player. How the knobs change their target: [Q-Links](../../SDKAdapter/README.md#q-links-and-page-views-indices-719-to-802).
 
-- Bank 1 holds the first four dials from the left, banks 2 and 3 what follows, bank 4 the row above the panel or a choice that is left over. Inside a bank the knobs go from the left, and down a column of two fields. A place without a visible control has no target.
-- On/off switches and actions have no knob.
+- Bank 1 holds the first four dials from the left, banks 2 and 3 what follows, bank 4 the row above the panel or a choice that is left over. Inside a bank the knobs go from the left, and down a column of two fields. A target is always visible on the page; only Pan (the graph itself) and the band number in the toolbar have no control of their own.
+- The Q-Links are always fully used while the screen has something to adjust. So the places that are left hold the switches and view choices of the same page (`QLINK_GUESTS`); they may stand outside the area of their bank. A knob is empty only when every value control on the screen has one. Actions have no knob.
 - The frame of a bank starts at least 8 px above the panel's edge and in the gap left of its first control, because the host draws a Q mark of 38 px (`Q_MARK`, measured on MPC Key 61) in its top left corner. It never crosses the overlay page. The full-screen graph switches the frame off (`qLinkFrameOff`). The host looks at that switch only when the focus moves, so the frame also ends with the panel, where the full-screen graph covers it.
 - Every control is a stop of the cursor, and the parts of one choice are one stop. The host sorts the stops by their tops and takes tops up to about 40 px apart as one row, so the tops of a page are equal or at least 48 px apart: 12, 404 and in the panel 468, 516, 564. A field of the upper row therefore starts at its caption. The first stop is the power button at the top left.
 

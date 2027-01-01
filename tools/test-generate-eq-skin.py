@@ -494,8 +494,8 @@ class GeneratedSkin(unittest.TestCase):
 
     def test_qlinks_turn_what_stands_in_their_bank(self):
         """In every view a knob's control is visible in the area of its bank, the knobs of a bank follow the controls from the left (a column from its top), and
-        every shown dial, list and choice has a knob."""
-        without = {"ab_slot", "view_dynamic", "view_stereo", "view_output", "match_reference_input"}   # switches of a view or a source, no settings of the sound
+        every shown dial, list and choice has a knob. The places that are left hold visible switches of the page: no knob is empty while one has none."""
+        without = {"ab_slot", "view_dynamic"}   # no settings of the sound, and every knob of their pages is taken
         for tab in gen.TABS:
             targets, areas = gen.qlink_targets(self.host, tab), self.raw[tab]["tui"]["qlinkBoundsData"]
             self.assertEqual(areas, ["%d %d %d %d" % area for area in gen.QLINK_AREAS[tab]])
@@ -511,7 +511,8 @@ class GeneratedSkin(unittest.TestCase):
                     if state.get("view_fullscreen") and knob <= 12:   # the panel is hidden, its knobs go on working
                         continue
                     places = [item for name, item in shown if name == ident]
-                    if ident == "selected_band" and tab == "DYNAMIC" or ident == "view_pan":   # a value in the toolbar; the graph
+                    if ident in gen.QLINK_GUESTS and (ident != "selected_band" or tab == "DYNAMIC"):
+                        self.assertTrue(places or ident in ("view_pan", "selected_band"), (tab, state, knob, ident, "not shown"))   # the graph; a value in the toolbar
                         reached.add(ident)
                         continue
                     ax, ay, aw, ah = gen.QLINK_AREAS[tab][(knob - 1) // 4]
@@ -524,9 +525,12 @@ class GeneratedSkin(unittest.TestCase):
                 if state.get("view_fullscreen"):
                     continue
                 adjustable = {name for name, item in shown if not item["componentData"]["type"].startswith("focusButton_")}
-                if state.get("view_dynamic"):   # Spectral Dynamics is not per band
-                    adjustable.discard("selected_band")
                 self.assertLessEqual(adjustable - reached, without, (tab, state))
+                momentary = {"act_undo", "act_redo", "act_ab_copy", "act_zoom_in", "act_zoom_out", "act_view_fit", "act_chip_prev", "act_chip_next", "act_band_add",
+                             "act_band_delete", "act_band_duplicate", "act_band_split", "match_generate", "match_apply", "match_clear"}
+                empty = [knob for knob in range(1, 17) if not any(row[1] is None or row[2] <= state.get(row[1], 0) <= row[3] for row in targets.get(knob, []))]
+                if empty:
+                    self.assertFalse({name for name, _ in shown} - reached - momentary, (tab, state, empty, "a knob is empty"))
 
     def test_bank_areas_are_clear(self):
         """The host's frame and its Q mark cover no control, and the frame stays off the overlay page with its markers."""

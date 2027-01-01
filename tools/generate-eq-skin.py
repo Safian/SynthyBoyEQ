@@ -907,32 +907,41 @@ STATUS_X = 1150
 DIALS_X = 2 * EDGE + CONTROL + EDGE   # the first dial cell right of the panel's button column
 
 # Every panel reads from the left: buttons, dials, lists and choices. The Q-Link banks follow it: bank 1 = the first four dials, then the further dials and
-# the lists and choices column by column; the last bank stands in the row above the graph or the panel. On / off switches and actions have no knob.
+# the lists and choices column by column; the last bank stands in the row above the graph or the panel. The places that are left take the on / off switches
+# and view choices of the same page (QLINK_GUESTS), so no knob is empty while the page shows something it could turn. Actions have no knob.
 # {tab: {knob: possible targets}}; a target is an id, or (id or None, gate id, first step, last step). The first one whose gate is met counts.
 CUTS, TILT = (3, 4), (9, 9)   # steps of selected_filterType, checked in check_qlinks
 QLINKS = {
     "EQ": {1: ["selected_band"], 2: ["selected_frequencyHz"], 3: ["selected_gainDb"], 4: [("selected_flatTiltSlope", "selected_filterType", *TILT), "selected_q"],
-           5: ["selected_filterType"], 6: [("selected_cutSlopeFine", "selected_filterType", 0, 4), ("selected_cutSlopeFine", "selected_filterType", 6, 6), ("selected_cutSlopeFine", "selected_filterType", 8, 8)], 7: ["selected_placement"], 8: ["split_mode"],
-           9: ["phase_mode"], 10: ["phase_quality"],
+           5: ["selected_filterType"], 6: [("selected_cutSlopeFine", "selected_filterType", 0, 4), ("selected_cutSlopeFine", "selected_filterType", 6, 6), ("selected_cutSlopeFine", "selected_filterType", 8, 8), "view_multi"], 7: ["selected_placement"], 8: ["split_mode"],
+           9: ["phase_mode"], 10: ["phase_quality"], 11: ["selected_enabled"], 12: [("selected_cutMode", "selected_filterType", *CUTS), "selected_solo"],
            13: [("view_scale_root", "view_toolbar", 1, 1), "view_range"], 14: [("view_scale", "view_toolbar", 1, 1), "view_zoom"],
-           15: [(None, "view_toolbar", 1, 1), ("view_pan", "view_zoom", 1, 6)]},
+           15: [("view_piano", "view_toolbar", 1, 1), ("view_pan", "view_zoom", 1, 6), "view_spectrum"], 16: ["view_keys"]},
     "DYNAMIC": {**{knob: [(f"spectral_{spectral}", "view_dynamic", 1, 1), f"selected_dynamic_{dynamic}"] for knob, spectral, dynamic in (
                     (1, "thresholdDb", "thresholdDb"), (2, "rangeDb", "rangeDb"), (3, "density", "ratio"), (4, "tilt", "kneeDb"), (5, "attackMs", "attackMs"),
                     (6, "releaseMs", "releaseMs"), (9, "autoTiming", "mode"), (10, "fft", "detector"))},
-                7: [("spectral_lowHz", "view_dynamic", 1, 1), "selected_dynamic_hpf"], 8: [("spectral_highHz", "view_dynamic", 1, 1), "selected_dynamic_lpf"], 11: [("selected_dynamic_trigger", "view_dynamic", 0, 0)],
-                12: [("selected_dynamic_stereoLink", "view_dynamic", 0, 0)],
-                13: [("selected_band", "view_dynamic", 0, 0)]},   # Spectral Dynamics is not per band
-    "ANALYZER": {9: ["match_bands"], 10: ["match_smoothing"], 11: ["match_amount"], 13: ["analyzer_mode"]},   # the rest: ANALYZER_CONTROLS
+                7: [("spectral_lowHz", "view_dynamic", 1, 1), "selected_dynamic_hpf"], 8: [("spectral_highHz", "view_dynamic", 1, 1), "selected_dynamic_lpf"], 11: [("spectral_autoThreshold", "view_dynamic", 1, 1), "selected_dynamic_trigger"],
+                12: [("spectral_autoRange", "view_dynamic", 1, 1), "selected_dynamic_stereoLink"], 13: ["selected_band"],
+                14: [("spectral_enabled", "view_dynamic", 1, 1), "selected_dynamic_enabled"], 15: [("spectral_stereoLink", "view_dynamic", 1, 1), "selected_dynamic_autoThreshold"],
+                16: [("spectral_delta", "view_dynamic", 1, 1), "selected_dynamic_autoTiming"]},
+    "ANALYZER": {4: ["match_capture_source"], 9: ["match_bands"], 10: ["match_smoothing"], 11: ["match_amount"], 12: ["match_reference_input"], 13: ["analyzer_mode"],
+                 14: ["analyzer_freeze"], 15: [("analyzer_hold", "analyzer_mode", 0, 0), "OUTPUT_bypass"], 16: ["match_capture_reference"]},   # the rest: ANALYZER_CONTROLS
     "STEREO": {1: [("STEREO_width", "view_stereo", 0, 0), "selected_band"], 2: [("STEREO_balance", "view_stereo", 0, 0), "selected_frequencyHz"],
                3: [("STEREO_midGainDb", "view_stereo", 0, 0), "selected_gainDb"],
                4: [("STEREO_sideGainDb", "view_stereo", 0, 0), ("selected_flatTiltSlope", "selected_filterType", *TILT), "selected_q"],
                5: [("stereo_mono", "view_stereo", 0, 0), "selected_placement"], 6: [("stereo_monitor", "view_stereo", 0, 0), "split_mode"],
-               7: [("stereo_link", "view_stereo", 1, 1)]},
+               7: [("STEREO_swap", "view_stereo", 0, 0), "stereo_link"], 8: [("selected_enabled", "view_stereo", 1, 1)],
+               9: ["view_stereo"], 10: ["OUTPUT_bypass"], 11: [("selected_solo", "view_stereo", 1, 1)]},
     "OUTPUT": {1: [("phase_mode", "view_output", 1, 1), "OUTPUT_inputGainDb"], 2: [("phase_quality", "view_output", 1, 1), "OUTPUT_outputGainDb"],
                3: [("out_character", "view_output", 1, 1), "out_gainScale"], 4: [("out_oversampling", "view_output", 1, 1), "out_autoGainMode"],
                **{knob: [(f"limiter_{key}", "view_output", 0, 0)] for knob, key in ((5, "thresholdDb"), (6, "ceilingDb"), (7, "releaseMs"), (8, "lookaheadMs"), (10, "channelLink"))},
-               9: [("out_dither", "view_output", 1, 1), "limiter_mode"], 13: ["out_delta"]},
+               9: [("out_dither", "view_output", 1, 1), "limiter_mode"], 11: [("limiter_enabled", "view_output", 0, 0)], 12: [("out_autoGain", "view_output", 0, 0)],
+               13: ["view_output"], 14: ["out_delta"], 15: [("OUTPUT_polarity", "view_output", 0, 0)], 16: ["OUTPUT_bypass"]},
 }
+# These may stand outside the area of their bank: they fill places that are left.
+QLINK_GUESTS = {"selected_enabled", "selected_solo", "selected_cutMode", "selected_band", "selected_dynamic_enabled", "selected_dynamic_autoThreshold",
+                "selected_dynamic_autoTiming", "spectral_enabled", "spectral_stereoLink", "spectral_delta", "view_multi", "view_pan", "view_spectrum", "view_keys",
+                "view_piano", "match_capture_source", "match_capture_reference", "match_reference_input", "OUTPUT_bypass", "OUTPUT_polarity", "out_autoGain", "limiter_enabled"}
 # The areas of banks 1 - 4 (tab coordinates). The host frames the active one on MPC Key 61 and draws a small Q mark in its top left corner (Q_MARK px square),
 # so an area starts in the gap left of its first control, and in the panel above the captions.
 Q_MARK = 38
@@ -941,9 +950,9 @@ BANK_Y, BANK_HEIGHT = PANEL_Y - 8, PANEL_HEIGHT + 8
 QLINK_AREAS = {
     "EQ": [(66, BANK_Y, 394, BANK_HEIGHT), (460, BANK_Y, 464, BANK_HEIGHT), (924, BANK_Y, 230, BANK_HEIGHT), (588, TOP - 4, 452, CONTROL + 8)],
     "DYNAMIC": [(64, BANK_Y, 370, BANK_HEIGHT), (434, BANK_Y, 366, BANK_HEIGHT), (800, BANK_Y, 466, BANK_HEIGHT), (390, TOP - 4, 386, CONTROL + 8)],
-    "ANALYZER": [(0, BANK_Y, 300, BANK_HEIGHT), (300, BANK_Y, 378, BANK_HEIGHT), (964, BANK_Y, 298, BANK_HEIGHT), (52, TOP - 4, 868, CONTROL + 8)],
-    "STEREO": [(66, BANK_Y, 558, BANK_HEIGHT), (624, BANK_Y, 650, BANK_HEIGHT)],
-    "OUTPUT": [(0, BANK_Y, 610, BANK_HEIGHT), (870, BANK_Y, 392, BANK_HEIGHT), (610, BANK_Y, 260, BANK_HEIGHT), (298, TOP - 4, 142, CONTROL + 8)],
+    "ANALYZER": [(0, BANK_Y, 300, BANK_HEIGHT), (300, BANK_Y, 378, BANK_HEIGHT), (964, BANK_Y, 298, BANK_HEIGHT), (52, TOP - 4, 1090, CONTROL + 8)],
+    "STEREO": [(66, BANK_Y, 558, BANK_HEIGHT), (624, BANK_Y, 650, BANK_HEIGHT), (52, TOP - 4, 266, CONTROL + 8)],
+    "OUTPUT": [(0, BANK_Y, 610, BANK_HEIGHT), (870, BANK_Y, 392, BANK_HEIGHT), (610, BANK_Y, 260, BANK_HEIGHT), (52, TOP - 4, 386, CONTROL + 8)],
 }
 # Program mode shows no page of the plug-in: the sixteen knobs hold the parameters themselves.
 PROGRAM_QLINKS = ("selected_band", "selected_frequencyHz", "selected_gainDb", "selected_q",
@@ -1053,11 +1062,11 @@ def band_readout(kit, host, x):
             kit.value((x + 232, TOP, 120, CONTROL), host.selected("filterType"), 20, "text.caption", name="selected filter")]
 
 
-def view_switch(kit, host, width, ident):
-    """Two views of one page, beside the power button: a radio over the view parameter (HostView.h PageView; the Q-Links follow it) and `shown(i, parts)`
+def view_switch(kit, host, width, ident, x=2 * EDGE + CONTROL):
+    """Two views of one page, beside the power button (x=90: a Q-Link bank starts there): a radio over the view parameter (HostView.h PageView; the Q-Links follow it) and `shown(i, parts)`
     for the parts of view i."""
     texts, handle = host.choices[ident], host.p(ident)
-    return kit.radio(2 * EDGE + CONTROL, TOP, width, texts, handle), (lambda i, parts: kit.visible_when(parts, handle, i, len(texts)))
+    return kit.radio(x, TOP, width, texts, handle), (lambda i, parts: kit.visible_when(parts, handle, i, len(texts)))
 
 
 def phase_fields(kit, host, x, width):
@@ -1249,7 +1258,7 @@ def page_analyzer(kit, host):
 
 def page_stereo(kit, host):
     c = toolbar(kit, host)
-    switch, shown = view_switch(kit, host, 224, "view_stereo")
+    switch, shown = view_switch(kit, host, 224, "view_stereo", 90)
     c += switch
     # Global view: width / balance / mid and side gain, then the channel tools and the output monitor (OutputProcessing monitor: L, R, M, S on both channels).
     half = (RIGHT - 2 * EDGE) // 2
@@ -1282,9 +1291,9 @@ def page_stereo(kit, host):
 
 def page_output(kit, host):
     c = toolbar(kit, host)
-    switch, shown = view_switch(kit, host, 224, "view_output")
+    switch, shown = view_switch(kit, host, 224, "view_output", 90)
     c += switch
-    c += [kit.drawn_button((336, TOP, 96, CONTROL), host.p("out_delta"), "listen", "Delta", name="eq delta")]
+    c += [kit.drawn_button((338, TOP, 96, CONTROL), host.p("out_delta"), "listen", "Delta", name="eq delta")]
     # The balance is on STEREO only: one function, one place.
     main = panel(kit, EDGE, 612)
     main += dial_row(kit, 32, (("Input gain", host.page("OUTPUT", "inputGainDb"), "BiPolar"), ("Output gain", host.page("OUTPUT", "outputGainDb"), "BiPolar"),
