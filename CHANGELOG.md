@@ -11,7 +11,6 @@
 - Stereo Link on the Dynamic page sets how far the two channels of a dynamic band move together, from 0 to 100 %.
 - Delta on the Output page plays the difference between the sound with and without the EQ.
 - Spectrum Grab: hold an empty place on the spectrum for half a second to get a bell at the nearest peak.
-- Leaving the EQ page during playback did not interrupt the sound in any of 20 tries on the Key 61.
 - Match Source and Match Ref switch on and off: press once to record, press again to stop. They had to be held, and on the MPC a held button records nothing, so EQ Match could only be used with the data wheel.
 - Changing Character between Subtle and Warm fades. At high levels it used to click.
 - The dB scale of the Waterfall view belongs to its front row. It used to be stretched over the whole height.
@@ -30,7 +29,6 @@
 
 ## 0.5.0 beta
 
-- Leaving the EQ page during playback interrupts the sound for a moment less often than before. It can still happen.
 - Natural Phase is exact in the bass and follows the analog curve in level and phase. A 12 dB bell at 30 Hz used to reach 9.7 dB, and a low cut there was 20 dB off. It now has 1.5 ms of delay.
 - Linear Phase has filters of 1023 to 16383 taps instead of 255 to 2047, so bass bands reach their gain. Medium (4095) is the default. The setting is called Linear Quality, as Natural Phase does not need it.
 - In both phase modes the white curve of the graph is the response of the filters that run. It used to show the setting, up to 6 dB off in the bass.
